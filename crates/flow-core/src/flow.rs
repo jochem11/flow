@@ -312,6 +312,7 @@ mod tests {
             name: "Revenue".into(),
             content: DocContent::Chart(crate::models::ChartDoc { svg: Some(svg.into()), ..Default::default() }),
             updated_at: None,
+            page: None,
         };
         let files = export(&doc, ExportFormat::Svg).unwrap();
         assert_eq!((files[0].name.as_str(), files[0].bytes.as_slice()), ("Revenue.svg", svg.as_bytes()));
@@ -411,7 +412,7 @@ mod tests {
     /// A PDF of the drawing, and of a chart's; the brand and the board's look in the drawing.
     #[test]
     fn pdf_and_looks() {
-        let doc = |content: DocContent| Document { id: "d".into(), project_id: "p".into(), folder_id: None, order: 1.0, name: "Board".into(), content, updated_at: None };
+        let doc = |content: DocContent| Document { id: "d".into(), project_id: "p".into(), folder_id: None, order: 1.0, name: "Board".into(), content, updated_at: None, page: None };
         let files = export(&doc(DocContent::Flow(flow())), ExportFormat::Pdf).unwrap();
         assert_eq!(files[0].name, "Board.pdf");
         assert!(files[0].bytes.starts_with(b"%PDF"));

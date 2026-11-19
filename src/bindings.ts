@@ -11,6 +11,8 @@ export const commands = {
 	/**  Creates an empty project at the end of the list. */
 	createProject: (name: string) => typedError<Project, string>(__TAURI_INVOKE("create_project", { name })),
 	updateProject: (id: string, name: string, description: string) => typedError<null, string>(__TAURI_INVOKE("update_project", { id, name, description })),
+	/**  Switches the project's wiki on (the first time with a home page) or off (the pages stay). */
+	setWiki: (id: string, enabled: boolean) => typedError<Project, string>(__TAURI_INVOKE("set_wiki", { id, enabled })),
 	/**  Deletes a project including all of its documents. */
 	deleteProject: (id: string) => typedError<null, string>(__TAURI_INVOKE("delete_project", { id })),
 	/**  Creates a folder at the end of its parent (`None` = project root). */
@@ -24,8 +26,11 @@ export const commands = {
 	listDocuments: (projectId: string) => typedError<DocumentMeta[], string>(__TAURI_INVOKE("list_documents", { projectId })),
 	loadDocument: (projectId: string, id: string) => typedError<Document, string>(__TAURI_INVOKE("load_document", { projectId, id })),
 	/**  Creates an empty document of the given kind at the end of its folder. */
-	createDocument: (projectId: string, folderId: string | null, name: string, kind: DocumentKind) => typedError<Document, string>(__TAURI_INVOKE("create_document", { projectId, folderId, name, kind })),
-	/**  Called by the frontend's autosave, shortly after every change. */
+	createDocument: (projectId: string, folderId: string | null, name: string, kind: DocumentKind, page: PageMeta | null) => typedError<Document, string>(__TAURI_INVOKE("create_document", { projectId, folderId, name, kind, page })),
+	/**
+	 *  Called by the frontend's autosave, shortly after every change. A page's
+	 *  place in the wiki is kept as it is on disk (`set_page` changes it), as on the server.
+	 */
 	saveDocument: (doc: Document) => typedError<null, string>(__TAURI_INVOKE("save_document", { doc })),
 	/**  Renames a document without the frontend having to send its content. */
 	renameDocument: (projectId: string, id: string, name: string) => typedError<null, string>(__TAURI_INVOKE("rename_document", { projectId, id, name })),
@@ -33,6 +38,8 @@ export const commands = {
 	moveDocument: (projectId: string, id: string, folderId: string | null, order: number) => typedError<null, string>(__TAURI_INVOKE("move_document", { projectId, id, folderId, order })),
 	/**  Deletes a document. A document that is already gone counts as success. */
 	deleteDocument: (projectId: string, id: string) => typedError<null, string>(__TAURI_INVOKE("delete_document", { projectId, id })),
+	/**  A page's place in the wiki, status and labels; or a document into (`page`) or out of (none) the wiki. */
+	setPage: (projectId: string, id: string, page: PageMeta | null, order: number | null) => typedError<null, string>(__TAURI_INVOKE("set_page", { projectId, id, page, order })),
 	autoLayout: (nodes: Node[], edges: Edge[]) => typedError<Arranged, string>(__TAURI_INVOKE("auto_layout", { nodes, edges })),
 	/**
 	 *  Writes the export to the Downloads folder: one file, or several (Java) in a
@@ -117,6 +124,15 @@ export type Attribute = {
 	autoIncrement?: boolean,
 	/**  As written in SQL: `0`, `'open'`, `CURRENT_TIMESTAMP`. Plain text is quoted on export. */
 	defaultValue?: string | null,
+};
+
+/**  A page (or card) that links to a board or page. */
+export type Backlink = {
+	documentId: string,
+	name: string,
+	kind: DocumentKind,
+	/**  A wiki page (else a board) */
+	page: boolean,
 };
 
 /**  Who has access to a board, for its Share dialog. */
@@ -337,6 +353,8 @@ export type Document = {
 	name: string,
 	content: DocContent,
 	updatedAt?: number | null,
+	/**  A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board */
+	page?: PageMeta | null,
 };
 
 /**  Just the kind of a document, without its data. */
@@ -355,6 +373,8 @@ export type DocumentMeta = {
 	role?: Role | null,
 	/**  For a flow board: its type (missing: a whiteboard), for its icon in the list */
 	diagram?: DiagramType | null,
+	/**  A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board */
+	page?: PageMeta | null,
 };
 
 export type Edge = {
@@ -807,6 +827,20 @@ export type NotificationKind =
 /**  Someone answered in a thread you wrote in */
 "reply";
 
+/**  What makes a text document a wiki page, and where it is in the page tree. */
+export type PageMeta = {
+	/**  The page it is under; none: at the top of the wiki */
+	parentId?: string | null,
+	status?: PageStatus,
+	/**  Who looks after it (a user id) */
+	ownerId?: string | null,
+	labels?: string[],
+	/**  The wiki's home page (one per project) */
+	home?: boolean,
+};
+
+export type PageStatus = "draft" | "inReview" | "published";
+
 /**  A point on the canvas, in world coordinates. */
 export type Point = {
 	x: number,
@@ -848,6 +882,8 @@ export type Project = {
 	role?: Role | null,
 	/**  The project's look, for all its boards and their exports */
 	brand?: Brand | null,
+	/**  The project's wiki, once switched on (see wiki.rs) */
+	wiki?: Wiki | null,
 };
 
 /**  A board someone opened lately (newest first). */
@@ -1004,6 +1040,17 @@ export type TextDoc = {
 	html?: string | null,
 };
 
+/**  A kanban card, by its ticket id (`SB-12`), as a page shows it. */
+export type TicketRef = {
+	key: string,
+	boardId: string,
+	cardId: string,
+	title: string,
+	/**  The column it is in */
+	status: string,
+	done: boolean,
+};
+
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {
 	id: string,
@@ -1041,6 +1088,14 @@ export type VersionMeta = {
 	createdBy?: string | null,
 	/**  Milliseconds since 1970 */
 	createdAt: number,
+};
+
+/**  A project's wiki. */
+export type Wiki = {
+	/**  Switched on: the project shows its pages */
+	enabled: boolean,
+	/**  Published as a read-only site at `/w/<token>` (server only) */
+	publishedToken?: string | null,
 };
 
 /* Tauri Specta runtime */

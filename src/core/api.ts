@@ -23,6 +23,7 @@ import type { Brand, DocContent,
   FlowNode,
   Folder,
   Arranged,
+  PageMeta,
   Project,
   SqlDialect,
   SqlImport,
@@ -46,12 +47,17 @@ export interface Api {
   // documents
   listDocuments(projectId: string): Promise<DocumentMeta[]>;
   loadDocument(projectId: string, id: string): Promise<Document>;
-  /** `content`: what it starts with (from a template); empty when left out */
-  createDocument(projectId: string, folderId: string | null, name: string, kind: DocumentKind, content?: DocContent): Promise<Document>;
+  /** `content`: what it starts with (from a template); empty when left out. `page`: a wiki page */
+  createDocument(projectId: string, folderId: string | null, name: string, kind: DocumentKind, content?: DocContent, page?: PageMeta): Promise<Document>;
   saveDocument(doc: Document): Promise<void>;
   renameDocument(projectId: string, id: string, name: string): Promise<void>;
   moveDocument(projectId: string, id: string, folderId: string | null, order: number): Promise<void>;
   deleteDocument(projectId: string, id: string): Promise<void>;
+
+  /** Switches the project's wiki on (the first time with a home page) or off */
+  setWiki(projectId: string, enabled: boolean): Promise<Project>;
+  /** A page's place in the wiki (`order`: among its siblings), status and labels; none: out of the wiki */
+  setPage(projectId: string, id: string, page: PageMeta | null, order?: number): Promise<void>;
   // flowchart
   /** Arrange: where the nodes go, and how the lines between them attach */
   autoLayout(nodes: FlowNode[], edges: FlowEdge[]): Promise<Arranged>;
@@ -104,12 +110,14 @@ export const localFiles: Api = {
 
   listDocuments: (projectId) => unwrap(commands.listDocuments(projectId)),
   loadDocument: (projectId, id) => unwrap(commands.loadDocument(projectId, id)),
-  createDocument: (projectId, folderId, name, kind) =>
-    unwrap(commands.createDocument(projectId, folderId, name, kind)),
+  createDocument: (projectId, folderId, name, kind, _content, page) =>
+    unwrap(commands.createDocument(projectId, folderId, name, kind, page ?? null)),
   saveDocument: (doc) => done(commands.saveDocument(doc)),
   renameDocument: (projectId, id, name) => done(commands.renameDocument(projectId, id, name)),
   moveDocument: (projectId, id, folderId, order) => done(commands.moveDocument(projectId, id, folderId, order)),
   deleteDocument: (projectId, id) => done(commands.deleteDocument(projectId, id)),
+  setWiki: (projectId, enabled) => unwrap(commands.setWiki(projectId, enabled)),
+  setPage: (projectId, id, page, order) => done(commands.setPage(projectId, id, page, order ?? null)),
 
   autoLayout: (nodes, edges) => unwrap(commands.autoLayout(nodes, edges)),
   exportDocument: (doc, format, brand) => unwrap(commands.exportDocument(doc, format, brand ?? null)),
@@ -181,7 +189,7 @@ const httpApi: Api = {
   listDocuments: (projectId) => withCopy(`docs:${projectId}`, () => get(`/projects/${projectId}/documents`)),
   // Changed here and not saved yet (no connection then): as it is here
   loadDocument: async (_projectId, id) => (await unsaved(id)) ?? withCopy(`doc:${id}`, () => get(`/documents/${id}`)),
-  createDocument: (projectId, folderId, name, kind, content) => post(`/projects/${projectId}/documents`, { folderId, name, kind, content }),
+  createDocument: (projectId, folderId, name, kind, content, page) => post(`/projects/${projectId}/documents`, { folderId, name, kind, content, page }),
   // Without a connection: kept here, and sent when it is back (workspace.ts)
   saveDocument: async (doc) => {
     try {
@@ -195,6 +203,8 @@ const httpApi: Api = {
   renameDocument: (_projectId, id, name) => put(`/documents/${id}/name`, { name }),
   moveDocument: (_projectId, id, folderId, order) => put(`/documents/${id}/move`, { parentId: folderId, order }),
   deleteDocument: (_projectId, id) => del(`/documents/${id}`),
+  setWiki: (projectId, enabled) => put(`/projects/${projectId}/wiki`, { enabled }),
+  setPage: (_projectId, id, page, order) => put(`/documents/${id}/page`, { page, order }),
 
   ...(inTauri ? localTools : webTools),
 };

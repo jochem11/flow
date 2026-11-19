@@ -207,7 +207,12 @@ async function refreshProjects() {
   setProjects((old) => keepSame(old, next));
 }
 
-async function refreshDocs(projectId: string) {
+/** A project as the server has it now (after a change made elsewhere, such as its wiki) */
+export function projectReplaced(p: Project) {
+  setProjects((ps) => ps.map((x) => (x.id === p.id ? p : x)));
+}
+
+export async function refreshDocs(projectId: string) {
   const docs = await api.listDocuments(projectId);
   setDocsByProject((all) => ({ ...all, [projectId]: keepSame(all[projectId], docs) }));
 }
