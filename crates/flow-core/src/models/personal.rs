@@ -94,4 +94,7 @@ pub struct SearchHit {
     pub diagram: Option<DiagramType>,
     /// The matching text (a block, a card, a table), shortened around the match
     pub snippet: String,
+    /// A wiki page
+    #[serde(default)]
+    pub page: bool,
 }

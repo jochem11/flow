@@ -2,18 +2,36 @@
 // on) with the page tree under it. Drag a page onto another to put it under
 // that one, or above or below it to put it next to it.
 
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { roleCanEdit } from "../core/roles";
-import type { Project } from "../core/types";
-import { IconHome, IconPage, IconPlus, IconWiki } from "../ui/icons";
+import type { PageStatus, Project } from "../core/types";
+import { IconFilter, IconHome, IconPage, IconPlus, IconWiki } from "../ui/icons";
 import { deleteDocument, openDocument, projectById, renameDocument, view } from "../workspace/workspace";
 import { DeleteButton, docHit, dropTarget, filtering, isOpen, Row, setDropTarget, setRenaming, StarButton, toggle, type DropPos } from "../workspace/Sidebar";
 import { childrenOf, descendantsOf, orderNear, type PageDoc } from "./pages";
 import { createPage, movePage, pages } from "./wikiStore";
 import { PAGE_TEMPLATES, startOf } from "./pageTemplates";
+import { labelsIn, STATUSES, statusLabel } from "./PageMeta";
 import { Menu } from "../ui/Menu";
 
 const pagesKey = (projectId: string) => `pages:${projectId}`;
+
+// ---------- the filter: a label, a status ----------
+
+type TreeFilter = { label?: string; status?: PageStatus };
+const [treeFilter, setTreeFilter] = createSignal<Record<string, TreeFilter>>({});
+const filterOf = (projectId: string): TreeFilter => treeFilter()[projectId] ?? {};
+const setFilterOf = (projectId: string, f: TreeFilter) => setTreeFilter((all) => ({ ...all, [projectId]: f }));
+const filtered = (f: TreeFilter) => !!(f.label || f.status);
+const fits = (f: TreeFilter, page: PageDoc) =>
+  (!f.label || (page.page.labels ?? []).includes(f.label)) && (!f.status || (page.page.status ?? "draft") === f.status);
+
+/** Shown in the tree: matching the sidebar's filter and the label/status filter, or with a page under it that does */
+function shows(all: PageDoc[], page: PageDoc): boolean {
+  const f = filterOf(page.projectId);
+  const hit = (x: PageDoc) => (!filtering() || docHit(x)) && fits(f, x);
+  return hit(page) || descendantsOf(all, page.id).some(hit);
+}
 
 // ---------- drag and drop ----------
 
@@ -70,6 +88,7 @@ export function PagesNode(p: { project: Project; depth: number }) {
   const all = () => pages(p.project.id);
   /** While filtering: a page shows when it or a page under it matches */
   const shown = () => (filtering() ? all().filter((x) => docHit(x) || descendantsOf(all(), x.id).some(docHit)).length : all().length);
+  const f = () => filterOf(p.project.id);
   return (
     <Show when={!filtering() || shown()}>
       <div class="tree-group wiki-tree">
@@ -81,12 +100,16 @@ export function PagesNode(p: { project: Project; depth: number }) {
           onClick={() => toggle(key())}
           icon={<IconWiki />}
           name="Pages"
+          sub={filtered(f()) ? [f().status && statusLabel(f().status), f().label].filter(Boolean).join(", ") : undefined}
           title="The project's wiki"
           drop={edits() ? dropOn(null, p.project.id) : undefined}
           actions={
-            <Show when={edits()}>
-              <NewPageMenu projectId={p.project.id} parentId={null} onOpen={() => toggle(key(), true)} />
-            </Show>
+            <>
+              <FilterMenu projectId={p.project.id} />
+              <Show when={edits()}>
+                <NewPageMenu projectId={p.project.id} parentId={null} onOpen={() => toggle(key(), true)} />
+              </Show>
+            </>
           }
         />
         <Show when={isOpen(key())}>
@@ -99,13 +122,13 @@ export function PagesNode(p: { project: Project; depth: number }) {
 
 function PageLevel(p: { projectId: string; parentId: string | null; depth: number }) {
   const all = () => pages(p.projectId);
-  const items = () => childrenOf(all(), p.parentId).filter((x) => !filtering() || docHit(x) || descendantsOf(all(), x.id).some(docHit));
+  const items = () => childrenOf(all(), p.parentId).filter((x) => shows(all(), x));
   return (
     <>
       <For each={items()}>{(page) => <PageNode page={page} depth={p.depth} />}</For>
       <Show when={!items().length && p.parentId === null && !filtering()}>
         <p class="tree-empty" style={{ "padding-left": `${p.depth * 14 + 30}px` }}>
-          No pages yet
+          {filtered(filterOf(p.projectId)) ? "No page matches" : "No pages yet"}
         </p>
       </Show>
     </>
@@ -210,6 +233,71 @@ export function NewPageMenu(p: { projectId: string; parentId: string | null; lab
               </button>
             )}
           </For>
+        </>
+      )}
+    </Menu>
+  );
+}
+
+/** The filter of the page tree: a status, a label */
+function FilterMenu(p: { projectId: string }) {
+  const f = () => filterOf(p.projectId);
+  return (
+    <Menu
+      align="right"
+      button={(toggleMenu, open) => (
+        <button class="icon-btn small" classList={{ pressed: open() || filtered(f()) }} title="Show only pages with a status or label" onClick={toggleMenu}>
+          <IconFilter />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          <div class="menu-title">Status</div>
+          <For each={STATUSES}>
+            {(s) => (
+              <button
+                class="menu-item"
+                classList={{ checked: f().status === s.value }}
+                onClick={() => {
+                  close();
+                  setFilterOf(p.projectId, { ...f(), status: f().status === s.value ? undefined : s.value });
+                }}
+              >
+                {s.label}
+              </button>
+            )}
+          </For>
+          <Show when={labelsIn(p.projectId).length}>
+            <div class="menu-sep" />
+            <div class="menu-title">Label</div>
+            <For each={labelsIn(p.projectId)}>
+              {(l) => (
+                <button
+                  class="menu-item"
+                  classList={{ checked: f().label === l }}
+                  onClick={() => {
+                    close();
+                    setFilterOf(p.projectId, { ...f(), label: f().label === l ? undefined : l });
+                  }}
+                >
+                  {l}
+                </button>
+              )}
+            </For>
+          </Show>
+          <Show when={filtered(f())}>
+            <div class="menu-sep" />
+            <button
+              class="menu-item"
+              onClick={() => {
+                close();
+                setFilterOf(p.projectId, {});
+              }}
+            >
+              Show all pages
+            </button>
+          </Show>
         </>
       )}
     </Menu>

@@ -395,6 +395,11 @@ export const IconPage = () => (
     <path d="M14 3v5h5M9 13h6M9 17h4" />
   </Svg>
 );
+export const IconFilter = () => (
+  <Svg size={14}>
+    <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+  </Svg>
+);
 export const IconHome = () => (
   <Svg size={16}>
     <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5" />

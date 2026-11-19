@@ -475,3 +475,120 @@
 .ProseMirror-selectednode > .ticket-chip-inner {
   box-shadow: 0 0 0 2px var(--accent);
 }
+/* A page's status, labels and owner (in its header) */
+.wiki-page-head {
+  flex-direction: column;
+  align-items: stretch;
+}
+.wiki-page-head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wiki-page-head-row .spacer {
+  flex: 1;
+}
+.wiki-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.page-status {
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  background: var(--hover);
+  color: var(--text-muted);
+}
+.page-status.inReview {
+  background: var(--yellow-fill);
+  color: var(--text);
+}
+.page-status.published {
+  background: var(--green-fill);
+  color: var(--text);
+}
+.page-status:disabled {
+  cursor: default;
+}
+.page-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--white-stroke);
+}
+.page-status-dot.inReview {
+  background: var(--yellow-stroke);
+}
+.page-status-dot.published {
+  background: var(--green-stroke);
+}
+.page-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 12px;
+}
+.page-label-x {
+  padding: 0 0 0 2px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.page-label-x:hover {
+  color: var(--danger);
+}
+.page-label-add {
+  font-size: 12px;
+}
+.page-label-input {
+  width: 110px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.page-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.page-owner:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.page-owner:disabled {
+  cursor: default;
+}

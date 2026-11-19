@@ -157,7 +157,7 @@ export function CommandPalette() {
           key: `h:${h.documentId}`,
           group: "Inside boards",
           label: h.name,
-          sub: h.snippet,
+          sub: h.page ? `Page · ${h.snippet}` : h.snippet,
           icon: <BoardIcon kind={h.kind} diagram={h.diagram} />,
           score: 0,
           run: () => void openDocument(h.projectId, h.documentId),
