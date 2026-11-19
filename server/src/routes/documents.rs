@@ -158,6 +158,10 @@ async fn create(State(state): State<AppState>, caller: Caller, Path(id): Path<St
     };
     let folder = if page.is_some() { None } else { d.folder_id.as_deref() };
     insert(&state, &doc_id, &id, folder, order, &d.name, &content, page.as_ref()).await?;
+    // Who makes a page watches it
+    if page.is_some() {
+        super::wiki::start_watching(&state, &caller.user()?.id, &doc_id).await?;
+    }
     super::activity::record(&state, &id, &caller, ActivityKind::Created, Some((&doc_id, &d.name)), None).await;
     crate::events::project_changed(&state, &id).await;
     Ok(Json(load_document(&state, &doc_id).await?))
@@ -182,7 +186,8 @@ async fn insert(state: &AppState, id: &str, project_id: &str, folder_id: Option<
 /// Autosave: the board's content (its name and place have their own calls).
 async fn save(State(state): State<AppState>, caller: Caller, Path(id): Path<String>, Json(doc): Json<Document>) -> ApiResult<StatusCode> {
     let (project_id, _) = require_document(&state, &caller, &id, Role::Editor).await?;
-    let (kind, name): (String, String) = sqlx::query_as("SELECT kind, name FROM documents WHERE id = $1").bind(&id).fetch_one(&state.db).await?;
+    let (kind, name, is_page, old_html): (String, String, bool, Option<String>) =
+        sqlx::query_as("SELECT kind, name, page IS NOT NULL, content->'data'->>'html' FROM documents WHERE id = $1").bind(&id).fetch_one(&state.db).await?;
     if kind != kind_str(doc.content.kind()) {
         return Err(AppError::bad("A board cannot change its kind"));
     }
@@ -192,6 +197,10 @@ async fn save(State(state): State<AppState>, caller: Caller, Path(id): Path<Stri
     super::history::keep_automatically(&state, &id, &caller.user()?.id).await?;
     super::activity::record(&state, &project_id, &caller, ActivityKind::Edited, Some((&id, &name)), None).await;
     crate::events::document_saved(&state, &project_id, &id).await;
+    // A wiki page: its new mentions and its watchers are told
+    if is_page {
+        super::wiki::page_saved(&state, &caller, &id, &name, old_html.as_deref(), &doc.content).await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

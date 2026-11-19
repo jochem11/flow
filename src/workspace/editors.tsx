@@ -74,7 +74,7 @@ export function TextEditor() {
           before={page() ? <PageHead page={page()!} /> : undefined}
           after={page() ? <PageFoot page={page()!} /> : undefined}
           onEditor={setPageEditor}
-          extensions={page() ? wikiExtensions({ docs: () => docsOf(openDoc()!.projectId), open: (id) => void openDocument(openDoc()!.projectId, id), current: () => openDoc()?.id, projectId: () => openDoc()?.projectId, ...appLoaders }) : undefined}
+          extensions={page() ? wikiExtensions({ docs: () => docsOf(openDoc()!.projectId), open: (id) => void openDocument(openDoc()!.projectId, id), current: () => openDoc()?.id, projectId: () => openDoc()?.projectId, mentions: !!openDoc()?.role && !openDoc()?.share, ...appLoaders }) : undefined}
           placeholder="Start writing… Type # for a heading, - for a list or [ ] for a checklist."
           onChange={setText}
           readOnly={!canEdit()}

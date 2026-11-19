@@ -160,6 +160,15 @@ pub fn role_words(role: flow_core::models::Role) -> &'static str {
 }
 
 /// Someone @mentioned them in a comment.
+/// Mentioned in the text of a wiki page.
+pub fn mentioned_on_page(to: &str, name: &str, by: &str, page: &str, excerpt: &str, link: &str) -> Mail {
+    Mail {
+        to: to.into(),
+        subject: format!("{by} mentioned you on {page}"),
+        text: format!("Hi {name},\n\n{by} mentioned you on the page {page}:\n\n  {excerpt}\n\nRead it here:\n\n{link}\n"),
+    }
+}
+
 pub fn mentioned(to: &str, name: &str, by: &str, board: &str, excerpt: &str, link: &str) -> Mail {
     Mail {
         to: to.into(),

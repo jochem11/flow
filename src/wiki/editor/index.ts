@@ -1,5 +1,5 @@
 // What a wiki page's editor can hold beyond a document: links to boards and
-// pages (`[[`), embedded boards, kanban tickets (`SB-12`), and (next) mentions.
+// pages (`[[`), embedded boards, kanban tickets (`SB-12`), and people (`@`).
 
 import type { AnyExtension } from "@tiptap/core";
 import { rawRequest } from "../../core/server";
@@ -7,6 +7,7 @@ import { api } from "../../core/api";
 import { BoardEmbed, type EmbedContext } from "./BoardEmbed";
 import { DocLink, type WikiContext } from "./docLink";
 import { Ticket } from "./ticket";
+import { PageMention } from "./mention";
 import { loadKeys } from "./ticketStore";
 
 export type { EmbedContext, WikiContext };
@@ -28,9 +29,15 @@ export const appLoaders = {
   },
 };
 
-export function wikiExtensions(ctx: PageContext): AnyExtension[] {
+export function wikiExtensions(ctx: PageContext & { mentions?: boolean }): AnyExtension[] {
   // The ticket keys known before typing starts (boards may have been added since the last page)
   const pid = ctx.projectId();
   if (pid) void loadKeys(pid);
-  return [DocLink.configure({ ctx, current: ctx.current }), BoardEmbed.configure({ ctx }), Ticket.configure({ projectId: ctx.projectId })];
+  return [
+    DocLink.configure({ ctx, current: ctx.current }),
+    BoardEmbed.configure({ ctx }),
+    Ticket.configure({ projectId: ctx.projectId }),
+    // Only on the server: people to mention, and an inbox to tell them in
+    ...(ctx.mentions ? [PageMention] : []),
+  ];
 }
