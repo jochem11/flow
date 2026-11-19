@@ -252,7 +252,7 @@ function bugs(): DocContent {
 
 const text = (markdown: string): DocContent => ({ kind: "text", data: { markdown } });
 
-const MEETING = `# Meeting: <topic>
+export const MEETING = `# Meeting: <topic>
 
 **Date:**  
 **Present:**  
@@ -270,7 +270,7 @@ const MEETING = `# Meeting: <topic>
 - [ ] <what> — <who>, <when>
 `;
 
-const SPEC = `# <Feature name>
+export const SPEC = `# <Feature name>
 
 ## Problem
 What is wrong now, and for whom?

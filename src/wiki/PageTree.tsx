@@ -10,6 +10,8 @@ import { deleteDocument, openDocument, projectById, renameDocument, view } from 
 import { DeleteButton, docHit, dropTarget, filtering, isOpen, Row, setDropTarget, setRenaming, StarButton, toggle, type DropPos } from "../workspace/Sidebar";
 import { childrenOf, descendantsOf, orderNear, type PageDoc } from "./pages";
 import { createPage, movePage, pages } from "./wikiStore";
+import { PAGE_TEMPLATES, startOf } from "./pageTemplates";
+import { Menu } from "../ui/Menu";
 
 const pagesKey = (projectId: string) => `pages:${projectId}`;
 
@@ -83,17 +85,7 @@ export function PagesNode(p: { project: Project; depth: number }) {
           drop={edits() ? dropOn(null, p.project.id) : undefined}
           actions={
             <Show when={edits()}>
-              <button
-                class="icon-btn small"
-                title="New page"
-                onClick={async () => {
-                  toggle(key(), true);
-                  const id = await createPage(p.project.id, null);
-                  if (id) setRenaming(id);
-                }}
-              >
-                <IconPlus />
-              </button>
+              <NewPageMenu projectId={p.project.id} parentId={null} onOpen={() => toggle(key(), true)} />
             </Show>
           }
         />
@@ -163,17 +155,7 @@ function PageNode(p: { page: PageDoc; depth: number }) {
           <>
             <StarButton id={id()} kind="document" />
             <Show when={edits()}>
-              <button
-                class="icon-btn small"
-                title="New page under this one"
-                onClick={async () => {
-                  toggle(id(), true);
-                  const nid = await createPage(pid(), id());
-                  if (nid) setRenaming(nid);
-                }}
-              >
-                <IconPlus />
-              </button>
+              <NewPageMenu projectId={pid()} parentId={id()} onOpen={() => toggle(id(), true)} />
               <Show when={!p.page.page.home}>
                 <DeleteButton
                   id={id()}
@@ -189,5 +171,47 @@ function PageNode(p: { page: PageDoc; depth: number }) {
         <PageLevel projectId={pid()} parentId={id()} depth={p.depth + 1} />
       </Show>
     </div>
+  );
+}
+
+/** "+": a new page (blank or from a template), at the top or under `parentId`; then renamed in the tree */
+export function NewPageMenu(p: { projectId: string; parentId: string | null; label?: string; onOpen?: () => void }) {
+  return (
+    <Menu
+      align="right"
+      button={(toggleMenu, open) =>
+        p.label ? (
+          <button class="text-btn small" classList={{ pressed: open() }} onClick={toggleMenu}>
+            <IconPlus /> {p.label}
+          </button>
+        ) : (
+          <button class="icon-btn small" classList={{ pressed: open() }} title={p.parentId ? "New page under this one" : "New page"} onClick={toggleMenu}>
+            <IconPlus />
+          </button>
+        )
+      }
+    >
+      {(close) => (
+        <>
+          <div class="menu-title">{p.parentId ? "New page under this one" : "New page"}</div>
+          <For each={PAGE_TEMPLATES}>
+            {(t) => (
+              <button
+                class="menu-item"
+                onClick={async () => {
+                  close();
+                  p.onOpen?.();
+                  const id = await createPage(p.projectId, p.parentId, startOf(t));
+                  if (id && !t.content) setRenaming(id);
+                }}
+              >
+                <span>{t.name}</span>
+                <small>{t.description}</small>
+              </button>
+            )}
+          </For>
+        </>
+      )}
+    </Menu>
   );
 }
