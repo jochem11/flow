@@ -8,7 +8,7 @@ use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, NotificationKind, PageMeta, PageStatus, Project, Role, TextDoc, TicketRef, Wiki};
+use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, Document, NotificationKind, PageMeta, PageStatus, Project, PublicBoard, PublicPage, PublicWiki, Role, TextDoc, TicketRef, Wiki};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json as Db;
 use std::collections::HashMap;
@@ -29,6 +29,10 @@ pub fn routes() -> Router<AppState> {
         .route("/projects/{id}/ticket-keys", get(ticket_keys))
         .route("/projects/{id}/tickets", get(tickets))
         .route("/documents/{id}/watch", get(watching).put(watch).delete(unwatch))
+        .route("/projects/{id}/wiki/publish", put(publish))
+        .route("/wiki/{token}", get(public_wiki))
+        .route("/wiki/{token}/documents/{id}", get(public_document))
+        .route("/wiki/{token}/documents/{id}/drawing", get(public_drawing))
 }
 
 const HOME: &str = "# Home\n\nThis is the wiki of this project: pages with what the team knows, next to the boards.\n\n- Add pages (and pages under pages) in the sidebar, under **Pages**.\n- Type `[[` to link a board or another page, and use **Embed board** to show one here.\n- A ticket id such as `SB-12` links to its kanban card.\n";
@@ -400,6 +404,98 @@ pub async fn page_saved(state: &AppState, caller: &Caller, id: &str, name: &str,
         }
     }
     Ok(())
+}
+
+// ---------- the public site ----------
+
+#[derive(Deserialize)]
+struct Publish {
+    published: bool,
+}
+
+/// Publishes the wiki as a read-only site (a new link each time), or stops it (the link stops working).
+/// For the project's owners: anyone with the link reads its published pages.
+async fn publish(State(state): State<AppState>, caller: Caller, Path(id): Path<String>, Json(p): Json<Publish>) -> ApiResult<Json<Project>> {
+    require_project(&state, &caller, &id, Role::CoOwner).await?;
+    let mut wiki = wiki_of(&state, &id).await?.unwrap_or_default();
+    if p.published && !wiki.enabled {
+        return Err(AppError::bad("Switch the wiki on first"));
+    }
+    wiki.published_token = p.published.then(tokens::short_token);
+    sqlx::query("UPDATE projects SET wiki = $2, updated_at = now() WHERE id = $1").bind(&id).bind(Db(&wiki)).execute(&state.db).await?;
+    crate::events::project_changed(&state, &id).await;
+    Ok(Json(load(&state, &caller.user()?.id, &id).await?))
+}
+
+/// The project a public link is for (the wiki on and published with this token)
+async fn published_project(state: &AppState, token: &str) -> ApiResult<(String, String, Option<Db<flow_core::models::Brand>>)> {
+    if token.len() < 8 || token.len() > 64 {
+        return Err(AppError::not_found("This wiki"));
+    }
+    sqlx::query_as("SELECT id, name, brand FROM projects WHERE deleted_at IS NULL AND wiki->>'publishedToken' = $1 AND (wiki->>'enabled')::boolean")
+        .bind(token)
+        .fetch_optional(&state.db)
+        .await?
+        .ok_or_else(|| AppError::not_found("This wiki (it may no longer be published)"))
+}
+
+/// A published page of the project, or a board embedded in one: may the public link read it?
+async fn public_may_read(state: &AppState, project_id: &str, id: &str) -> ApiResult<bool> {
+    let row: Option<(bool,)> = sqlx::query_as(
+        "SELECT (d.page IS NOT NULL AND d.page->>'status' = 'published')
+             OR EXISTS (SELECT 1 FROM documents p WHERE p.project_id = $1 AND p.deleted_at IS NULL AND p.page->>'status' = 'published'
+                          AND strpos(p.content->'data'->>'html', 'data-embed=\"' || $2 || '\"') > 0)
+         FROM documents d WHERE d.id = $2 AND d.project_id = $1 AND d.deleted_at IS NULL",
+    )
+    .bind(project_id)
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?;
+    Ok(row.is_some_and(|(ok,)| ok))
+}
+
+/// The public site's page tree: its published pages
+async fn public_wiki(State(state): State<AppState>, Path(token): Path<String>) -> ApiResult<Json<PublicWiki>> {
+    let (project_id, project_name, brand) = published_project(&state, &token).await?;
+    let rows: Vec<(String, String, f64, Db<PageMeta>)> = sqlx::query_as(
+        "SELECT id, name, sort_order, page FROM documents WHERE project_id = $1 AND deleted_at IS NULL AND page->>'status' = 'published' ORDER BY sort_order",
+    )
+    .bind(&project_id)
+    .fetch_all(&state.db)
+    .await?;
+    let pages = rows.into_iter().map(|(id, name, order, p)| PublicPage { id, name, parent_id: p.0.parent_id, order, home: p.0.home }).collect();
+    let boards: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT d.id, d.name, d.kind FROM documents d
+         WHERE d.project_id = $1 AND d.deleted_at IS NULL AND d.page IS NULL AND EXISTS (
+           SELECT 1 FROM documents p WHERE p.project_id = $1 AND p.deleted_at IS NULL AND p.page->>'status' = 'published'
+             AND strpos(p.content->'data'->>'html', 'data-embed=\"' || d.id || '\"') > 0)",
+    )
+    .bind(&project_id)
+    .fetch_all(&state.db)
+    .await?;
+    let boards = boards.into_iter().map(|(id, name, kind)| PublicBoard { id, name, kind: super::documents::parse_kind(&kind) }).collect();
+    Ok(Json(PublicWiki { project_name, pages, boards, brand: brand.map(|b| b.0) }))
+}
+
+/// A published page, or a board embedded in one, read-only (without who looks after it)
+async fn public_document(State(state): State<AppState>, Path((token, id)): Path<(String, String)>) -> ApiResult<Json<Document>> {
+    let (project_id, ..) = published_project(&state, &token).await?;
+    if !public_may_read(&state, &project_id, &id).await? {
+        return Err(AppError::not_found("This page"));
+    }
+    let mut doc = super::documents::load_document(&state, &id).await?;
+    if let Some(p) = doc.page.as_mut() {
+        p.owner_id = None;
+    }
+    Ok(Json(doc))
+}
+
+async fn public_drawing(State(state): State<AppState>, Path((token, id)): Path<(String, String)>) -> ApiResult<Response> {
+    let (project_id, ..) = published_project(&state, &token).await?;
+    if !public_may_read(&state, &project_id, &id).await? {
+        return Err(AppError::not_found("This board"));
+    }
+    svg_response(drawing_of(&state, &id).await?)
 }
 
 #[cfg(test)]

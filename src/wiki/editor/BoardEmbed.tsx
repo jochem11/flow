@@ -110,7 +110,7 @@ function EmbedView(p: { ctx: EmbedContext; id: string; label: string }) {
         <strong>{meta()?.name ?? p.label ?? "A board"}</strong>
         <small>{meta() ? (meta()!.page ? "Page" : KIND_LABEL[meta()!.kind]) : "Gone, or not shared with you"}</small>
         <span class="spacer" />
-        <Show when={meta()}>
+        <Show when={meta() && (p.ctx.canOpen?.(p.id) ?? true)}>
           <button class="text-btn small" onClick={() => p.ctx.open(p.id)}>
             Open
           </button>

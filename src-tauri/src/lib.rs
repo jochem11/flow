@@ -51,6 +51,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         // Types of the server's API (accounts, sharing, comments), not used by a command here
         .typ::<models::Me>()
         .typ::<models::Backlink>()
+        .typ::<models::PublicWiki>()
         .typ::<models::TicketRef>()
         .typ::<models::Member>()
         .typ::<models::BoardAccess>()

@@ -890,6 +890,30 @@ export type Project = {
 	wiki?: Wiki | null,
 };
 
+export type PublicBoard = {
+	id: string,
+	name: string,
+	kind: DocumentKind,
+};
+
+export type PublicPage = {
+	id: string,
+	name: string,
+	parentId?: string | null,
+	order: number,
+	home?: boolean,
+};
+
+/**  A project's wiki as its public site shows it (`/w/<token>`): only its published pages. */
+export type PublicWiki = {
+	projectName: string,
+	pages: PublicPage[],
+	/**  The boards shown in those pages (only those can be read through the link) */
+	boards?: PublicBoard[],
+	/**  The project's look (accent, font) */
+	brand?: Brand | null,
+};
+
 /**  A board someone opened lately (newest first). */
 export type RecentBoard = {
 	documentId: string,

@@ -4,7 +4,8 @@
 
 import { api, errMsg } from "../core/api";
 import { toast } from "../core/toast";
-import type { DocContent, DocumentMeta, PageMeta } from "../core/types";
+import type { DocContent, DocumentMeta, PageMeta, Project } from "../core/types";
+import { put } from "../core/server";
 import { docsOf, openDocument, projectById, projectReplaced, refreshDocs } from "../workspace/workspace";
 import { childrenOf, makesLoop, pagesOf, type PageDoc } from "./pages";
 
@@ -25,6 +26,18 @@ export async function setWiki(projectId: string, enabled: boolean) {
     toast(errMsg(e), "error");
   }
 }
+
+/** Publishes the wiki as a read-only site (a new link), or stops it (server only, for owners) */
+export async function publishWiki(projectId: string, published: boolean) {
+  try {
+    projectReplaced(await put<Project>(`/projects/${projectId}/wiki/publish`, { published }));
+  } catch (e) {
+    toast(errMsg(e), "error");
+  }
+}
+
+/** The public site's address */
+export const publicLink = (token: string) => `${location.origin}/w/${token}`;
 
 /** A new page under `parentId` (null: at the top), empty or from a template; opened. */
 export async function createPage(projectId: string, parentId: string | null, start?: { name: string; content: DocContent }): Promise<string | null> {

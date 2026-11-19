@@ -4,6 +4,7 @@
 //   /d/<doc>         a board          /b/<token>       a board's share link
 //   /p/<project>     a project        /invite/<token>  an invitation
 //   /verify/<token>  confirm email    /reset/<token>   choose a new password
+//   /w/<token>[/<page>]  a project's published wiki (no login)
 
 import { createSignal } from "solid-js";
 import { inTauri } from "../core/server";
@@ -15,10 +16,11 @@ export type Route =
   | { kind: "share"; token: string }
   | { kind: "invite"; token: string }
   | { kind: "verify"; token: string }
-  | { kind: "reset"; token: string };
+  | { kind: "reset"; token: string }
+  | { kind: "wiki"; token: string; page?: string };
 
 export function parseRoute(path: string): Route {
-  const [, first, second] = path.split("/");
+  const [, first, second, third] = path.split("/");
   if (!second) return { kind: "home" };
   switch (first) {
     case "d":
@@ -33,6 +35,8 @@ export function parseRoute(path: string): Route {
       return { kind: "verify", token: second };
     case "reset":
       return { kind: "reset", token: second };
+    case "w":
+      return { kind: "wiki", token: second, ...(third ? { page: third } : {}) };
     default:
       return { kind: "home" };
   }
