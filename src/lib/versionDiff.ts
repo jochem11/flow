@@ -92,6 +92,8 @@ export function diffVersion(old: DocContent, now: DocContent): VersionDiff {
     case "text": {
       const n = now.data as typeof old.data;
       summary = say(lines(old.data.markdown, n.markdown), "line", "lines");
+      // The same words, set differently (a font, a color, the alignment)
+      if (!summary && (old.data.html ?? null) !== (n.html ?? null) && old.data.html && n.html) summary = "the formatting changed";
       break;
     }
     case "chart": {

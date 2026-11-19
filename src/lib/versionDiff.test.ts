@@ -28,4 +28,11 @@ describe("what changed since a version", () => {
     const text = (markdown: string) => ({ kind: "text", data: { markdown } }) as unknown as DocContent;
     expect(diffVersion(text("# Title\nOne\nTwo"), text("# Title\nOne\nThree\nFour")).summary).toBe("2 lines added, 1 removed");
   });
+  it("says when only a text's formatting changed", () => {
+    const doc = (markdown: string, html?: string) => ({ kind: "text", data: { markdown, html } }) as unknown as DocContent;
+    expect(diffVersion(doc("Hello", "<p>Hello</p>"), doc("Hello", '<p style="text-align: center;">Hello</p>')).summary).toBe("the formatting changed");
+    expect(diffVersion(doc("Hello", "<p>Hello</p>"), doc("Hello", "<p>Hello</p>")).summary).toBe("");
+    // From before the formatting was kept: not a change of formatting
+    expect(diffVersion(doc("Hello"), doc("Hello", "<p>Hello</p>")).summary).toBe("");
+  });
 });

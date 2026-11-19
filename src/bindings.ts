@@ -1000,6 +1000,8 @@ export type TemplateMeta = {
 
 export type TextDoc = {
 	markdown: string,
+	/**  The document with all its formatting, as HTML (the editor's own); missing: only `markdown` */
+	html?: string | null,
 };
 
 /**  A deleted board or project, which can be restored for 30 days. */
