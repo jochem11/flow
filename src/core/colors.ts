@@ -1,5 +1,5 @@
 // The colors of blocks, tables, sections, kanban columns and labels: ten named
-// ones (their fill and border are in styles.css, per theme), or one of one's
+// ones (their fill and border are in src/styles/, per theme), or one of one's
 // own from the color wheel (`tint`, `#rrggbb`), which is used instead.
 
 import type { NodeColor } from "./types";

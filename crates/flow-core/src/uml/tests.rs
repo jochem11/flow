@@ -24,7 +24,7 @@ fn rows_in_uml_notation() {
     assert!(parse_operation("+ pay bool").is_none());
 }
 
-/// The same rows as src/lib/classModel.test.ts, so the class panel and the code agree.
+/// The same rows as src/boards/flow/uml/classModel.test.ts, so the class panel and the code agree.
 #[test]
 fn class_rows_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../fixtures/classRows.json")).unwrap();
@@ -51,7 +51,7 @@ fn class_rows_fixture() {
     }
 }
 
-/// The same as the level of detail test in src/lib/classModel.test.ts.
+/// The same as the level of detail test in src/boards/flow/uml/classModel.test.ts.
 #[test]
 fn rows_at_a_level_of_detail() {
     use crate::models::ClassDetail as D;

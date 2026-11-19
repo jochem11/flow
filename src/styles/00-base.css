@@ -1,0 +1,192 @@
+:root {
+  --bg: #f6f5f2;
+  --grid-dot: #d6d4ce;
+  --panel: #ffffff;
+  --panel-border: #e7e5e0;
+  --shadow: 0 1px 2px rgba(20, 20, 30, 0.06), 0 6px 20px rgba(20, 20, 30, 0.08);
+  --text: #1f1f24;
+  --text-muted: #77767f;
+  --hover: #f1f0ec;
+  --accent: #5b4cf0;
+  --accent-soft: rgba(91, 76, 240, 0.12);
+  --danger: #d6455d;
+  --edge: #4a4a52;
+  --radius: 12px;
+
+  --white-fill: #ffffff;   --white-stroke: #b7b5ae;
+  --yellow-fill: #fff3bf;  --yellow-stroke: #e3c55a;
+  --green-fill: #daf3e2;   --green-stroke: #78c294;
+  --blue-fill: #dde9ff;    --blue-stroke: #7fa3e8;
+  --purple-fill: #ebe4ff;  --purple-stroke: #a48ee8;
+  --pink-fill: #ffe1ea;    --pink-stroke: #e48fab;
+  --red-fill: #ffdcd6;     --red-stroke: #e2796a;
+  --orange-fill: #ffe6cc;  --orange-stroke: #e7a25a;
+  --teal-fill: #d3f2ef;    --teal-stroke: #5fbdb4;
+  --gray-fill: #ececea;    --gray-stroke: #9a9892;
+
+  color-scheme: light;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Light chosen on a dark system: light form controls and scrollbars too */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Dark: chosen in the account menu, or following the system (see lib/theme.ts).
+   Keep both copies of these values the same. */
+:root[data-theme="dark"] {
+  --bg: #19191c;
+  --grid-dot: #34343a;
+  --panel: #232327;
+  --panel-border: #33333a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --text: #ececf0;
+  --text-muted: #94939c;
+  --hover: #2e2e34;
+  --accent: #8b7fff;
+  --accent-soft: rgba(139, 127, 255, 0.18);
+  --danger: #ff6b84;
+  --edge: #a9a9b3;
+
+  --white-fill: #2a2a2f;   --white-stroke: #5c5c66;
+  --yellow-fill: #3a3420;  --yellow-stroke: #a68c3a;
+  --green-fill: #1f3428;   --green-stroke: #4f9a6c;
+  --blue-fill: #1f2b42;    --blue-stroke: #5b80c8;
+  --purple-fill: #2b2442;  --purple-stroke: #8a73d6;
+  --pink-fill: #3d2430;    --pink-stroke: #c4708e;
+  --red-fill: #40241f;     --red-stroke: #c96a5c;
+  --orange-fill: #3d2e1c;  --orange-stroke: #b9803f;
+  --teal-fill: #1c3432;    --teal-stroke: #4a9a92;
+  --gray-fill: #3c3c43;    --gray-stroke: #8d8c98;
+
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #19191c;
+    --grid-dot: #34343a;
+    --panel: #232327;
+    --panel-border: #33333a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --text: #ececf0;
+    --text-muted: #94939c;
+    --hover: #2e2e34;
+    --accent: #8b7fff;
+    --accent-soft: rgba(139, 127, 255, 0.18);
+    --danger: #ff6b84;
+    --edge: #a9a9b3;
+
+    --white-fill: #2a2a2f;   --white-stroke: #5c5c66;
+    --yellow-fill: #3a3420;  --yellow-stroke: #a68c3a;
+    --green-fill: #1f3428;   --green-stroke: #4f9a6c;
+    --blue-fill: #1f2b42;    --blue-stroke: #5b80c8;
+    --purple-fill: #2b2442;  --purple-stroke: #8a73d6;
+    --pink-fill: #3d2430;    --pink-stroke: #c4708e;
+    --red-fill: #40241f;     --red-stroke: #c96a5c;
+    --orange-fill: #3d2e1c;  --orange-stroke: #b9803f;
+    --teal-fill: #1c3432;    --teal-stroke: #4a9a92;
+    --gray-fill: #3c3c43;    --gray-stroke: #8d8c98;
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--sidebar-w, 260px) 1fr;
+}
+
+/* An old version shown (see VersionBanner): what is gone from the board now, and what changed since */
+.version-banner {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+.version-key {
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 2px solid;
+  font-size: 12px;
+}
+.version-key.gone {
+  border-color: var(--danger, #e5484d);
+}
+.version-key.changed {
+  border-color: #f0a020;
+}
+.node.version-gone .node-body,
+.kanban-card.version-gone,
+.eer-entity.version-gone {
+  outline: 2.5px solid var(--danger, #e5484d);
+  outline-offset: 2px;
+}
+.node.version-changed .node-body,
+.kanban-card.version-changed,
+.eer-entity.version-changed {
+  outline: 2.5px solid #f0a020;
+  outline-offset: 2px;
+}
+.edge.version-gone .edge-line {
+  stroke: var(--danger, #e5484d);
+}
+.edge.version-changed .edge-line {
+  stroke: #f0a020;
+}
+
+/* The sidebar's menu button and backdrop: only on small screens (see the end of the file) */
+.app > .nav-toggle,
+.app > .nav-backdrop {
+  display: none;
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+/* The area below the document header; holds the canvas, toolbar and zoom controls. */
+.editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-empty {
+  margin: auto;
+  color: var(--text-muted);
+}

@@ -1,5 +1,5 @@
 // Light, dark, or following the system: chosen per device in the account menu.
-// The choice sets `data-theme` on <html>; styles.css has the colours for each.
+// The choice sets `data-theme` on <html>; src/styles/ has the colours for each.
 
 import { createSignal } from "solid-js";
 

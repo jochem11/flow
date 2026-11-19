@@ -1,0 +1,613 @@
+/* ---------- canvas ---------- */
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1.2px);
+}
+
+.viewport.tool-place {
+  cursor: crosshair;
+}
+.viewport.can-pan,
+.viewport.can-pan * {
+  cursor: grab !important;
+}
+.viewport.panning,
+.viewport.panning * {
+  cursor: grabbing !important;
+}
+
+.edges-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+/* ---------- edges ---------- */
+
+.edge-line {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.edge-line.dashed {
+  stroke-dasharray: 8 6;
+}
+.edge-line.dotted {
+  /* zero-length dashes with round caps are dots */
+  stroke-dasharray: 0 6;
+  stroke-width: 2.5;
+}
+.edge.selected .edge-line.dotted {
+  stroke-width: 3;
+}
+
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.edge:hover .edge-line {
+  stroke: var(--accent);
+}
+
+.edge.selected .edge-line,
+.edge-line.preview {
+  stroke: var(--accent);
+  stroke-width: 2.25;
+}
+
+.edge-line.preview {
+  stroke-dasharray: 6 5;
+}
+
+.arrow-head {
+  fill: var(--edge);
+}
+.edge:hover .arrow-head,
+.edge.selected .arrow-head {
+  fill: var(--accent);
+}
+/* UML: open arrow, hollow triangle and hollow diamond */
+.arrow-head.open,
+.arrow-head.triangle,
+.arrow-head.hollowDiamond {
+  fill: var(--bg);
+  stroke: var(--edge);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.arrow-head.open {
+  fill: none;
+}
+.edge:hover .arrow-head.open,
+.edge.selected .arrow-head.open {
+  fill: none;
+}
+.edge:hover .arrow-head.triangle,
+.edge.selected .arrow-head.triangle,
+.edge:hover .arrow-head.hollowDiamond,
+.edge.selected .arrow-head.hollowDiamond {
+  fill: var(--bg);
+  stroke: var(--accent);
+}
+.edge:hover .arrow-head.open,
+.edge.selected .arrow-head.open {
+  stroke: var(--accent);
+}
+
+/* A locked item: a small lock in its corner, clearer when selected or pointed at */
+.lock-badge {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--text-muted);
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 3;
+}
+.lock-badge svg {
+  width: 11px;
+  height: 11px;
+}
+.node.selected .lock-badge,
+.node:hover .lock-badge {
+  opacity: 1;
+}
+.snap-guide {
+  stroke: #e5484d;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.marquee {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.edge-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  /* In the top layer (see Canvas.tsx): above the lines; below the ends of the selected line */
+  z-index: 1;
+}
+
+.edge-label.selected {
+  color: var(--accent);
+}
+
+/* ends of the selected edge; filled when attached at a fixed spot */
+.edge-end {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  cursor: move;
+  z-index: 6;
+}
+.edge-end::after {
+  /* larger hit area */
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.edge-end.pinned {
+  background: var(--accent);
+}
+/* not attached to a node */
+.edge-end.free {
+  border-radius: 3px;
+}
+.edge-end.moving {
+  pointer-events: none;
+}
+
+/* multiplicity or role at the end of an edge */
+.edge-end-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* above or below the line: no background needed */
+.edge-label.off-line {
+  background: none;
+  padding: 0 2px;
+}
+
+.label-input {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  text-align: center;
+}
+
+/* ---------- nodes ---------- */
+
+.node {
+  --fill: var(--white-fill);
+  --stroke: var(--white-stroke);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  cursor: default;
+}
+
+.color-white  { --fill: var(--white-fill);  --stroke: var(--white-stroke); }
+.color-yellow { --fill: var(--yellow-fill); --stroke: var(--yellow-stroke); }
+.color-green  { --fill: var(--green-fill);  --stroke: var(--green-stroke); }
+.color-blue   { --fill: var(--blue-fill);   --stroke: var(--blue-stroke); }
+.color-purple { --fill: var(--purple-fill); --stroke: var(--purple-stroke); }
+.color-pink   { --fill: var(--pink-fill);   --stroke: var(--pink-stroke); }
+.color-red    { --fill: var(--red-fill);    --stroke: var(--red-stroke); }
+.color-orange { --fill: var(--orange-fill); --stroke: var(--orange-stroke); }
+.color-teal   { --fill: var(--teal-fill);   --stroke: var(--teal-stroke); }
+.color-gray   { --fill: var(--gray-fill);   --stroke: var(--gray-stroke); }
+
+.node-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  background: var(--fill);
+  border: 1.5px solid var(--stroke);
+  border-radius: 10px;
+  transition: box-shadow 0.12s;
+}
+
+.node-pill .node-body {
+  border-radius: 999px;
+  padding: 6px 18px;
+}
+
+.node-note .node-body {
+  border: 0;
+  border-radius: 3px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 14px 16px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05), 0 6px 14px -6px rgba(0, 0, 0, 0.25);
+}
+
+.node-diamond .node-body {
+  padding: 10px 16%;
+}
+
+/* shapes drawn in SVG behind the text: diamond, signals, UML note, crosses */
+.outline-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.outline-shape > * {
+  fill: var(--fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.node:has(> .outline-shape) > .node-body {
+  background: none;
+  border: 0;
+}
+
+.node-text {
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  text-align: center;
+  line-height: 1.35;
+  font-weight: 550;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.node-note .node-text {
+  text-align: left;
+  font-weight: 450;
+}
+
+.node-text.placeholder {
+  color: var(--text-muted);
+  opacity: 0.6;
+  font-weight: 450;
+}
+
+.node-text.editor {
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  min-height: 1.35em;
+}
+
+/* selection, and the target while connecting */
+.node.selected .node-body,
+.node.target .node-body {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.node-note.selected .node-body,
+.node-note.target .node-body {
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 14px -6px rgba(0, 0, 0, 0.25);
+}
+.node:has(> .outline-shape).selected .node-body,
+.node:has(> .outline-shape).target .node-body {
+  box-shadow: none;
+}
+.node.selected .outline-shape > *,
+.node.target .outline-shape > * {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.node.target .node-body {
+  background: color-mix(in srgb, var(--fill) 85%, var(--accent));
+}
+
+/* free text label: no box, only an outline on hover */
+.node-label .node-body {
+  background: none;
+  border: 1.5px dashed transparent;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.node-label:hover .node-body {
+  border-color: var(--panel-border);
+}
+.node-label .node-text {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* start and end points (UML style); white means the default edge color */
+.node-start,
+.node-end {
+  --dot: var(--stroke);
+}
+.node-start.color-white,
+.node-end.color-white {
+  --dot: var(--edge);
+}
+.node-start .node-body,
+.node-end .node-body {
+  padding: 0;
+  border-radius: 50%;
+}
+.node-start .node-body {
+  background: var(--dot);
+  border: 0;
+}
+.node-end .node-body {
+  background: var(--bg);
+  border: 2.5px solid var(--dot);
+}
+.node-end .node-body::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+/* ---------- links between cards and blocks ---------- */
+
+.link-badge-wrap {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  z-index: 5;
+  pointer-events: auto;
+}
+/* frames: inside the top-right corner, next to nothing */
+.node-section .link-badge-wrap,
+.node-lanes .link-badge-wrap,
+.node-boundary .link-badge-wrap,
+.node-package .link-badge-wrap,
+.node-fragment .link-badge-wrap {
+  top: 8px;
+  right: 8px;
+}
+.link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px 0 5px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--accent);
+  color: #fff;
+  font: 650 11.5px/1 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.link-badge svg {
+  width: 13px;
+  height: 13px;
+}
+.link-badge.done {
+  background: var(--green-stroke);
+}
+/* A block whose linked cards are all done: a green tint */
+.node.cards-done:not(.node-section, .node-lanes, .node-boundary, .node-package, .node-fragment) .node-body {
+  background: color-mix(in srgb, var(--fill) 78%, var(--green-stroke));
+}
+.node.cards-done .outline-shape polygon {
+  fill: color-mix(in srgb, var(--fill) 78%, var(--green-stroke));
+}
+.link-popover {
+  position: fixed;
+  transform: translateX(-100%);
+  z-index: 50;
+  min-width: 220px;
+  max-width: 300px;
+  padding: 4px;
+}
+.link-popover-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.link-popover-item:hover {
+  background: var(--hover);
+}
+.link-popover-item small {
+  color: var(--text-muted);
+  font-weight: 450;
+  font-size: 11.5px;
+}
+.link-popover-item .is-done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.card-links-menu {
+  width: 290px;
+}
+.card-links-menu.busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.card-links-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 9px 6px;
+}
+.card-links-list {
+  max-height: 200px;
+  overflow: auto;
+  padding: 0 4px;
+}
+
+.link-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.link-chip {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.link-chip-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.link-chip-open span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.link-chip-open small {
+  color: var(--text-muted);
+  font-weight: 450;
+  font-size: 11px;
+}
+.link-chip-open:hover:not(:disabled) {
+  color: var(--accent);
+}
+.link-chip.missing .link-chip-open {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  cursor: default;
+}
+.link-chip-remove {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 3px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.link-chip-remove:hover {
+  background: var(--hover);
+  color: var(--danger);
+}
+.link-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.link-picker-list {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 3px;
+}
+.link-picker-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.link-picker-item:hover {
+  background: var(--hover);
+}
+.link-picker-item small {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}

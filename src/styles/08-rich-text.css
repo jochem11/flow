@@ -1,0 +1,152 @@
+/* ---------- rich text editor (Tiptap) ---------- */
+
+.rich-text {
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.rich-text:focus-within {
+  border-color: var(--accent);
+}
+
+.rich-text-toolbar {
+  padding: 4px 6px;
+  background: var(--bg);
+}
+
+.rich-text-toolbar .fmt-btn {
+  min-width: 28px;
+  height: 28px;
+}
+
+.fmt-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.rich-text-link {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--bg);
+}
+
+.rich-text-body {
+  cursor: text;
+}
+
+.rich-text-content {
+  min-height: 140px;
+  padding: 10px 14px;
+  outline: none;
+}
+
+.rich-text-content.markdown {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.rich-text-content > :first-child {
+  margin-top: 0;
+}
+
+.rich-text-content a {
+  cursor: text;
+}
+
+/* placeholder in an empty editor */
+.rich-text-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* checklists */
+.rich-text-content ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.rich-text-content ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rich-text-content ul[data-type="taskList"] li > label {
+  flex: none;
+  margin-top: 0.3em;
+  user-select: none;
+}
+
+.rich-text-content ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.rich-text-content ul[data-type="taskList"] li > div > p {
+  margin: 0;
+}
+
+.rich-text-content ul[data-type="taskList"] input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.rich-text-content ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.rich-text-content hr.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+
+/* full-page variant, for text documents */
+.rich-text.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.rich-text.page .rich-text-toolbar {
+  justify-content: center;
+  padding: 6px 10px;
+  background: var(--panel);
+}
+
+.rich-text.page .rich-text-link {
+  display: flex;
+  justify-content: center;
+}
+
+.rich-text.page .rich-text-link .kd-input {
+  width: min(480px, 100%);
+}
+
+.rich-text.page .rich-text-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.rich-text.page .rich-text-content {
+  width: min(760px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 40px 32px 160px;
+}
+
+.rich-text.page .rich-text-content.markdown {
+  font-size: 15.5px;
+  line-height: 1.7;
+}

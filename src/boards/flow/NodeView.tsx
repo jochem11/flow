@@ -87,7 +87,7 @@ export function NodeView(p: { node: FlowNode }) {
   createEffect(on(editing, (ed) => ed && (before = n.text)));
   const rename = renameOnClick(() => onlySelected() && !n.locked, () => setUi("editingNode", n.id));
 
-  // Sections and swimlanes only catch the pointer on their title (see styles.css),
+  // Sections and swimlanes only catch the pointer on their title (see src/styles/),
   // but events from there still bubble up to these handlers.
   const onPointerDown = (e: PointerEvent) => {
     // Space or middle mouse button: let the canvas pan instead

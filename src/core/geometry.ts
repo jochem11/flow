@@ -27,7 +27,7 @@ interface Port {
   n: Pt;
 }
 
-/** Height of the head of a UML lifeline (see `.node-lifeline` in styles.css) */
+/** Height of the head of a UML lifeline (see `.node-lifeline` in src/styles/) */
 const LIFELINE_HEAD = 44;
 
 const SIDE_ANGLE: Record<Side, number> = { right: 0, bottom: 90, left: 180, top: 270 };

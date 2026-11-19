@@ -175,7 +175,7 @@ fn mermaid_escape(s: &str) -> String {
 
 /// Bezier helpers for the layout: the same curve as an automatic edge in the app.
 /// Bezier between the facing sides of rectangles a and b (x, y, w, h); the same
-/// math as `edgeBetween` in src/lib/geometry.ts.
+/// math as `edgeBetween` in src/core/geometry.ts.
 /// Returns [start, control point 1, control point 2, end].
 pub(crate) fn bezier(a: [f64; 4], b: [f64; 4]) -> [(f64, f64); 4] {
     let [ax, ay, aw, ah] = a;

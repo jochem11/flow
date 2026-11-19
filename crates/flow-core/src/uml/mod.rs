@@ -1,7 +1,7 @@
 //! UML classes as written in a class node's text: its name (with an optional
 //! «interface», «abstract», «enum» or «record» line above it), then a `--` line,
 //! its attributes, another `--`, and its operations. Rows use UML notation, the
-//! same rules as the editor (`src/lib/classModel.ts`, `src/lib/umlClass.ts`):
+//! same rules as the editor (`src/boards/flow/uml/classModel.ts`, `src/boards/flow/uml/umlClass.ts`):
 //!
 //!   attribute   [+|-|#|~] name: Type [= default]
 //!   operation   [+|-|#|~] name(param: Type, ...)[: ReturnType]
@@ -354,7 +354,7 @@ impl Class {
 }
 
 /// Whether a class row is shown at a board's level of detail (as rowShown in
-/// src/lib/classModel.ts): `part` 1 is attributes (or enum values), 2 operations.
+/// src/boards/flow/uml/classModel.ts): `part` 1 is attributes (or enum values), 2 operations.
 pub fn row_shown(part: usize, is_enum: bool, line: &str, detail: crate::models::ClassDetail) -> bool {
     use crate::models::ClassDetail as D;
     match (detail, part) {
