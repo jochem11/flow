@@ -24,15 +24,16 @@ import * as Y from "yjs";
 import { unwrap } from "solid-js/store";
 import { me } from "../core/auth";
 import { loadComments, guest } from "../workspace/comments/commentStore";
-import { applyRemoteEer, eer, eerHistoryChanged, eerRev, useSharedEerUndo } from "../boards/eer/eer";
-import { applyRemoteKanban, kanban, kanbanRev } from "../boards/kanban/kanban";
-import { applyRemoteChart, chartRev, chartSnapshot } from "../boards/chart/store";
+import { applyRemoteEer, eer, eerHistoryChanged, useSharedEerUndo } from "../boards/eer/eer";
+import { applyRemoteKanban, kanban } from "../boards/kanban/kanban";
+import { applyRemoteChart, chartSnapshot } from "../boards/chart/store";
 import { currentShareToken, inTauri, serverUrl, sessionToken } from "../core/server";
-import { applyRemoteFlow, board, type FlowSettings, historyChanged, rev, touch, useSharedUndo, type SharedUndo } from "../boards/flow/store";
+import { applyRemoteFlow, board, type FlowSettings, historyChanged, touch, useSharedUndo, type SharedUndo } from "../boards/flow/store";
 import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Sprint } from "../core/types";
 import { checkOpenAccess, docsOf, markDirty, openDoc, type OpenDoc } from "../workspace/workspace";
 import { api } from "../core/api";
 import { unsavedBase } from "../core/offline";
+import { boardKind } from "../boards/registry";
 import { mergeSnap, sameSnap, type Snap } from "./merge";
 import { isEmptyIn, isLive, type LiveKind, readSnap, sharedTypes, snapOf, writeSnap } from "./snap";
 
@@ -320,7 +321,7 @@ function connect(open: OpenDoc): () => void {
   });
 
   // Ours into the shared document, right away (so nothing of ours is overwritten by a read)
-  const kindRev = open.kind === "flow" ? rev : open.kind === "eer" ? eerRev : open.kind === "kanban" ? kanbanRev : open.kind === "chart" ? chartRev : null;
+  const kindRev = boardKind(open.kind)?.rev;
   const disposeWrite = createRoot((dispose) => {
     if (kindRev && binding) {
       createEffect(

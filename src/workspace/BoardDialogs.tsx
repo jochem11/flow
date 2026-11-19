@@ -1,6 +1,7 @@
 // Starting a board from a template, the version history of a board, saving a
 // board as a template, and the board menu (top right) that opens them.
 
+import { isCanvas } from "../boards/registry";
 import { createResource, createSignal, For, Show } from "solid-js";
 import { canEdit } from "../core/access";
 import { errMsg } from "../core/api";
@@ -303,7 +304,7 @@ function HistoryDialog(p: { docId: string; onClose: () => void }) {
 export function BoardMenu() {
   const [dialog, setDialog] = createSignal<"history" | "template" | null>(null);
   const doc = () => openDoc();
-  const canPresent = () => doc()?.kind === "flow" || doc()?.kind === "eer";
+  const canPresent = () => isCanvas(doc()?.kind);
   return (
     <Show when={doc()?.role}>
       <Menu
