@@ -12,6 +12,8 @@ import {
   updateProject,
 } from "./workspace";
 import { setText, text, textHtml } from "../boards/text/store";
+import { PageFoot, PageHead, setPageEditor } from "../wiki/PageView";
+import { pageOf } from "../wiki/wikiStore";
 import { Canvas } from "../boards/flow/Canvas";
 import { EerEditor } from "../boards/eer/EerEditor";
 import { KanbanEditor } from "../boards/kanban/KanbanEditor";
@@ -54,6 +56,10 @@ export function FlowEditor() {
  * every document gets a fresh editor with its own undo history.
  */
 export function TextEditor() {
+  const page = () => {
+    const d = openDoc();
+    return d ? pageOf(d.projectId, d.id) : undefined;
+  };
   return (
     <div class="text-editor">
       {/* Again for each document, and when editing together starts or stops */}
@@ -63,6 +69,10 @@ export function TextEditor() {
           value={text()}
           word
           html={textHtml()}
+          // A wiki page: where it is above it, the pages under it below it
+          before={page() ? <PageHead page={page()!} /> : undefined}
+          after={page() ? <PageFoot page={page()!} /> : undefined}
+          onEditor={setPageEditor}
           placeholder="Start writing… Type # for a heading, - for a list or [ ] for a checklist."
           onChange={setText}
           readOnly={!canEdit()}
