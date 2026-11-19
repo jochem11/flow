@@ -9,6 +9,7 @@ import { IconHome, IconPage, IconWiki } from "../ui/icons";
 import { Menu } from "../ui/Menu";
 import { openDocument, projectById } from "../workspace/workspace";
 import { NewPageMenu } from "./PageTree";
+import { PageBacklinks } from "./Backlinks";
 import { ancestorsOf, childrenOf, type PageDoc } from "./pages";
 import { pages } from "./wikiStore";
 
@@ -109,6 +110,8 @@ export function PageFoot(p: { page: PageDoc }) {
   const children = () => childrenOf(pages(p.page.projectId), p.page.id);
   const edits = () => roleCanEdit(p.page.role) && roleCanEdit(projectById(p.page.projectId)?.role);
   return (
+    <>
+    <PageBacklinks projectId={p.page.projectId} id={p.page.id} />
     <Show when={children().length || edits()}>
       <section class="wiki-page-foot">
         <div class="wiki-foot-head">
@@ -134,6 +137,7 @@ export function PageFoot(p: { page: PageDoc }) {
         </Show>
       </section>
     </Show>
+    </>
   );
 }
 

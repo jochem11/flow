@@ -5,15 +5,15 @@
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::routing::put;
+use axum::routing::{get, put};
 use axum::{Json, Router};
-use flow_core::models::{makes_loop, ActivityKind, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, Wiki};
+use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, Wiki};
 use serde::Deserialize;
 use sqlx::types::Json as Db;
 use std::collections::HashMap;
 
 use super::projects::load;
-use crate::access::{require_document, require_project};
+use crate::access::{combine, require_document, require_project};
 use crate::auth::Caller;
 use crate::error::{ApiResult, AppError};
 use crate::state::AppState;
@@ -23,6 +23,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/projects/{id}/wiki", put(set_wiki))
         .route("/documents/{id}/page", put(set_page))
+        .route("/documents/{id}/backlinks", get(backlinks))
 }
 
 const HOME: &str = "# Home\n\nThis is the wiki of this project: pages with what the team knows, next to the boards.\n\n- Add pages (and pages under pages) in the sidebar, under **Pages**.\n- Type `[[` to link a board or another page, and use **Embed board** to show one here.\n- A ticket id such as `SB-12` links to its kanban card.\n";
@@ -174,6 +175,34 @@ async fn set_page(State(state): State<AppState>, caller: Caller, Path(id): Path<
     }
     crate::events::project_changed(&state, &project_id).await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The pages that link to a board or page (`<a data-doc="id">`, see wiki/editor/docLink.tsx),
+/// and the kanban boards with a card linked to it; only those the caller may see.
+async fn backlinks(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<Vec<Backlink>>> {
+    let (project_id, _) = require_document(&state, &caller, &id, Role::Viewer).await?;
+    let rows: Vec<(String, String, String, bool, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT d.id, d.name, d.kind, d.page IS NOT NULL, pm.role, dr.role
+         FROM documents d
+         LEFT JOIN project_members pm ON pm.project_id = d.project_id AND pm.user_id = $3
+         LEFT JOIN document_roles dr ON dr.document_id = d.id AND dr.user_id = $3
+         WHERE d.project_id = $1 AND d.id <> $2 AND d.deleted_at IS NULL AND (
+           (d.kind = 'text' AND strpos(d.content->'data'->>'html', 'data-doc=\"' || $2 || '\"') > 0)
+           OR (d.kind = 'kanban' AND jsonb_path_exists(d.content, '$.data.columns[*].cards[*].links[*] ? (@.docId == $id)', jsonb_build_object('id', $2::text)))
+         )
+         ORDER BY d.page IS NULL, d.name",
+    )
+    .bind(&project_id)
+    .bind(&id)
+    .bind(caller.user.as_ref().map(|u| u.id.as_str()))
+    .fetch_all(&state.db)
+    .await?;
+    Ok(Json(
+        rows.into_iter()
+            .filter(|(.., p, b)| combine(p.as_deref().and_then(Role::parse), b.as_deref().and_then(Role::parse)).can_view())
+            .map(|(document_id, name, kind, page, ..)| Backlink { document_id, name, kind: super::documents::parse_kind(&kind), page })
+            .collect(),
+    ))
 }
 
 #[cfg(test)]

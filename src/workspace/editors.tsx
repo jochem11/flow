@@ -14,6 +14,7 @@ import {
 import { setText, text, textHtml } from "../boards/text/store";
 import { PageFoot, PageHead, setPageEditor } from "../wiki/PageView";
 import { pageOf } from "../wiki/wikiStore";
+import { wikiExtensions } from "../wiki/editor";
 import { Canvas } from "../boards/flow/Canvas";
 import { EerEditor } from "../boards/eer/EerEditor";
 import { KanbanEditor } from "../boards/kanban/KanbanEditor";
@@ -63,7 +64,7 @@ export function TextEditor() {
   return (
     <div class="text-editor">
       {/* Again for each document, and when editing together starts or stops */}
-      <Show when={`${openDoc()?.id}|${textDoc() ? "live" : "local"}`} keyed>
+      <Show when={`${openDoc()?.id}|${textDoc() ? "live" : "local"}|${page() ? "page" : "doc"}`} keyed>
         <RichTextEditor
           variant="page"
           value={text()}
@@ -73,6 +74,7 @@ export function TextEditor() {
           before={page() ? <PageHead page={page()!} /> : undefined}
           after={page() ? <PageFoot page={page()!} /> : undefined}
           onEditor={setPageEditor}
+          extensions={page() ? wikiExtensions({ docs: () => docsOf(openDoc()!.projectId), open: (id) => void openDocument(openDoc()!.projectId, id), current: () => openDoc()?.id }) : undefined}
           placeholder="Start writing… Type # for a heading, - for a list or [ ] for a checklist."
           onChange={setText}
           readOnly={!canEdit()}
