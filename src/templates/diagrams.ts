@@ -3,8 +3,8 @@
 // blueprint and layered architecture. Plain blocks, lines and sections, so each
 // can be changed like any board; one focal block where the form has a point.
 
-import { createNode, uid } from "../lib/store";
-import type { DocContent, FlowEdge, FlowNode, NodeColor, Point } from "../lib/types";
+import { createNode, uid } from "../boards/flow/store";
+import type { DocContent, FlowEdge, FlowNode, NodeColor, Point } from "../core/types";
 
 const at = (kind: FlowNode["kind"], x: number, y: number, text: string, extra: Partial<FlowNode> = {}): FlowNode => ({
   ...createNode(kind, 0, 0),

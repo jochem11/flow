@@ -1,9 +1,9 @@
 /* @refresh reload */
 import { render } from "solid-js/web";
 // The chosen theme, before anything is drawn
-import "./lib/theme";
-import App from "./App";
-import { inTauri } from "./lib/server";
+import "./core/theme";
+import App from "./app/App";
+import { inTauri } from "./core/server";
 
 render(() => <App />, document.getElementById("root") as HTMLElement);
 

@@ -2,10 +2,10 @@
 // `make` returns fresh content (new ids every time). People's own templates
 // come from the server (server/src/routes/templates.rs).
 
-import { createNode, uid } from "../lib/store";
+import { createNode, uid } from "../boards/flow/store";
 import { fishbone, funnel, journey, layers, orgChart, pyramid, quadrant, serviceBlueprint, timeline, venn } from "./diagrams";
-import { addDays, today } from "../lib/planning";
-import type { Attribute, DiagramType, DocContent, DocumentKind, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, NodeColor, Relation } from "../lib/types";
+import { addDays, today } from "../boards/kanban/planning";
+import type { Attribute, DiagramType, DocContent, DocumentKind, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, NodeColor, Relation } from "../core/types";
 
 export interface BuiltIn {
   id: string;
