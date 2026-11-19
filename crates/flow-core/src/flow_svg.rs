@@ -1,7 +1,7 @@
 //! SVG export of a flowchart: the same drawing as the canvas in the app.
 //!
-//! Where edges attach and how they are routed is a port of `src/lib/geometry.ts`,
-//! and the shapes follow `NodeView.tsx` and `styles.css`. Keep them in step.
+//! Where edges attach and how they are routed is a port of `src/core/geometry.ts`,
+//! and the shapes follow `NodeView.tsx` and `src/styles/`. Keep them in step.
 //!
 //! Drawing order, as in the app: frames (sections, swimlanes, ...) at the back,
 //! then edges, then blocks, then all labels so they are never hidden.
@@ -19,7 +19,7 @@ const LINE_H: f64 = 18.0;
 const FONT: &str = "-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const MONO: &str = "ui-monospace, Menlo, Consolas, monospace";
 
-// Light theme colors from styles.css
+// Light theme colors from src/styles/
 const EDGE: &str = "#4a4a52";
 const TEXT: &str = "#1f1f24";
 const MUTED: &str = "#77767f";
@@ -29,7 +29,7 @@ const BG: &str = "#ffffff";
 const LIFELINE_HEAD: f64 = 44.0;
 const LANE_HEADER: f64 = 34.0;
 
-/// Fill and border per color (see `--yellow-fill` etc. in styles.css).
+/// Fill and border per color (see `--yellow-fill` etc. in src/styles/).
 fn colors(c: NodeColor) -> (&'static str, &'static str) {
     match c {
         NodeColor::White => ("#ffffff", "#b7b5ae"),
@@ -87,7 +87,7 @@ fn is_frame(kind: NodeKind) -> bool {
 }
 
 /// How a drawing looks: the project's accent and typeface (its brand), and the
-/// board's look (clean or a sketch). As the canvas has them (styles.css).
+/// board's look (clean or a sketch). As the canvas has them (src/styles/).
 pub struct Look {
     accent: String,
     font: &'static str,
@@ -238,7 +238,7 @@ pub fn to_svg_with(flow: &FlowDoc, brand: Option<&Brand>) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Geometry (port of src/lib/geometry.ts)
+// Geometry (port of src/core/geometry.ts)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -528,7 +528,7 @@ fn elbow(p1: Pt, n1: Pt, p2: Pt, n2: Pt) -> Geom {
     polyline(&raw)
 }
 
-// ---------- going around blocks (port of `elbow` in src/lib/geometry.ts) ----------
+// ---------- going around blocks (port of `elbow` in src/core/geometry.ts) ----------
 
 /// Room kept around a block a line goes past
 const CLEARANCE: f64 = 8.0;
@@ -696,7 +696,7 @@ fn end_label_point(points: &[Pt], at_start: bool) -> Pt {
 }
 
 // ---------------------------------------------------------------------------
-// Sequence diagrams (port of src/lib/sequence.ts)
+// Sequence diagrams (port of src/boards/flow/diagrams/sequence.ts)
 // ---------------------------------------------------------------------------
 
 /** Width of an automatic activation bar */
@@ -718,7 +718,7 @@ pub(crate) type Bar = (f64, f64, u32, Option<String>);
 /// A bar while it is worked out: (top, bottom, the call that started it)
 type Own = (f64, f64, Option<String>);
 
-/// Colors for calls, in turn (as CALL_COLORS in src/lib/sequence.ts)
+/// Colors for calls, in turn (as CALL_COLORS in src/boards/flow/diagrams/sequence.ts)
 const CALL_COLORS: [NodeColor; 5] = [
     NodeColor::Blue,
     NodeColor::Green,
@@ -894,7 +894,7 @@ fn levels(mut spans: Vec<Own>) -> Vec<Bar> {
 
 /// Where a message meets node `n` at height `y`, coming from the side of `toward_x`:
 /// the bar it belongs to (`own`) when there is one, else the top bar active there
-/// (as attachX in src/lib/sequence.ts).
+/// (as attachX in src/boards/flow/diagrams/sequence.ts).
 fn attach_x(n: &Node, bars: &[Bar], y: f64, toward_x: f64, own: &dyn Fn(&Bar) -> bool) -> f64 {
     let c = n.x + n.w / 2.0;
     let right = toward_x >= c;
@@ -1322,7 +1322,7 @@ fn chart_block_svg(n: &Node) -> String {
     format!(r#"<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{view}" preserveAspectRatio="xMidYMid meet">{inner}</svg>{frame}"#)
 }
 
-/// A fragment's parts (src/lib/store/fragments.ts): a dashed line above each but
+/// A fragment's parts (src/boards/flow/store/fragments.ts): a dashed line above each but
 /// the first, and each part's condition in brackets (the first beside the title).
 fn fragment_parts(n: &Node) -> String {
     let Some(parts) = n.lanes.as_ref().filter(|p| !p.is_empty()) else { return String::new() };
@@ -1673,7 +1673,7 @@ mod tests {
         assert_eq!(bars["b"], vec![(100.0, 200.0, 0, Some("call".to_string()))]);
     }
 
-    /// The same cases as src/lib/sequence.test.ts, so the app and the export agree.
+    /// The same cases as src/boards/flow/diagrams/sequence.test.ts, so the app and the export agree.
     #[test]
     fn sequence_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../fixtures/sequence.json")).unwrap();
@@ -1692,7 +1692,7 @@ mod tests {
         }
     }
 
-    /// The same cases as src/lib/geometry.test.ts.
+    /// The same cases as src/core/geometry.test.ts.
     #[test]
     fn routing_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../fixtures/routing.json")).unwrap();

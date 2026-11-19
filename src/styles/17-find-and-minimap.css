@@ -1,0 +1,107 @@
+/* ---------- find and minimap ---------- */
+
+.find-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
+}
+.find-input {
+  width: 220px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+.find-count {
+  min-width: 52px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+.minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  z-index: 10;
+  padding: 4px;
+  line-height: 0;
+}
+.minimap svg {
+  display: block;
+  cursor: pointer;
+  border-radius: 6px;
+  background: var(--bg);
+}
+.minimap-item {
+  fill: color-mix(in srgb, var(--text-muted) 35%, transparent);
+}
+.minimap-item.frame {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-muted) 50%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+.minimap-view {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.minimap-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.minimap:hover .minimap-close {
+  opacity: 1;
+}
+.minimap-toggle {
+  position: absolute;
+  right: 12px;
+  bottom: 64px;
+  z-index: 10;
+  padding: 4px 10px;
+  border: 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+/* The EER diagram: bottom left (its inspector is on the right, and there is no zoom bar) */
+.eer-editor ~ .minimap,
+.eer-editor ~ .minimap-toggle {
+  right: auto;
+  left: 12px;
+  bottom: 12px;
+}
+body.presenting .minimap,
+body.presenting .minimap-toggle,
+body.presenting .find-bar {
+  display: none;
+}
+
+/* ---------- mind map topics ---------- */
+
+.node-topic .node-body {
+  border-radius: 999px;
+}
+.node-topic .node-text {
+  font-weight: 550;
+}
+.node-topic.topic-root .node-body {
+  border-width: 2.5px;
+}
+.node-topic.topic-root .node-text {
+  font-size: 15px;
+  font-weight: 700;
+}

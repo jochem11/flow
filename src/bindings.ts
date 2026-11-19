@@ -214,7 +214,7 @@ export type ChartSeries = {
 	name: string,
 };
 
-/**  How the data is drawn (see src/lib/chart/ for the rules of each). */
+/**  How the data is drawn (see src/boards/chart/ for the rules of each). */
 export type ChartType = 
 /**  Vertical bars, one group per row */
 "column" | 
@@ -313,7 +313,7 @@ export type DiagramImport = {
 	skipped: string[],
 };
 
-/**  The type of a flow board (see src/lib/boardTypes.ts for what each shows). */
+/**  The type of a flow board (see src/workspace/boardTypes.ts for what each shows). */
 export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard";
 
 /**
@@ -614,7 +614,7 @@ export type KanbanDoc = {
 
 /**
  *  The icons a column or label can have. The drawings live in the frontend
- *  (`KANBAN_ICONS` in src/components/icons.tsx).
+ *  (`KANBAN_ICONS` in src/ui/icons.tsx).
  */
 export type KanbanIcon = "bug" | "feature" | "idea" | "design" | "research" | "docs" | "test" | "deploy" | "star" | "flag" | "rocket" | "bolt" | "heart" | "lock" | "chat" | "mail" | "calendar" | "clock" | "person" | "team" | "cart" | "money" | "chart" | "tool" | "database" | "cloud" | "phone" | "globe" | "home" | "check";
 

@@ -231,7 +231,7 @@ pub struct KanbanTimeEntry {
 }
 
 /// The icons a column or label can have. The drawings live in the frontend
-/// (`KANBAN_ICONS` in src/components/icons.tsx).
+/// (`KANBAN_ICONS` in src/ui/icons.tsx).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum KanbanIcon {

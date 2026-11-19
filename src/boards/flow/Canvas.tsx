@@ -158,7 +158,7 @@ export function Canvas() {
       onDblClick={onDblClick}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* A sketch's wobble (styles.css: .look-sketch) */}
+      {/* A sketch's wobble (src/styles/: .look-sketch) */}
       <svg class="sketch-defs" aria-hidden="true">
         <filter id="flow-rough" x="-5%" y="-5%" width="110%" height="110%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />

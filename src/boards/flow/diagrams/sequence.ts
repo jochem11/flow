@@ -12,7 +12,7 @@ import type { FlowEdge, FlowNode, NodeKind } from "../../../core/types";
 /** Nodes messages run between. An activation node is a bar placed by hand. */
 export const SEQUENCE_KINDS = new Set<NodeKind>(["lifeline", "activation"]);
 
-/** Height of a lifeline's head (see `.node-lifeline` in styles.css) */
+/** Height of a lifeline's head (see `.node-lifeline` in src/styles/) */
 export const LIFELINE_HEAD = 44;
 /** Width of an automatic activation bar */
 export const BAR_W = 14;

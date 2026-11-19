@@ -549,7 +549,7 @@ pub fn map_type(sql: &str) -> Option<(DataType, Option<u32>, Option<u32>, bool)>
     }
 }
 
-// The same sizes as the EER editor (src/lib/eer.ts)
+// The same sizes as the EER editor (src/boards/eer/eer.ts)
 const ENTITY_W: f64 = 280.0;
 const HEADER_H: f64 = 38.0;
 const ROW_H: f64 = 26.0;

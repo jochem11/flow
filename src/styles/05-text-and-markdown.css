@@ -1,0 +1,241 @@
+/* ---------- text editor ---------- */
+
+.text-editor {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--panel);
+}
+
+
+
+
+.format-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel);
+  flex: none;
+}
+
+.format-bar .divider {
+  height: 18px;
+  align-self: center;
+}
+
+.fmt-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.fmt-btn:hover {
+  background: var(--hover);
+}
+
+.fmt-btn:active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.fmt-bold {
+  font-weight: 800;
+}
+.fmt-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+.fmt-strike {
+  text-decoration: line-through;
+}
+.fmt-mono {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+
+
+
+
+
+
+
+
+
+
+/* ---------- rendered markdown ---------- */
+
+.markdown {
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--text);
+  overflow-wrap: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 1.6em 0 0.5em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.markdown h1 {
+  font-size: 1.9em;
+}
+.markdown h2 {
+  font-size: 1.45em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--panel-border);
+}
+.markdown h3 {
+  font-size: 1.2em;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote,
+.markdown pre,
+.markdown table {
+  margin: 0 0 1em;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.5em;
+}
+.markdown li + li {
+  margin-top: 0.25em;
+}
+
+.markdown a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.markdown code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background: var(--hover);
+}
+
+.markdown pre {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--hover);
+  overflow-x: auto;
+}
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.85em;
+}
+
+.markdown blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--accent);
+  color: var(--text-muted);
+}
+
+.markdown hr {
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.markdown table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.markdown th,
+.markdown td {
+  padding: 6px 12px;
+  border: 1px solid var(--panel-border);
+  text-align: left;
+}
+.markdown th {
+  background: var(--hover);
+  font-weight: 650;
+}
+
+.markdown img {
+  max-width: 100%;
+}
+
+.markdown li.task {
+  list-style: none;
+  margin-left: -1.4em;
+}
+
+.markdown .checkbox {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 4px;
+}
+
+.markdown li.task.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.markdown li.task.done .checkbox {
+  border-color: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+
+/* ---------- not built yet ---------- */
+
+.coming-soon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.coming-soon-card {
+  max-width: 420px;
+  padding: 28px;
+  text-align: center;
+}
+
+.coming-soon-card .kind-icon {
+  transform: scale(1.8);
+  margin-bottom: 12px;
+}
+
+.coming-soon-card h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.coming-soon-card p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}

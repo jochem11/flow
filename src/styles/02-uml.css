@@ -1,0 +1,586 @@
+/* ---------- UML ---------- */
+
+.node-object .node-body,
+.node-activation .node-body,
+.node-boundary .node-body,
+.node-package .node-body,
+.node-fragment .node-body {
+  border-radius: 2px;
+}
+.node-pin .node-body {
+  padding: 0;
+  border-radius: 1px;
+}
+.node-pin .handle {
+  /* closer to the tiny square */
+  margin: -5px 0 0 -5px;
+  width: 10px;
+  height: 10px;
+}
+.node-usecase .node-body,
+.node-circle .node-body {
+  border-radius: 50%;
+}
+.node-circle .node-body {
+  padding: 0;
+}
+/* a circle without text says nothing until it is selected (a Venn diagram's circles) */
+.node-circle:not(.selected) .node-text.placeholder {
+  visibility: hidden;
+}
+/* see-through, so circles that overlap show it (a Venn diagram) */
+.node-circle > .node-body {
+  background: color-mix(in srgb, var(--fill) 55%, transparent);
+}
+.node-sendsignal .node-body {
+  padding-right: 18%;
+}
+.node-receivesignal .node-body {
+  padding-left: 18%;
+}
+.node-comment .node-body {
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 10px 20px 10px 12px;
+}
+.node-comment .node-text {
+  text-align: left;
+  font-weight: 450;
+}
+.outline-shape .fold {
+  fill: none;
+}
+.outline-shape .cross {
+  fill: none;
+  stroke: var(--dot);
+  stroke-width: 2;
+}
+.node-flowfinal,
+.node-destroy,
+.node-bar {
+  --dot: var(--stroke);
+}
+.node-flowfinal.color-white,
+.node-destroy.color-white,
+.node-bar.color-white {
+  --dot: var(--edge);
+}
+.node-flowfinal circle {
+  stroke: var(--dot);
+  stroke-width: 2;
+}
+.node-destroy .outline-shape .cross {
+  stroke-width: 2.5;
+}
+.node-bar .node-body {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--dot);
+}
+
+/* stick figure and hourglass with the name below */
+.node-figure {
+  position: absolute;
+  inset: 0 0 22px;
+}
+.node-figure svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.node-actor .node-figure svg > * {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.node-actor .node-figure circle {
+  fill: var(--fill);
+}
+.node-timeevent .node-figure svg > * {
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.node.selected .node-figure svg > * {
+  stroke: var(--accent);
+}
+.node-caption {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: 0;
+  height: 20px;
+  display: flex;
+  justify-content: center;
+}
+.node-caption .node-text {
+  width: auto;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* class: name, attributes, operations */
+.node-class .node-body {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.compartment {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.compartment + .compartment {
+  border-top: 1.5px solid var(--stroke);
+}
+.compartment.title {
+  padding: 7px 10px;
+  text-align: center;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+.compartment {
+  position: relative;
+}
+.compartment:not(.title) {
+  min-height: 24px;
+}
+.class-name {
+  white-space: pre-wrap;
+}
+.class-name.placeholder {
+  color: var(--text-muted);
+  font-weight: 450;
+}
+.class-row {
+  position: relative;
+  min-height: 1.45em;
+  padding-right: 18px;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.class-name.editor,
+.class-row.editor {
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1.5px var(--accent-soft);
+}
+.class-row-remove {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.class-row:hover .class-row-remove {
+  opacity: 1;
+}
+.class-row-remove:hover {
+  background: var(--hover);
+  color: var(--danger);
+}
+/* lifeline: a head, then a dashed line. Only those catch the pointer. */
+.node-lifeline {
+  pointer-events: none;
+}
+.node-lifeline .node-body {
+  bottom: auto;
+  height: 44px;
+  border-radius: 2px;
+  pointer-events: auto;
+}
+.lifeline-line {
+  position: absolute;
+  top: 44px;
+  bottom: 0;
+  left: calc(50% - 6px);
+  width: 12px;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.lifeline-line:hover::after {
+  border-left-style: solid;
+  border-color: var(--accent);
+}
+.lifeline-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5.25px;
+  border-left: 1.5px dashed var(--stroke);
+}
+.node-lifeline.color-white .lifeline-line::after {
+  border-color: var(--edge);
+}
+.node-lifeline.selected .lifeline-line::after {
+  border-color: var(--accent);
+}
+.node-lifeline .handle {
+  pointer-events: auto;
+}
+.activation-bar {
+  position: absolute;
+  left: calc(50% - 7px);
+  width: 14px;
+  background: var(--fill);
+  border: 1.5px solid var(--stroke);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.node-lifeline.color-white .activation-bar {
+  background: var(--panel);
+  border-color: var(--edge);
+}
+/* The color of the call that started it (the board's "Color calls"; color-* on the bar) */
+.node-lifeline .activation-bar.call {
+  background: var(--fill);
+  border-color: var(--stroke);
+}
+
+/* the frame a dragged block will land in */
+.node.drop-target > .node-body {
+  box-shadow: 0 0 0 2px var(--accent);
+  background: color-mix(in srgb, var(--fill) 70%, var(--accent-soft));
+}
+
+/* frames: system boundary, package, combined fragment */
+.node-boundary .node-body {
+  background: color-mix(in srgb, var(--fill) 35%, transparent);
+}
+.node-boundary .frame-title {
+  left: 0;
+  right: 0;
+  max-width: none;
+  display: flex;
+  justify-content: center;
+  background: none;
+  border: 0;
+}
+.node-boundary .frame-title .node-text {
+  width: auto;
+  font-size: 14px;
+}
+.node-package .frame-title {
+  /* the tab on top of the frame */
+  left: 0;
+  top: -27px;
+  height: 28px;
+  border-radius: 3px 3px 0 0;
+  border-bottom: 0;
+}
+.node-fragment .frame-title {
+  isolation: isolate;
+  left: 0;
+  top: 0;
+  padding: 4px 22px 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.node-fragment .frame-title .outline-shape {
+  z-index: -1;
+}
+.node-fragment .frame-title .node-text {
+  position: relative;
+  font-weight: 700;
+}
+
+/* sections and swimlanes: only the title catches the pointer, so you can still
+   select and connect the blocks inside them */
+.node-section,
+.node-lanes,
+.node-boundary,
+.node-package,
+.node-fragment {
+  pointer-events: none;
+  z-index: 0;
+}
+.node-section .node-body,
+.node-lanes .node-body,
+.node-package .node-body,
+.node-fragment .node-body {
+  background: color-mix(in srgb, var(--fill) 55%, transparent);
+  border-radius: 14px;
+}
+.node-section.color-white .node-body,
+.node-lanes.color-white .node-body,
+.node-package.color-white .node-body,
+.node-fragment.color-white .node-body {
+  background: color-mix(in srgb, var(--panel) 45%, transparent);
+}
+.node-section .node-body {
+  border-style: dashed;
+}
+.node-package .node-body,
+.node-fragment .node-body {
+  border-radius: 2px;
+}
+.frame-title,
+.pool-header,
+.lane-header,
+.lane-resizer,
+.node .resize-handle {
+  pointer-events: auto;
+}
+.frame-title {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  max-width: calc(100% - 24px);
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--fill);
+  border: 1.5px solid var(--stroke);
+  cursor: grab;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.frame-title:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--stroke));
+}
+.frame-title .node-text {
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Renaming: a text field, wide enough to type in, that may grow past a narrow section */
+.node.editing .frame-title {
+  max-width: none;
+  min-width: 200px;
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  cursor: text;
+}
+.frame-title .node-text.editor {
+  white-space: pre;
+  text-overflow: clip;
+  cursor: text;
+  outline: none;
+  min-width: 100%;
+}
+.node-section .frame-title .node-text.editor:empty::before {
+  content: "Section name";
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.node-lanes .node-body {
+  border-radius: 6px;
+}
+.pool-header,
+.lane-header {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 28px;
+  cursor: grab;
+}
+.pool-header {
+  top: 0;
+  border-bottom: 1.5px solid var(--stroke);
+  background: var(--fill);
+  border-radius: 6px 6px 0 0;
+}
+.pool-header .node-text,
+.lane-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+}
+.pool-header .node-text.editor,
+.lane-title.editor {
+  white-space: pre;
+  text-overflow: clip;
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.lane-title {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.lane-title.placeholder {
+  opacity: 0.6;
+  font-weight: 450;
+}
+.lane {
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  pointer-events: none;
+}
+.lane + .lane {
+  border-left: 1.5px solid var(--stroke);
+}
+.lane-header {
+  top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--stroke) 60%, transparent);
+}
+.lane-remove {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.lane-header:hover .lane-remove {
+  opacity: 1;
+}
+.lane-remove:hover {
+  background: var(--hover);
+  color: var(--danger);
+}
+.lane-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -4px;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+/* connection handles */
+.handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.12s, transform 0.12s;
+  cursor: crosshair;
+  z-index: 3;
+}
+
+.handle::after {
+  /* larger hit area */
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.handle-top    { left: 50%; top: -10px; }
+.handle-bottom { left: 50%; top: calc(100% + 10px); }
+.handle-left   { left: -10px; top: 50%; }
+.handle-right  { left: calc(100% + 10px); top: 50%; }
+
+.node:hover .handle {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.viewport.connecting .handle {
+  opacity: 0;
+}
+
+.handle:hover {
+  background: var(--accent);
+}
+
+/* Resizing: a square on each corner; on a side a strip along it (with a small bar in
+   its middle to show it), so the whole side can be grabbed */
+.resize-handle {
+  position: absolute;
+  z-index: 4;
+}
+.resize-handle.nw,
+.resize-handle.ne,
+.resize-handle.se,
+.resize-handle.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  z-index: 5;
+}
+.resize-handle.nw { left: -5px; top: -5px; cursor: nwse-resize; }
+.resize-handle.ne { right: -5px; top: -5px; cursor: nesw-resize; }
+.resize-handle.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.resize-handle.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.resize-handle.n,
+.resize-handle.s {
+  left: 8px;
+  right: 8px;
+  height: 10px;
+  cursor: ns-resize;
+}
+.resize-handle.e,
+.resize-handle.w {
+  top: 8px;
+  bottom: 8px;
+  width: 10px;
+  cursor: ew-resize;
+}
+.resize-handle.n { top: -5px; }
+.resize-handle.s { bottom: -5px; }
+.resize-handle.e { right: -5px; }
+.resize-handle.w { left: -5px; }
+.resize-handle.n::after,
+.resize-handle.s::after,
+.resize-handle.e::after,
+.resize-handle.w::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+}
+.resize-handle.n::after,
+.resize-handle.s::after {
+  width: 18px;
+  height: 6px;
+}
+.resize-handle.e::after,
+.resize-handle.w::after {
+  width: 6px;
+  height: 18px;
+}

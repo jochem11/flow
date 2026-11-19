@@ -187,7 +187,7 @@ git tag app-v0.2.1 && git push origin app-v0.2.1
 ```
 
 An installed Flow looks at the latest release when it starts and offers *Update and restart*
-(`src/lib/version.ts`). Updates are signed: the private key is the repository secret
+(`src/core/version.ts`). Updates are signed: the private key is the repository secret
 `TAURI_SIGNING_PRIVATE_KEY`, its public half is in `src-tauri/tauri.conf.json`. Without that
 key no installed app accepts an update any more, so keep a copy of it.
 
@@ -221,14 +221,14 @@ access only when they accept (on the invitation's page, or in the app). The one 
 gets a mail with the answer.
 
 All of that is decided in one place, `server/src/access.rs`; every request and the
-co-editing WebSocket go through it. The app hides what you cannot do (`src/lib/access.ts`),
+co-editing WebSocket go through it. The app hides what you cannot do (`src/core/access.ts`),
 and the server refuses it anyway.
 
 ## Editing together
 
 While a board from the server is open, its content also lives in a shared Yjs document,
 synced through the server (`server/src/collab.rs`, y-websocket protocol). The editors keep
-working on their own stores; `src/lib/collab/` mirrors them into the shared document item
+working on their own stores; `src/collab/` mirrors them into the shared document item
 by item and field by field, so two people changing different things both keep their
 change, and moving an item never loses or doubles it. Undo only undoes your own changes.
 Text documents use Tiptap's collaboration extension. Changes from viewers, commenters and
@@ -269,19 +269,24 @@ server/src/
                      comments, history (versions), templates, files (images),
                      tools (flow-core for the web version)
   migrations/        the database tables
-src/lib/
-  api.ts, server.ts  talking to the server (and to the desktop app's own Rust)
-  auth.ts, route.ts  logging in; paths and links (also into the desktop app)
-  workspace.ts       projects, the open board, autosave
-  access.ts          what you may do with the open board
-  comments.ts        comments on the open board
-  collab/            editing together
-  store/, eer.ts, kanban.ts   the editors' state (store/clipboard.ts: copy and paste)
-  snapping.ts        smart guides            planning.ts  dates, priority, blocked, filters
-  eerChecks.ts       schema checks           mindmap.ts   mind map topics and their layout
-  history.ts         version history         present.ts   presenting sections
-  files.ts           images on boards
-src/templates/       the built-in templates
-src/components/      Gate (login, link pages), Sidebar, TopBar, the editors, ShareDialog,
-                     Comments, Presence, and the dialogs for exports and imports
+src/
+  app/               the shell: App (keys, copy/paste), Gate (login, link pages), routes
+  core/              services and data: api.ts and server.ts (the server, or the desktop
+                     app's own Rust), auth, access (what you may do), offline, types, toast,
+                     geometry and snapping, colors, files (images on boards)
+  ui/                building blocks: Menu, Dialog, ColorPicker, icons, markdown, code views
+  workspace/         projects, the open board and autosave (workspace.ts), Sidebar, TopBar,
+                     the board menu, history/ (versions), comments/, sharing/, present/
+  account/           account settings and menu
+  collab/            editing together (Yjs), and the people on the board
+  boards/
+    registry.ts      every kind of board: how its content is loaded, saved, restored,
+                     copied and pasted (add a kind here, not as a switch elsewhere)
+    flow/            flowcharts and diagrams: Canvas, blocks, lines, store/ (the editor's
+                     state), uml/ (class diagrams, design checks), diagrams/ (sequence, mind map)
+    kanban/          columns, backlog and sprints, summary, timeline, ticket ids, planning
+    eer/             EER diagrams, SQL and DBML     text/   documents (Word-like editor)
+    chart/           charts
+  styles/            the styles, one file per part, in the order they apply (index.css)
+  templates/         the built-in templates
 ```

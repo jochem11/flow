@@ -1,0 +1,222 @@
+/* ---------- small screens ---------- */
+
+/* Below 900px (or on a short screen, as a phone on its side): the sidebar is a drawer,
+   the top bar scrolls instead of squeezing the name */
+@media (max-width: 900px), (max-height: 500px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 300;
+    width: min(300px, 86vw);
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    box-shadow: var(--shadow);
+  }
+  .app.nav-open .sidebar {
+    transform: none;
+  }
+  .app.nav-open > .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 290;
+    background: rgba(20, 20, 30, 0.35);
+  }
+  .app > .nav-toggle {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 280;
+    width: 36px;
+    height: 36px;
+  }
+  /* Room for the menu button */
+  .doc-header,
+  .verify-banner {
+    padding-left: 52px;
+  }
+  .project-view {
+    padding-top: 64px;
+  }
+  .doc-header {
+    gap: 8px;
+  }
+  /* Only the board's name, not the project and folders before it */
+  .crumbs .crumb,
+  .crumbs .crumb-sep {
+    display: none;
+  }
+  .doc-header > .crumbs {
+    min-width: 110px;
+  }
+  /* Panels and menus fit the window */
+  .eer-checks,
+  .inbox-panel,
+  .card-links-menu,
+  .uml-panel,
+  .icon-panel,
+  .menu {
+    max-width: calc(100vw - 16px);
+  }
+  .inbox-panel {
+    left: auto;
+    right: -60px;
+  }
+  .context-bar {
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .context-bar > * {
+    flex-shrink: 0;
+  }
+}
+
+/* The canvas tools along the bottom (Toolbar.tsx decides: a narrow board area, or no
+   room for the column, as on a landscape phone or a short window). In two rows when
+   one does not fit; not scrolling, so their panels are not cut off */
+.toolbar.along {
+  top: auto;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  transform: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+.toolbar.along > .uml-wrap,
+.toolbar.along .content-tools {
+  display: flex;
+  flex-direction: row;
+}
+/* Their panels are placed against the toolbar, not the button */
+.toolbar.along .uml-wrap {
+  position: static;
+}
+.toolbar.along .tool-sep {
+  width: 1px;
+  height: 26px;
+  margin: 0 3px;
+}
+/* Its panels open above it, inside the window */
+.toolbar.along .uml-panel,
+.toolbar.along .icon-panel {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  max-width: calc(100vw - 16px);
+  max-height: var(--room-above, 260px);
+  overflow: auto;
+}
+/* Zoom and the map at the top, out of the tools' way */
+.tools-along .zoom,
+.tools-along .minimap,
+.tools-along .minimap-toggle {
+  top: 10px;
+  bottom: auto;
+}
+.tools-along .minimap-toggle {
+  top: 56px;
+}
+
+@media (max-width: 700px) {
+  /* Under the top bar, the width of the window */
+  .access-panel {
+    position: fixed;
+    top: 56px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+  .member-main,
+  .member-extra,
+  .param {
+    flex-wrap: wrap;
+  }
+  .member-main .type-input,
+  .param .type-input {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+  .class-panel,
+  .comments-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 55%;
+    border-radius: 14px 14px 0 0;
+  }
+  .eer-editor {
+    position: relative;
+  }
+  .eer-inspector {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: auto;
+    max-height: 55%;
+    border-left: none;
+    border-top: 1px solid var(--panel-border);
+    border-radius: 14px 14px 0 0;
+    box-shadow: var(--shadow);
+  }
+  .minimap {
+    display: none;
+  }
+  /* Kanban: a column at a time, snapping */
+  .kanban-board {
+    padding: 10px 12px 24px;
+    scroll-snap-type: x mandatory;
+  }
+  .kanban-column {
+    flex-basis: min(300px, 84vw);
+    scroll-snap-align: center;
+  }
+  .kanban-search {
+    width: 120px;
+  }
+}
+
+/* Below 600px: dialogs fill the screen */
+@media (max-width: 600px) {
+  .dialog-backdrop {
+    padding: 0;
+  }
+  .dialog-backdrop > .panel {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+  .share-invite {
+    flex-wrap: wrap;
+  }
+  .share-invite input {
+    flex-basis: 100%;
+  }
+  .share-person {
+    flex-wrap: wrap;
+  }
+  .project-view {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

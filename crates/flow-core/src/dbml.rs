@@ -802,7 +802,7 @@ impl Reader {
     }
 }
 
-// The same sizes as the EER editor (src/lib/eer.ts)
+// The same sizes as the EER editor (src/boards/eer/eer.ts)
 const ENTITY_W: f64 = 280.0;
 fn entity_height(e: &Entity) -> f64 {
     38.0 + e.attributes.len().max(1) as f64 * 26.0 + 6.0

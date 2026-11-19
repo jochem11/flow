@@ -27,7 +27,7 @@ const GAP_X: f64 = 50.0;
 const DUMMY_W: f64 = 30.0;
 /// Between separate flows
 const GAP_PARTS: f64 = 120.0;
-/// Mind maps (as src/lib/mindmap.ts)
+/// Mind maps (as src/boards/flow/diagrams/mindmap.ts)
 const TREE_GAP_X: f64 = 70.0;
 const TREE_GAP_Y: f64 = 16.0;
 /// Room around what is in a frame

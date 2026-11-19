@@ -56,7 +56,7 @@ pub enum ClassDetail {
     Names,
 }
 
-/// The type of a flow board (see src/lib/boardTypes.ts for what each shows).
+/// The type of a flow board (see src/workspace/boardTypes.ts for what each shows).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum DiagramType {

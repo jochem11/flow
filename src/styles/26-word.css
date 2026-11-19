@@ -1,0 +1,238 @@
+/* ---------- text documents: edited like Word ---------- */
+.word-bar {
+  gap: 1px;
+  row-gap: 4px;
+}
+.word-bar .divider {
+  margin: 0 4px;
+}
+.word-select {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.word-select:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--panel-border));
+}
+.word-select + .word-select {
+  margin-left: 4px;
+}
+.word-style {
+  width: 124px;
+}
+.word-font {
+  width: 136px;
+}
+.word-size {
+  width: 64px;
+}
+.word-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  padding: 0 6px;
+}
+.word-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.word-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.word-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: none;
+}
+.word-btn.danger:hover {
+  color: var(--danger);
+}
+.word-color {
+  position: relative;
+  padding-bottom: 4px;
+}
+.word-a {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.word-color-bar {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.word-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 216px;
+  padding-bottom: 4px;
+}
+.word-color-row {
+  display: flex;
+  gap: 4px;
+  padding: 0 10px;
+}
+.word-color-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.word-color-swatch:hover {
+  transform: scale(1.15);
+}
+.word-color-swatch.active {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--accent);
+}
+.word-colors .color-wheel {
+  padding-top: 4px;
+}
+.word-table-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 2px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+.word-table-grid {
+  padding: 8px 10px 10px;
+}
+.word-table-label {
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.word-table-cells {
+  display: grid;
+  gap: 3px;
+}
+.word-table-cell {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 2px;
+  background: var(--panel);
+  cursor: pointer;
+}
+.word-table-cell.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* The page: a sheet on the desk, as in Word */
+.rich-text.page.word .rich-text-body {
+  background: var(--bg);
+}
+.rich-text.page.word .rich-text-content {
+  width: min(816px, calc(100% - 48px));
+  min-height: calc(100% - 48px);
+  margin: 24px auto;
+  padding: 64px 72px 120px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.rich-text.word .rich-text-content mark {
+  padding: 0 1px;
+  border-radius: 2px;
+}
+/* Highlights are light: in the dark theme the light text on them is dark instead
+   (the highlight sets the text color itself, hence !important) */
+:root[data-theme="dark"] .rich-text.word .rich-text-content mark {
+  color: #1f1f24 !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rich-text.word .rich-text-content mark {
+    color: #1f1f24 !important;
+  }
+}
+.rich-text.word .rich-text-content sub,
+.rich-text.word .rich-text-content sup {
+  font-size: 0.75em;
+}
+.rich-text.word .rich-text-content table {
+  display: table;
+  width: 100%;
+  margin: 1em 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow: hidden;
+}
+.rich-text.word .rich-text-content th,
+.rich-text.word .rich-text-content td {
+  position: relative;
+  min-width: 40px;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--text) 25%, var(--panel-border));
+  vertical-align: top;
+}
+.rich-text.word .rich-text-content th > p,
+.rich-text.word .rich-text-content td > p {
+  margin: 0;
+}
+.rich-text.word .rich-text-content .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+.rich-text.word .rich-text-content .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -2px;
+  width: 4px;
+  z-index: 3;
+  background: var(--accent);
+  pointer-events: none;
+}
+.rich-text.word .rich-text-content.resize-cursor {
+  cursor: col-resize;
+}
+.rich-text.word .tableWrapper {
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  /* One row that scrolls sideways, instead of four rows of buttons */
+  .word-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+  }
+  .word-bar > * {
+    flex: none;
+  }
+  .rich-text.page.word .rich-text-content {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 24px 18px 120px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+/* The page shows where one types: no focus ring around all of it */
+.rich-text.page.word .rich-text-content:focus,
+.rich-text.page.word .rich-text-content:focus-visible {
+  outline: none;
+}

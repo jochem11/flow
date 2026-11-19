@@ -44,7 +44,7 @@ import { TOOL_KEYS, toolOffered } from "../boards/flow/Toolbar";
 import { CommandPalette, openPalette } from "../workspace/CommandPalette";
 import { redoChart, undoChart } from "../boards/chart/store";
 import { openShortcuts, ShortcutSheet } from "./Shortcuts";
-import "../styles.css";
+import "../styles/index.css";
 // Editing together: joins the room of every board opened from the server
 import "../collab";
 // Live notices: others' changes to projects and to your access

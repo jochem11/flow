@@ -1,11 +1,11 @@
 //! A chart board: a small table of data and how it is drawn. The app draws it
-//! (src/lib/chart/); `svg` keeps the last drawing, which exports and the chart
+//! (src/boards/chart/); `svg` keeps the last drawing, which exports and the chart
 //! blocks on other boards use, so Rust never draws charts itself.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// How the data is drawn (see src/lib/chart/ for the rules of each).
+/// How the data is drawn (see src/boards/chart/ for the rules of each).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ChartType {

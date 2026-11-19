@@ -1,0 +1,505 @@
+/* ---------- UI panels ---------- */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 4px;
+  background: var(--panel-border);
+}
+
+.icon-btn,
+.text-btn,
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 7px;
+  border-radius: 8px;
+  color: var(--text);
+  transition: background 0.1s, color 0.1s;
+}
+
+.icon-btn:not(:disabled):hover,
+.text-btn:hover,
+.tool-btn:hover {
+  background: var(--hover);
+}
+
+.icon-btn.danger:hover {
+  color: var(--danger);
+}
+
+.icon-btn.small {
+  height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  color: var(--text-muted);
+}
+
+.text-btn {
+  padding: 0 11px;
+  font-weight: 550;
+}
+
+.text-btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+.text-btn.primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+
+/* document header */
+.doc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel);
+  flex: none;
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.crumb {
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+button.crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.crumb-sep {
+  color: var(--panel-border);
+  font-size: 15px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: conic-gradient(from 200deg, var(--accent), #e48fab, #e3c55a, #78c294, var(--accent));
+  flex: none;
+}
+
+.doc-name {
+  font: inherit;
+  font-weight: 650;
+  font-size: 14.5px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 6px;
+  outline: none;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.doc-name:hover {
+  background: var(--hover);
+}
+.doc-name:focus {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px 0 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.save-state .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4fb477;
+}
+.save-state.dirty .dot,
+.save-state.saving .dot {
+  background: #e3b341;
+}
+.save-state.error {
+  color: var(--danger);
+  cursor: help;
+}
+.save-state.error .dot {
+  background: var(--danger);
+}
+
+/* menu */
+.menu-wrap {
+  position: relative;
+}
+
+.menu {
+  position: fixed;
+  min-width: 200px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 5px;
+  z-index: 50;
+}
+
+.menu-title {
+  padding: 6px 9px 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.menu-empty {
+  padding: 8px 9px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.menu-row:hover {
+  background: var(--hover);
+}
+.menu-row.current .menu-item span {
+  color: var(--accent);
+}
+
+.menu-item {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 8px;
+  text-align: left;
+  font-weight: 550;
+}
+
+.menu > .menu-item:hover {
+  background: var(--hover);
+}
+
+.menu-item small {
+  color: var(--text-muted);
+  font-weight: 450;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 5px 4px;
+  background: var(--panel-border);
+}
+
+/* toolbar (left) */
+.toolbar {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  z-index: 10;
+}
+
+.uml-wrap {
+  position: relative;
+}
+.uml-panel {
+  position: absolute;
+  left: calc(100% + 12px);
+  bottom: -5px;
+  width: 232px;
+  padding: 6px;
+  z-index: 20;
+}
+.uml-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 40px);
+  gap: 2px;
+  padding: 0 3px 4px;
+}
+.uml-hint {
+  margin: 6px 9px 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.end-label-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+}
+.end-label-field span {
+  width: 36px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.end-label-field input {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-item.with-icon {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+}
+.menu-item.current span {
+  color: var(--accent);
+}
+
+.tool-sep {
+  height: 1px;
+  margin: 3px 6px;
+  background: var(--panel-border);
+}
+
+.tool-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+
+.tool-btn kbd {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font: 600 9px/1 ui-monospace, monospace;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.tool-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* zoom controls (bottom right) */
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  z-index: 10;
+}
+
+.zoom-value {
+  min-width: 52px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.zoom-value:hover {
+  background: var(--hover);
+}
+
+/* context bar above the selection */
+.context-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 5;
+  white-space: nowrap;
+}
+
+.context-bar .icon-btn {
+  height: 28px;
+  min-width: 28px;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--fill);
+  border: 1.5px solid var(--stroke);
+  transition: transform 0.1s;
+}
+.swatch:hover {
+  transform: scale(1.15);
+}
+.swatch.active {
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--accent);
+}
+
+/* toasts */
+.toasts {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.toast {
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #26262c;
+  color: #f2f2f5;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: toast-in 0.18s ease-out;
+}
+
+.toast.error {
+  background: #3a1d24;
+  color: #ffd5dc;
+  border: 1px solid #6a2c3a;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The top bar folds up to fit (TopBar measures it; see topActions.ts):
+   1 only the board's name (not the project and folders), 2 icons only,
+   3 Arrange/Import/Checks into "…", 4 Comments and the people too, 5 undo, redo
+   and the save state, 6 Access. It never scrolls or cuts buttons off */
+.doc-header {
+  overflow: hidden;
+}
+.doc-header > * {
+  flex-shrink: 0;
+}
+.doc-header > .crumbs {
+  flex-shrink: 1;
+  min-width: 150px;
+}
+/* Only the board's name */
+.doc-header.fold-1 .crumbs .crumb,
+.doc-header.fold-1 .crumbs .crumb-sep {
+  display: none;
+}
+/* Icons only; the words stay for screen readers (the button's name) */
+.doc-header.fold-2 .text-btn:has(svg) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.doc-header.fold-3 .hdr-arrange,
+.doc-header.fold-3 .menu-wrap:has(> .hdr-import),
+.doc-header.fold-3 .hdr-import,
+.doc-header.fold-3 .eer-checks-btn {
+  display: none;
+}
+.doc-header.fold-4 .hdr-comments,
+.doc-header.fold-4 .presence {
+  display: none;
+}
+.doc-header.fold-5 .hdr-undo,
+.doc-header.fold-5 .save-state {
+  display: none;
+}
+.doc-header.fold-5 > .crumbs {
+  min-width: 90px;
+}
+/* Its panel still opens (from "…"): only the button goes */
+.doc-header.fold-6 .access-btn {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .doc-name {
+    max-width: 120px;
+  }
+}
+
+.menu-item span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-delete {
+  height: 26px;
+  padding: 0 8px;
+  margin-right: 2px;
+  border-radius: 6px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}

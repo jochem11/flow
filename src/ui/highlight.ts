@@ -1,6 +1,6 @@
 // A small syntax highlighter for the SQL and Mermaid previews: splits text into
 // tokens (comments, strings, numbers, keywords, types, ...) that are colored
-// with the `.tok-*` classes in styles.css. Good enough for generated text; not a parser.
+// with the `.tok-*` classes in src/styles/. Good enough for generated text; not a parser.
 
 export type HighlightLanguage = "sql" | "mermaid";
 

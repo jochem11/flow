@@ -1,0 +1,30 @@
+/* The app's styles, in the order they apply: a later file can override an
+   earlier one (the themes and building blocks first, then each part of the app,
+   then the small-screen and late additions). Keep new rules with their part. */
+@import "./00-base.css";
+@import "./01-canvas.css";
+@import "./02-uml.css";
+@import "./03-panels.css";
+@import "./04-sidebar.css";
+@import "./05-text-and-markdown.css";
+@import "./06-project-page.css";
+@import "./07-kanban.css";
+@import "./08-rich-text.css";
+@import "./09-eer.css";
+@import "./10-accounts.css";
+@import "./11-sharing.css";
+@import "./12-comments-and-collab.css";
+@import "./13-kanban-planning.css";
+@import "./14-history-and-presenting.css";
+@import "./15-images-and-icons.css";
+@import "./16-eer-checks.css";
+@import "./17-find-and-minimap.css";
+@import "./18-palette-and-shortcuts.css";
+@import "./19-class-panel.css";
+@import "./20-charts.css";
+@import "./21-editorial.css";
+@import "./22-touch-and-accessibility.css";
+@import "./23-small-screens.css";
+@import "./24-kanban-sprints.css";
+@import "./25-color-wheel.css";
+@import "./26-word.css";
