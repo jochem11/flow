@@ -9,7 +9,7 @@
 // alignment, tables (WordToolbar.tsx). Markdown cannot hold those, so it also
 // gives the document as HTML, and opens from that when there is one.
 
-import { setTextReplacer } from "../../workspace/history/history";
+import { setTextReplacer } from "./store";
 import { Editor } from "@tiptap/core";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";

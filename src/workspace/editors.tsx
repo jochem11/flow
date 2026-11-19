@@ -9,11 +9,9 @@ import {
   openDocument,
   openDoc,
   projectById,
-  setText,
-  text,
-  textHtml,
   updateProject,
 } from "./workspace";
+import { setText, text, textHtml } from "../boards/text/store";
 import { Canvas } from "../boards/flow/Canvas";
 import { EerEditor } from "../boards/eer/EerEditor";
 import { KanbanEditor } from "../boards/kanban/KanbanEditor";

@@ -9,12 +9,11 @@ import { showPath, type Route } from "../app/route";
 import { get, ServerError, useShareToken } from "../core/server";
 import { ROLE_LABEL, roleCanEdit } from "../core/roles";
 import { fitView } from "../boards/flow/camera";
-import { kanbanRev, kanbanSnapshot, replaceKanban } from "../boards/kanban/kanban";
-import { chartRev, chartSnapshot, emptyChart, replaceChart } from "../boards/chart/store";
+import { emptyChart } from "../boards/chart/store";
 import { storedSvg } from "../boards/chart/render";
-import { eerRev, eerSnapshot, replaceEer } from "../boards/eer/eer";
+import { boardKind, editableKinds, loadContent as intoStore, saveContent } from "../boards/registry";
 import { loadPersonal, loadTrash, noteOpened } from "./personal";
-import { addNode, applyLayout, board, boardSnapshot, cameraRev, createNode, replaceBoard, rev, setChartBlockSvg, setDiagram } from "../boards/flow/store";
+import { addNode, applyLayout, board, boardSnapshot, createNode, setChartBlockSvg, setDiagram } from "../boards/flow/store";
 import { WELCOME } from "../templates";
 import { toast } from "../core/toast";
 import type { Brand, ChartDoc, DiagramType, DocContent, Document, DocumentKind, DocumentMeta, ExportFormat, Project, Role, SharedBoard, Version } from "../core/types";
@@ -65,15 +64,8 @@ export { docsByProject, openDoc, projects, ready, view };
 export const projectById = (id: string) => projects().find((p) => p.id === id);
 export const docsOf = (projectId: string) => docsByProject()[projectId] ?? [];
 
-// Where the content of the open document lives, per kind:
-//   flow    -> `board` in store.ts
-//   text    -> `text` below
-//   kanban  -> `kanban` in kanban.ts
-//   eer     -> `eer` in eer.ts
-const [text, setTextRaw] = createSignal("");
-/** The text document with all its formatting (null: only its markdown, from before) */
-const [textHtml, setTextHtml] = createSignal<string | null>(null);
-export { text, textHtml };
+// The content of the open document lives in its kind's store (boards/registry.ts
+// says which). A kind this app has no editor for is kept as it was loaded.
 let otherContent: DocContent | null = null;
 
 // ---------- saving ----------
@@ -102,27 +94,13 @@ export function markDirty() {
   timer = setTimeout(saveNow, AUTOSAVE_MS);
 }
 
-export function setText(value: string, html?: string) {
-  setTextRaw(value);
-  if (html !== undefined) setTextHtml(html);
-  markDirty();
-}
-
 /** The open document as a complete `Document`, ready to send to the backend. */
 export function currentDocument(): Document | null {
   const d = openDoc();
   if (!d) return null;
   const { kind, ...rest } = d;
-  let content: DocContent;
-  if (kind === "flow") content = { kind, data: boardSnapshot() };
-  else if (kind === "text") content = { kind, data: { markdown: text(), ...(textHtml() !== null ? { html: textHtml() } : {}) } };
-  else if (kind === "kanban") content = { kind, data: kanbanSnapshot() };
-  else if (kind === "eer") content = { kind, data: eerSnapshot() };
-  // A chart keeps its drawing (light) for exports and chart blocks
-  else if (kind === "chart") content = { kind, data: { ...chartSnapshot(), svg: storedSvg(chartSnapshot()) } };
-  else if (otherContent) content = otherContent;
-  else return null;
-  return { ...rest, content };
+  const content = saveContent(kind) ?? otherContent;
+  return content ? { ...rest, content } : null;
 }
 
 export async function saveNow() {
@@ -172,15 +150,22 @@ function dropOpenDoc() {
   setSaveState({ kind: "saved" });
 }
 
-// Every change to the flowchart or kanban store schedules a save.
-createRoot(() => {
-  createEffect(on(rev, markDirty, { defer: true }));
-  // The view (pan, zoom) is kept with the board too
-  createEffect(on(cameraRev, markDirty, { defer: true }));
-  createEffect(on(kanbanRev, markDirty, { defer: true }));
-  createEffect(on(eerRev, markDirty, { defer: true }));
-  createEffect(on(chartRev, markDirty, { defer: true }));
-});
+// Every change to a board's store schedules a save; so does a change of its view
+// (pan, zoom), which is kept with the board too. Started when the first board is
+// loaded, not when this module loads: the stores import this module too, and are
+// not all there yet then.
+let watching = false;
+function watchStores() {
+  if (watching) return;
+  watching = true;
+  createRoot(() => {
+    for (const kind of editableKinds()) {
+      const k = boardKind(kind)!;
+      createEffect(on(k.rev, markDirty, { defer: true }));
+      if (k.viewRev) createEffect(on(k.viewRev, markDirty, { defer: true }));
+    }
+  });
+}
 
 // ---------- loading ----------
 
@@ -293,17 +278,10 @@ export async function openDocumentById(docId: string) {
   }
 }
 
-/** A board's content into the editors' stores */
+/** A board's content into its editor's store */
 function loadContent(content: DocContent) {
-  if (content.kind === "flow") replaceBoard(content.data);
-  else if (content.kind === "text") {
-    setTextRaw(content.data.markdown);
-    setTextHtml(content.data.html ?? null);
-  }
-  else if (content.kind === "kanban") replaceKanban(content.data);
-  else if (content.kind === "chart") replaceChart(content.data);
-  else if (content.kind === "eer") replaceEer(content.data);
-  else otherContent = content;
+  watchStores();
+  otherContent = intoStore(content) ? null : content;
 }
 
 /**

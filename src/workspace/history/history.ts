@@ -3,19 +3,12 @@
 // change, so it can be undone and everyone editing together gets it.
 
 import { get, post } from "../../core/server";
-import { restoreChart } from "../../boards/chart/store";
-import { restoreEer } from "../../boards/eer/eer";
-import { restoreKanban } from "../../boards/kanban/kanban";
-import { restoreBoard } from "../../boards/flow/store";
+import { restoreContent } from "../../boards/registry";
 import type { DocContent, Version, VersionMeta } from "../../core/types";
 import { openDoc, saveNow } from "../workspace";
 
 export const listVersions = (docId: string) => get<VersionMeta[]>(`/documents/${docId}/versions`);
 export const saveVersion = (docId: string, name: string) => post<VersionMeta>(`/documents/${docId}/versions`, { name });
-
-/** The open text document's editor, to put old text in (set by RichTextEditor) */
-let replaceText: ((markdown: string, html?: string | null) => void) | null = null;
-export const setTextReplacer = (fn: ((markdown: string, html?: string | null) => void) | null) => (replaceText = fn);
 
 /** Puts a saved state on the open board, after keeping the current one as "Before restore". */
 export async function restoreVersion(docId: string, versionId: string) {
@@ -29,18 +22,7 @@ export async function restoreVersion(docId: string, versionId: string) {
 
 function apply(content: DocContent) {
   if (content.kind !== openDoc()?.kind) throw new Error("That version is of another kind of board");
-  switch (content.kind) {
-    case "flow":
-      return restoreBoard(content.data);
-    case "eer":
-      return restoreEer(content.data);
-    case "kanban":
-      return restoreKanban(content.data);
-    case "text":
-      return replaceText?.(content.data.markdown, content.data.html);
-    case "chart":
-      return restoreChart(content.data);
-  }
+  restoreContent(content);
 }
 
 /** "3 minutes ago", "yesterday 14:05", "12 Mar 2026 09:30" */

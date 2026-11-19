@@ -2,6 +2,7 @@
 // flowchart and EER canvases, and placing a new thread (the comment tool: click
 // a block, a table or a spot). See lib/comments.ts for the data.
 
+import { isCanvas } from "../../boards/registry";
 import { roleCanManage } from "../../core/roles";
 import { createSignal, For, type JSX, Show } from "solid-js";
 import { canComment } from "../../core/access";
@@ -352,7 +353,7 @@ function GuestGate(p: { children: JSX.Element }) {
 export function CommentsPanel() {
   const [showResolved, setShowResolved] = createSignal(false);
   const shown = () => threads().filter((t) => !!t.root.resolvedAt === showResolved()).reverse();
-  const canPlace = () => openDoc()?.kind === "flow" || openDoc()?.kind === "eer";
+  const canPlace = () => isCanvas(openDoc()?.kind);
   return (
     <Show when={panelOpen()}>
       <aside class="comments-panel panel" onPointerDown={(e) => e.stopPropagation()} onDblClick={(e) => e.stopPropagation()}>

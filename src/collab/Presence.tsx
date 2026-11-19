@@ -1,6 +1,7 @@
 // Who else is on the board (editing together, see lib/collab): their avatars in
 // the top bar, and their pointers and selections on the flowchart and EER canvases.
 
+import { isCanvas } from "../boards/registry";
 import { createEffect, createRoot, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { peers, sharePresence, status, type Peer } from ".";
 import { eer, eerSelectedIds, eerViewportRect, entityRect, setEerCamera } from "../boards/eer/eer";
@@ -17,7 +18,7 @@ const [following, setFollowing] = createSignal<number | null>(null);
 export { following };
 export const stopFollowing = () => setFollowing(null);
 
-const canFollow = () => openDoc()?.kind === "flow" || openDoc()?.kind === "eer";
+const canFollow = () => isCanvas(openDoc()?.kind);
 
 /** The open canvas: its camera, its size on screen, and how to move it */
 function canvas(): { cam: Camera; view: DOMRect | null; set: (c: Camera) => void } {

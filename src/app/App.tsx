@@ -1,6 +1,6 @@
 import { createEffect, Match, on, onCleanup, onMount, Switch } from "solid-js";
-import { fitView, pastePoint, resetZoom, zoomBy } from "../boards/flow/camera";
-import { diagramFormat, pasteDiagram, pasteTables, tablesFormat } from "../boards/flow/pasteDiagram";
+import { fitView, resetZoom, zoomBy } from "../boards/flow/camera";
+import { boardKind, isCanvas } from "../boards/registry";
 import { openDoc, ready, saveNow, view } from "../workspace/workspace";
 import {
   clearSelection,
@@ -15,20 +15,12 @@ import {
   ui,
   undo,
   wrapSelectionInSection,
-  fromClipboard,
   quickAdd,
-  onFlowCopy,
-  onFlowPaste,
-  putOnClipboard,
 } from "../boards/flow/store";
 import { DocumentEditor, ProjectView } from "../workspace/editors";
 import {
-  copyEerSelection,
   deleteEerSelection,
-  eerPastePoint,
   eerSelected,
-  pasteEer,
-  type EerClip,
   nudgeEerSelection,
   redoEer,
   selectAllEer,
@@ -46,7 +38,6 @@ import { InvitesBanner, OfflineBanner, UpdateBanner, VerifyBanner } from "../acc
 import { Presenter } from "../workspace/present/Presenter";
 import { openFind } from "../boards/flow/FindAndMap";
 import { addSiblingTopic, addSubtopic, deleteSelectionTidy } from "../boards/flow/diagrams/mindmap";
-import { addImages, copyImage, isImageFile } from "../core/files";
 import { Toasts } from "../ui/Toasts";
 import { TopBar } from "../workspace/TopBar";
 import { TOOL_KEYS, toolOffered } from "../boards/flow/Toolbar";
@@ -72,48 +63,16 @@ const hasTextSelection = () => !!window.getSelection()?.toString();
 export default function App() {
   // Small screens: opening a board or project closes the drawer
   createEffect(on(view, () => setNavOpen(false), { defer: true }));
-  // Copy, cut and paste on the flowchart and the EER diagram (see store/clipboard.ts)
+  // Copy, cut and paste: each kind of board does its own (boards/<kind>/clipboard.ts)
   const onCopy = (e: ClipboardEvent, cut: boolean) => {
     if (isTyping(e.target) || hasTextSelection()) return;
-    const kind = openDoc()?.kind;
-    const removing = cut && canEdit();
-    if (kind === "flow") onFlowCopy(e, removing, openDoc()?.id);
-    else if (kind === "eer") {
-      const clip = copyEerSelection();
-      if (!clip) return;
-      putOnClipboard(e, clip, clip.entities.map((t) => t.name).join("\n"));
-      if (removing) deleteEerSelection();
-    }
+    const doc = openDoc();
+    if (doc) boardKind(doc.kind)?.copy?.(e, cut && canEdit());
   };
   const onPaste = (e: ClipboardEvent) => {
     if (isTyping(e.target) || !canEdit()) return;
-    const kind = openDoc()?.kind;
-    // Pictures from elsewhere (a screenshot, a copied image)
-    const images = [...(e.clipboardData?.files ?? [])].filter(isImageFile);
-    if (kind === "flow" && images.length) {
-      e.preventDefault();
-      void addImages(images, pastePoint());
-    } else if (kind === "flow") {
-      // A diagram from another tool (Mermaid, draw.io, Excalidraw) becomes blocks and lines
-      const text = e.clipboardData?.getData("text/plain") ?? "";
-      if (!fromClipboard(e, "flow") && diagramFormat(text)) {
-        e.preventDefault();
-        void pasteDiagram(text, pastePoint());
-      } else onFlowPaste(e, pastePoint(), openDoc()?.id, copyImage);
-    } else if (kind === "eer") {
-      const clip = fromClipboard<EerClip>(e, "eer");
-      if (clip) {
-        e.preventDefault();
-        pasteEer(clip, eerPastePoint());
-        return;
-      }
-      // Tables written elsewhere: a Mermaid ER diagram, SQL or DBML
-      const text = e.clipboardData?.getData("text/plain") ?? "";
-      if (tablesFormat(text)) {
-        e.preventDefault();
-        void pasteTables(text, eerPastePoint());
-      }
-    }
+    const doc = openDoc();
+    if (doc) boardKind(doc.kind)?.paste?.(e);
   };
   const onCopyEvent = (e: ClipboardEvent) => onCopy(e, false);
   const onCutEvent = (e: ClipboardEvent) => onCopy(e, true);
@@ -141,14 +100,14 @@ export default function App() {
       return;
     }
     // Find on a flowchart or EER diagram (instead of the browser's own find)
-    if (mod && e.key.toLowerCase() === "f" && (openDoc()?.kind === "flow" || openDoc()?.kind === "eer")) {
+    if (mod && e.key.toLowerCase() === "f" && isCanvas(openDoc()?.kind)) {
       e.preventDefault();
       openFind();
       return;
     }
     // The comment tool (C), also for people who only comment; Esc stops it
     const kind = openDoc()?.kind;
-    if ((kind === "flow" || kind === "eer") && !mod && canComment()) {
+    if (isCanvas(kind) && !mod && canComment()) {
       if (e.key.toLowerCase() === "c") {
         setPlacing(!placing());
         return;

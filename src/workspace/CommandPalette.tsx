@@ -2,6 +2,7 @@
 // is in them (the server searches blocks, cards, tables and text), and commands
 // for what is open. Arrow keys and Enter, or the mouse.
 
+import { isCanvas } from "../boards/registry";
 import { createEffect, createMemo, createResource, createSignal, For, on, onCleanup, Show, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import { BOARD_TYPES, boardTypeOf } from "./boardTypes";
@@ -103,7 +104,7 @@ export function CommandPalette() {
     if (project) out.push({ key: "new-board", label: "New board…", sub: projectById(project)?.name, run: () => setNewBoardIn(project) });
     out.push({ key: "new-project", label: "New project", run: () => void createProject() });
     if (doc?.role && me()) out.push({ key: "access", label: "Access: who can do what on this board", run: () => setAccessOpen(true) });
-    if (flow || doc?.kind === "eer") out.push({ key: "find", label: "Find on this board", keys: [MOD, "F"], run: openFind });
+    if (isCanvas(doc?.kind)) out.push({ key: "find", label: "Find on this board", keys: [MOD, "F"], run: openFind });
     if (doc?.kind === "chart") {
       for (const f of ["png", "svg"] as ExportFormat[]) out.push({ key: `export-${f}`, label: `Export as ${f.toUpperCase()}`, run: () => void runExport(f) });
     }
