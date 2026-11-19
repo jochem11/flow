@@ -620,3 +620,139 @@
   color: var(--accent);
   font-weight: 600;
 }
+/* Publishing, and the public site (/w/<token>) */
+.wiki-publish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px 12px 60px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.wiki-publish-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.wiki-publish-link a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.wiki-publish-state {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.public-wiki {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+}
+.public-side {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 10px;
+  border-right: 1px solid var(--panel-border);
+  background: var(--panel);
+  overflow: auto;
+}
+.public-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 12px;
+  color: var(--accent);
+}
+.public-title strong {
+  color: var(--text);
+}
+.public-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.public-row:hover {
+  background: var(--hover);
+}
+.public-row.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.public-row svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.public-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.public-note {
+  margin: auto 8px 0;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.public-loading {
+  margin: 40px auto;
+}
+.public-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.public-main > .rich-text {
+  flex: 1;
+}
+.public-gone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100vh;
+  color: var(--text-muted);
+  text-align: center;
+}
+.public-gone h1 {
+  margin: 8px 0 0;
+  font-size: 20px;
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .public-wiki {
+    flex-direction: column;
+  }
+  .public-side {
+    flex: none;
+    max-height: 34vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .wiki-publish {
+    padding-left: 14px;
+  }
+}

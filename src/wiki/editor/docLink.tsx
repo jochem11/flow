@@ -17,6 +17,8 @@ export interface WikiContext {
   docs: () => DocumentMeta[];
   /** Opens a board or page */
   open: (id: string) => void;
+  /** Whether it can be opened from here (none: all can; the public site only opens pages) */
+  canOpen?: (id: string) => boolean;
 }
 
 type DocItem = SuggestItem & { kind: string };
@@ -52,7 +54,8 @@ export const DocLink = Node.create<{ ctx: WikiContext | null; current: () => str
   },
 
   parseHTML() {
-    return [{ tag: "a[data-doc]" }];
+    // Before the link mark (it would read the <a> as a plain link)
+    return [{ tag: "a[data-doc]", priority: 1100 }];
   },
 
   renderHTML({ node, HTMLAttributes }) {

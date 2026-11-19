@@ -645,3 +645,55 @@ async fn account_settings(pool: PgPool) {
     assert_eq!(login("ann@lee.example", "battery staple").await.0, StatusCode::UNAUTHORIZED);
     assert_eq!(s.ok(&bob, "GET", "/projects", None).await.as_array().unwrap().len(), 1);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn wiki(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let eve = s.register("eve@example.com", "Eve").await;
+    let (project, board) = project(&s, &ann).await;
+
+    // Off: no pages; on: a home page
+    assert_eq!(s.status(&ann, "POST", &format!("/projects/{project}/documents"), Some(json!({ "name": "P", "kind": "text", "page": {} }))).await, StatusCode::BAD_REQUEST);
+    let p = s.ok(&ann, "PUT", &format!("/projects/{project}/wiki"), Some(json!({ "enabled": true }))).await;
+    assert_eq!(p["wiki"]["enabled"], true);
+    let new_page = |name: &str, parent: Option<&str>| json!({ "name": name, "kind": "text", "page": parent.map_or(json!({}), |p| json!({ "parentId": p })) });
+    let a = s.ok(&ann, "POST", &format!("/projects/{project}/documents"), Some(new_page("A", None))).await["id"].as_str().unwrap().to_string();
+    let b = s.ok(&ann, "POST", &format!("/projects/{project}/documents"), Some(new_page("B", Some(&a)))).await["id"].as_str().unwrap().to_string();
+    assert_eq!(s.status(&ann, "POST", &format!("/projects/{project}/documents"), Some(json!({ "name": "X", "kind": "flow", "page": {} }))).await, StatusCode::BAD_REQUEST, "only documents are pages");
+    let docs = s.ok(&ann, "GET", &format!("/projects/{project}/documents"), None).await;
+    let home = docs.as_array().unwrap().iter().find(|d| d["page"]["home"] == true).unwrap()["id"].as_str().unwrap().to_string();
+
+    // A page under its own page: refused
+    assert_eq!(s.status(&ann, "PUT", &format!("/documents/{a}/page"), Some(json!({ "page": { "parentId": b } }))).await, StatusCode::BAD_REQUEST);
+    assert_eq!(s.status(&ann, "PUT", &format!("/documents/{home}/page"), Some(json!({ "page": null }))).await, StatusCode::BAD_REQUEST, "home stays");
+
+    // A links the board; the board's backlinks show A (not to someone without access)
+    let html = format!(r#"<p>See <a data-doc="{board}" href="/d/{board}">Board</a></p><div data-embed="{board}"></div>"#);
+    s.ok(&ann, "PUT", &format!("/documents/{a}"), Some(json!({ "id": a, "projectId": project, "folderId": null, "order": 1.0, "name": "A", "content": { "kind": "text", "data": { "markdown": "See", "html": html } } }))).await;
+    let links = s.ok(&ann, "GET", &format!("/documents/{board}/backlinks"), None).await;
+    assert_eq!(links.as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap()).collect::<Vec<_>>(), vec!["A"]);
+    assert_eq!(s.status(&eve, "GET", &format!("/documents/{board}/backlinks"), None).await, StatusCode::NOT_FOUND);
+
+    // Published: only pages with the status published, and the boards they embed
+    assert_eq!(s.status(&eve, "PUT", &format!("/projects/{project}/wiki/publish"), Some(json!({ "published": true }))).await, StatusCode::NOT_FOUND);
+    let p = s.ok(&ann, "PUT", &format!("/projects/{project}/wiki/publish"), Some(json!({ "published": true }))).await;
+    let token = p["wiki"]["publishedToken"].as_str().unwrap().to_string();
+    let nobody = As::default();
+    let tree = s.ok(&nobody, "GET", &format!("/wiki/{token}"), None).await;
+    assert_eq!(tree["pages"].as_array().unwrap().len(), 1, "only the home page is published: {tree}");
+    assert_eq!(s.status(&nobody, "GET", &format!("/wiki/{token}/documents/{a}"), None).await, StatusCode::NOT_FOUND, "a draft");
+    assert_eq!(s.status(&nobody, "GET", &format!("/wiki/{token}/documents/{board}"), None).await, StatusCode::NOT_FOUND, "embedded only in a draft");
+    s.ok(&ann, "PUT", &format!("/documents/{a}/page"), Some(json!({ "page": { "status": "published" } }))).await;
+    s.ok(&nobody, "GET", &format!("/wiki/{token}/documents/{a}"), None).await;
+    assert_eq!(s.ok(&nobody, "GET", &format!("/wiki/{token}/documents/{board}"), None).await["id"], board.as_str(), "embedded in a published page");
+    s.ok(&nobody, "GET", &format!("/wiki/{token}/documents/{board}/drawing"), None).await;
+    assert_eq!(s.status(&nobody, "GET", &format!("/wiki/{token}/documents/{b}"), None).await, StatusCode::NOT_FOUND, "b is a draft");
+    assert_eq!(s.status(&nobody, "GET", &format!("/wiki/wrong-token-1/documents/{a}"), None).await, StatusCode::NOT_FOUND);
+    // Through the link nothing can be changed
+    assert_ne!(s.status(&nobody, "PUT", &format!("/documents/{a}/page"), Some(json!({ "page": { "status": "draft" } }))).await, StatusCode::NO_CONTENT);
+
+    // Unpublished: the link stops working
+    s.ok(&ann, "PUT", &format!("/projects/{project}/wiki/publish"), Some(json!({ "published": false }))).await;
+    assert_eq!(s.status(&nobody, "GET", &format!("/wiki/{token}"), None).await, StatusCode::NOT_FOUND);
+}

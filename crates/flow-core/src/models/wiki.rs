@@ -51,6 +51,42 @@ pub struct Wiki {
     pub published_token: Option<String>,
 }
 
+/// A project's wiki as its public site shows it (`/w/<token>`): only its published pages.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicWiki {
+    pub project_name: String,
+    pub pages: Vec<PublicPage>,
+    /// The boards shown in those pages (only those can be read through the link)
+    #[serde(default)]
+    pub boards: Vec<PublicBoard>,
+    /// The project's look (accent, font)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub brand: Option<super::Brand>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicPage {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub parent_id: Option<String>,
+    pub order: f64,
+    #[serde(default)]
+    pub home: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PublicBoard {
+    pub id: String,
+    pub name: String,
+    pub kind: DocumentKind,
+}
+
 /// A page (or card) that links to a board or page.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
