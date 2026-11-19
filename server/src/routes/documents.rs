@@ -191,6 +191,7 @@ async fn save(State(state): State<AppState>, caller: Caller, Path(id): Path<Stri
     // Now and then the board as it is now goes in its history
     super::history::keep_automatically(&state, &id, &caller.user()?.id).await?;
     super::activity::record(&state, &project_id, &caller, ActivityKind::Edited, Some((&id, &name)), None).await;
+    crate::events::document_saved(&state, &project_id, &id).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

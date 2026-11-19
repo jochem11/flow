@@ -4,7 +4,8 @@
 //! (routes/documents.rs); this is about the wiki itself and a page's place in it.
 
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
 use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, Wiki};
@@ -24,6 +25,7 @@ pub fn routes() -> Router<AppState> {
         .route("/projects/{id}/wiki", put(set_wiki))
         .route("/documents/{id}/page", put(set_page))
         .route("/documents/{id}/backlinks", get(backlinks))
+        .route("/documents/{id}/drawing", get(drawing))
 }
 
 const HOME: &str = "# Home\n\nThis is the wiki of this project: pages with what the team knows, next to the boards.\n\n- Add pages (and pages under pages) in the sidebar, under **Pages**.\n- Type `[[` to link a board or another page, and use **Embed board** to show one here.\n- A ticket id such as `SB-12` links to its kanban card.\n";
@@ -203,6 +205,34 @@ async fn backlinks(State(state): State<AppState>, caller: Caller, Path(id): Path
             .map(|(document_id, name, kind, page, ..)| Backlink { document_id, name, kind: super::documents::parse_kind(&kind), page })
             .collect(),
     ))
+}
+
+/// A board as a picture (SVG), to embed in a page: a flowchart drawn with the
+/// project's look, a chart as it keeps its drawing. Other kinds are shown by the
+/// page itself, from their content.
+pub async fn drawing_of(state: &AppState, id: &str) -> ApiResult<String> {
+    let doc = super::documents::load_document(state, id).await?;
+    match &doc.content {
+        DocContent::Flow(flow) => {
+            let (brand,): (Option<Db<flow_core::models::Brand>>,) = sqlx::query_as("SELECT brand FROM projects WHERE id = $1").bind(&doc.project_id).fetch_one(&state.db).await?;
+            Ok(flow_core::flow_svg::to_svg_with(flow, brand.as_ref().map(|b| &b.0)))
+        }
+        DocContent::Chart(chart) => chart.svg.clone().ok_or_else(|| AppError::not_found("This chart's drawing (open it once)")),
+        _ => Err(AppError::bad("Only flowcharts and charts have a drawing")),
+    }
+}
+
+async fn drawing(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Response> {
+    require_document(&state, &caller, &id, Role::Viewer).await?;
+    svg_response(drawing_of(&state, &id).await?)
+}
+
+pub fn svg_response(svg: String) -> ApiResult<Response> {
+    let mut res = svg.into_response();
+    res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("image/svg+xml"));
+    // Drawn as an image (no scripts), and never as a page of this site
+    res.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; img-src data:"));
+    Ok(res)
 }
 
 #[cfg(test)]

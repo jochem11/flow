@@ -297,3 +297,129 @@
 .wiki-backlink small {
   color: var(--text-muted);
 }
+/* A board shown in a page */
+.rich-text-content .board-embed {
+  margin: 14px 0;
+}
+.rich-text-content .board-embed.ProseMirror-selectednode .embed-card {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.embed-card {
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.embed-card.missing {
+  opacity: 0.7;
+}
+.embed-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--panel);
+}
+.embed-head svg {
+  flex: none;
+}
+.embed-head strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.embed-head small {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.embed-head .spacer {
+  flex: 1;
+}
+.embed-body {
+  padding: 10px;
+}
+.embed-note {
+  margin: 0;
+  padding: 6px 2px;
+  color: var(--text-muted);
+}
+.embed-drawing {
+  display: block;
+  max-width: 100%;
+  max-height: 460px;
+  margin: 0 auto;
+}
+.embed-sub {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.embed-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 2px;
+  border-top: 1px solid var(--panel-border);
+}
+.embed-card-row:first-of-type {
+  border-top: 0;
+}
+.embed-card-row.done .embed-card-title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.embed-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.embed-status {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--hover);
+  font-size: 12px;
+}
+.embed-eer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+.embed-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.embed-table span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.embed-table span.pk {
+  font-weight: 700;
+}
+.embed-table small {
+  color: var(--text-muted);
+}
+.embed-text {
+  margin: 0;
+  color: var(--text-muted);
+}
+.embed-picker {
+  width: 300px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 6px;
+}
+.embed-picker .kd-input {
+  width: 100%;
+  margin-bottom: 4px;
+}
