@@ -3,13 +3,13 @@
 //! of their own. Reading and saving a page is reading and saving a document
 //! (routes/documents.rs); this is about the wiki itself and a page's place in it.
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, Wiki};
-use serde::Deserialize;
+use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, TicketRef, Wiki};
+use serde::{Deserialize, Serialize};
 use sqlx::types::Json as Db;
 use std::collections::HashMap;
 
@@ -26,6 +26,8 @@ pub fn routes() -> Router<AppState> {
         .route("/documents/{id}/page", put(set_page))
         .route("/documents/{id}/backlinks", get(backlinks))
         .route("/documents/{id}/drawing", get(drawing))
+        .route("/projects/{id}/ticket-keys", get(ticket_keys))
+        .route("/projects/{id}/tickets", get(tickets))
 }
 
 const HOME: &str = "# Home\n\nThis is the wiki of this project: pages with what the team knows, next to the boards.\n\n- Add pages (and pages under pages) in the sidebar, under **Pages**.\n- Type `[[` to link a board or another page, and use **Embed board** to show one here.\n- A ticket id such as `SB-12` links to its kanban card.\n";
@@ -235,13 +237,101 @@ pub fn svg_response(svg: String) -> ApiResult<Response> {
     Ok(res)
 }
 
+/// The kanban boards of a project the caller may see, with their content
+async fn visible_boards(state: &AppState, caller: &Caller, project_id: &str) -> ApiResult<Vec<(String, String, Db<DocContent>)>> {
+    require_project(state, caller, project_id, Role::None).await?;
+    let rows: Vec<(String, String, Db<DocContent>, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT d.id, d.name, d.content, pm.role, dr.role
+         FROM documents d
+         LEFT JOIN project_members pm ON pm.project_id = d.project_id AND pm.user_id = $2
+         LEFT JOIN document_roles dr ON dr.document_id = d.id AND dr.user_id = $2
+         WHERE d.project_id = $1 AND d.kind = 'kanban' AND d.deleted_at IS NULL",
+    )
+    .bind(project_id)
+    .bind(caller.user.as_ref().map(|u| u.id.as_str()))
+    .fetch_all(&state.db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter(|(.., p, b)| combine(p.as_deref().and_then(Role::parse), b.as_deref().and_then(Role::parse)).can_view())
+        .map(|(id, name, content, ..)| (id, name, content))
+        .collect())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TicketKey {
+    key: String,
+    board_id: String,
+    board_name: String,
+}
+
+/// The ticket keys of the project's kanban boards (`SB` in `SB-12`), to know a ticket id when one is typed
+async fn ticket_keys(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<Vec<TicketKey>>> {
+    Ok(Json(
+        visible_boards(&state, &caller, &id)
+            .await?
+            .into_iter()
+            .filter_map(|(board_id, board_name, c)| match c.0 {
+                DocContent::Kanban(k) => k.key.map(|key| TicketKey { key, board_id, board_name }),
+                _ => None,
+            })
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+struct TicketQuery {
+    /// Ticket ids, comma separated: `SB-12,SB-3`
+    keys: String,
+}
+
+/// `SB-12` → ("SB", 12)
+fn parse_ticket(s: &str) -> Option<(String, u32)> {
+    let (key, n) = s.trim().rsplit_once('-')?;
+    let ok = key.len() >= 2 && key.len() <= 6 && key.chars().next()?.is_ascii_uppercase() && key.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+    ok.then_some(())?;
+    Some((key.to_string(), n.parse().ok()?))
+}
+
+/// Kanban cards by their ticket ids: title, column, done (only boards the caller may see; unknown ids are left out)
+async fn tickets(State(state): State<AppState>, caller: Caller, Path(id): Path<String>, Query(q): Query<TicketQuery>) -> ApiResult<Json<Vec<TicketRef>>> {
+    let wanted: Vec<(String, u32)> = q.keys.split(',').filter_map(parse_ticket).take(100).collect();
+    if wanted.is_empty() {
+        return Ok(Json(vec![]));
+    }
+    let mut out = Vec::new();
+    for (board_id, _, content) in visible_boards(&state, &caller, &id).await? {
+        let DocContent::Kanban(board) = content.0 else { continue };
+        let Some(key) = board.key.clone() else { continue };
+        for col in &board.columns {
+            for card in &col.cards {
+                let Some(n) = card.number else { continue };
+                if wanted.iter().any(|(k, w)| *k == key && *w == n) {
+                    out.push(TicketRef { key: format!("{key}-{n}"), board_id: board_id.clone(), card_id: card.id.clone(), title: card.title.clone(), status: col.title.clone(), done: col.done });
+                }
+            }
+        }
+    }
+    Ok(Json(out))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::clean_labels;
+    use super::{clean_labels, parse_ticket};
 
     #[test]
     fn labels_are_kept_clean() {
         let l = clean_labels(vec![" How-To ".into(), "how-to".into(), "".into(), "API".into()]);
         assert_eq!(l, vec!["how-to", "api"]);
+    }
+
+    #[test]
+    fn reads_ticket_ids() {
+        assert_eq!(parse_ticket("SB-12"), Some(("SB".into(), 12)));
+        assert_eq!(parse_ticket(" WEB2-3 "), Some(("WEB2".into(), 3)));
+        for bad in ["sb-12", "S-1", "SB-", "SB-x", "TOOLONGKEY-1", "-12", "SB12"] {
+            assert_eq!(parse_ticket(bad), None, "{bad}");
+        }
     }
 }
