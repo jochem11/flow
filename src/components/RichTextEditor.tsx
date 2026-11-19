@@ -4,6 +4,10 @@
 // data model does not change, but you only ever see the formatted result.
 // Markdown shortcuts still work while typing: "## " for a heading, "- " for a
 // list, "[ ] " for a checkbox, **bold**, and so on.
+//
+// With `word` (text documents) it edits like Word: fonts, sizes, colors,
+// alignment, tables (WordToolbar.tsx). Markdown cannot hold those, so it also
+// gives the document as HTML, and opens from that when there is one.
 
 import { setTextReplacer } from "../lib/history";
 import { Editor } from "@tiptap/core";
@@ -18,6 +22,7 @@ import type * as Y from "yjs";
 import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { handleLinkClick } from "../lib/markdown";
 import { selectionAnchor, TextComments, textCommentsKey, type TextMark } from "../lib/textComments";
+import { wordExtensions, WordToolbar } from "./WordToolbar";
 
 type Action = {
   label: string;
@@ -53,7 +58,12 @@ const ACTIONS: Action[][] = [
 
 export function RichTextEditor(p: {
   value: string;
-  onChange: (markdown: string) => void;
+  /** `html`: only with `word`, the document with all its formatting */
+  onChange: (markdown: string, html?: string) => void;
+  /** Edits like Word (text documents): more formatting, kept as HTML too */
+  word?: boolean;
+  /** With `word`: the document as HTML, to open instead of `value` when there is one */
+  html?: string | null;
   placeholder?: string;
   class?: string;
   /** "page" fills the whole editor area, for text documents */
@@ -85,9 +95,14 @@ export function RichTextEditor(p: {
   /** Bumped on every editor transaction, so toolbar "active" states update. */
   const [tick, setTick] = createSignal(0);
   const [linkOpen, setLinkOpen] = createSignal(false);
+  /** The editor is made (on mount): the Word bar needs it */
+  const [editorReady, setEditorReady] = createSignal(false);
   /** Where the "Comment" button goes, over a selection (relative to this editor) */
   const [commentAt, setCommentAt] = createSignal<{ x: number; y: number } | null>(null);
   let wrap!: HTMLDivElement;
+  /** What to open: the HTML (all formatting) when there is one, else the markdown */
+  const opening = (): { content: string; type: "html" | "markdown" } =>
+    p.word && p.html ? { content: p.html, type: "html" } : { content: p.value, type: "markdown" };
 
   onMount(() => {
     editor = new Editor({
@@ -106,19 +121,21 @@ export function RichTextEditor(p: {
         Placeholder.configure({ placeholder: p.placeholder ?? "" }),
         Markdown,
         ...(p.comments ? [TextComments.configure({ onOpen: p.comments.onOpen })] : []),
+        ...(p.word ? wordExtensions() : []),
       ],
-      content: p.collab ? undefined : p.value,
-      contentType: "markdown",
+      content: p.collab ? undefined : opening().content,
+      contentType: opening().type,
       editable: !p.readOnly,
       editorProps: { attributes: { class: "markdown rich-text-content" } },
       onUpdate: ({ editor }) => {
         lastValue = cleanMarkdown(editor.getMarkdown());
-        p.onChange(lastValue);
+        p.onChange(lastValue, p.word ? editor.getHTML() : undefined);
       },
       onTransaction: () => setTick((t) => t + 1),
       onSelectionUpdate: ({ editor }) => placeCommentButton(editor),
       onBlur: () => setTimeout(() => setCommentAt(null), 150),
     });
+    setEditorReady(true);
   });
 
   /** Over a selection of words: the "Comment" button, just above its end */
@@ -147,7 +164,7 @@ export function RichTextEditor(p: {
   // A text document: the version history can put old text in it
   onMount(() => {
     if (p.variant !== "page") return;
-    setTextReplacer((markdown) => editor?.commands.setContent(markdown, { contentType: "markdown" }));
+    setTextReplacer((markdown, html) => editor?.commands.setContent(p.word && html ? html : markdown, { contentType: p.word && html ? "html" : "markdown" }));
     onCleanup(() => setTextReplacer(null));
   });
 
@@ -157,7 +174,7 @@ export function RichTextEditor(p: {
     if (!c) return;
     const fill = () => {
       if (!editor || !c.seed() || c.doc.getXmlFragment("text").length > 0) return;
-      editor.commands.setContent(p.value, { contentType: "markdown" });
+      editor.commands.setContent(opening().content, { contentType: opening().type });
     };
     const onSync = (synced: boolean) => synced && setTimeout(fill, 50);
     c.provider.on("sync", onSync);
@@ -193,7 +210,7 @@ export function RichTextEditor(p: {
   };
 
   return (
-    <div class={`rich-text ${p.variant ?? "inline"} ${p.class ?? ""}`} ref={wrap}>
+    <div class={`rich-text ${p.variant ?? "inline"} ${p.class ?? ""}`} classList={{ word: !!p.word }} ref={wrap}>
       <Show when={commentAt()}>
         {(at) => (
           <button
@@ -210,6 +227,18 @@ export function RichTextEditor(p: {
           </button>
         )}
       </Show>
+      <Show when={p.word && !p.readOnly && editorReady()}>
+        <WordToolbar
+          editor={editor!}
+          tick={tick}
+          linkActive={(tick(), !!editor?.isActive("link")) || linkOpen()}
+          onLink={() => {
+            if (editor?.isActive("link")) editor.chain().focus().unsetLink().run();
+            else setLinkOpen(!linkOpen());
+          }}
+        />
+      </Show>
+      <Show when={!p.word}>
       <div class="format-bar rich-text-toolbar" role="toolbar" aria-label="Formatting" hidden={p.readOnly}>
         <For each={ACTIONS}>
           {(group, i) => (
@@ -248,6 +277,7 @@ export function RichTextEditor(p: {
           Link
         </button>
       </div>
+      </Show>
 
       <Show when={linkOpen()}>
         <LinkInput

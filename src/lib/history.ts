@@ -14,8 +14,8 @@ export const listVersions = (docId: string) => get<VersionMeta[]>(`/documents/${
 export const saveVersion = (docId: string, name: string) => post<VersionMeta>(`/documents/${docId}/versions`, { name });
 
 /** The open text document's editor, to put old text in (set by RichTextEditor) */
-let replaceText: ((markdown: string) => void) | null = null;
-export const setTextReplacer = (fn: ((markdown: string) => void) | null) => (replaceText = fn);
+let replaceText: ((markdown: string, html?: string | null) => void) | null = null;
+export const setTextReplacer = (fn: ((markdown: string, html?: string | null) => void) | null) => (replaceText = fn);
 
 /** Puts a saved state on the open board, after keeping the current one as "Before restore". */
 export async function restoreVersion(docId: string, versionId: string) {
@@ -37,7 +37,7 @@ function apply(content: DocContent) {
     case "kanban":
       return restoreKanban(content.data);
     case "text":
-      return replaceText?.(content.data.markdown);
+      return replaceText?.(content.data.markdown, content.data.html);
     case "chart":
       return restoreChart(content.data);
   }

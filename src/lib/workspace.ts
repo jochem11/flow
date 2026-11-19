@@ -71,7 +71,9 @@ export const docsOf = (projectId: string) => docsByProject()[projectId] ?? [];
 //   kanban  -> `kanban` in kanban.ts
 //   eer     -> `eer` in eer.ts
 const [text, setTextRaw] = createSignal("");
-export { text };
+/** The text document with all its formatting (null: only its markdown, from before) */
+const [textHtml, setTextHtml] = createSignal<string | null>(null);
+export { text, textHtml };
 let otherContent: DocContent | null = null;
 
 // ---------- saving ----------
@@ -100,8 +102,9 @@ export function markDirty() {
   timer = setTimeout(saveNow, AUTOSAVE_MS);
 }
 
-export function setText(value: string) {
+export function setText(value: string, html?: string) {
   setTextRaw(value);
+  if (html !== undefined) setTextHtml(html);
   markDirty();
 }
 
@@ -112,7 +115,7 @@ export function currentDocument(): Document | null {
   const { kind, ...rest } = d;
   let content: DocContent;
   if (kind === "flow") content = { kind, data: boardSnapshot() };
-  else if (kind === "text") content = { kind, data: { markdown: text() } };
+  else if (kind === "text") content = { kind, data: { markdown: text(), ...(textHtml() !== null ? { html: textHtml() } : {}) } };
   else if (kind === "kanban") content = { kind, data: kanbanSnapshot() };
   else if (kind === "eer") content = { kind, data: eerSnapshot() };
   // A chart keeps its drawing (light) for exports and chart blocks
@@ -293,7 +296,10 @@ export async function openDocumentById(docId: string) {
 /** A board's content into the editors' stores */
 function loadContent(content: DocContent) {
   if (content.kind === "flow") replaceBoard(content.data);
-  else if (content.kind === "text") setTextRaw(content.data.markdown);
+  else if (content.kind === "text") {
+    setTextRaw(content.data.markdown);
+    setTextHtml(content.data.html ?? null);
+  }
   else if (content.kind === "kanban") replaceKanban(content.data);
   else if (content.kind === "chart") replaceChart(content.data);
   else if (content.kind === "eer") replaceEer(content.data);

@@ -11,6 +11,7 @@ import {
   projectById,
   setText,
   text,
+  textHtml,
   updateProject,
 } from "../lib/workspace";
 import { Canvas } from "./Canvas";
@@ -61,6 +62,8 @@ export function TextEditor() {
         <RichTextEditor
           variant="page"
           value={text()}
+          word
+          html={textHtml()}
           placeholder="Start writing… Type # for a heading, - for a list or [ ] for a checklist."
           onChange={setText}
           readOnly={!canEdit()}
