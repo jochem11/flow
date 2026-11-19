@@ -8,7 +8,7 @@ use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, PageMeta, PageStatus, Project, Role, TextDoc, TicketRef, Wiki};
+use flow_core::models::{makes_loop, ActivityKind, Backlink, DocContent, NotificationKind, PageMeta, PageStatus, Project, Role, TextDoc, TicketRef, Wiki};
 use serde::{Deserialize, Serialize};
 use sqlx::types::Json as Db;
 use std::collections::HashMap;
@@ -28,6 +28,7 @@ pub fn routes() -> Router<AppState> {
         .route("/documents/{id}/drawing", get(drawing))
         .route("/projects/{id}/ticket-keys", get(ticket_keys))
         .route("/projects/{id}/tickets", get(tickets))
+        .route("/documents/{id}/watch", get(watching).put(watch).delete(unwatch))
 }
 
 const HOME: &str = "# Home\n\nThis is the wiki of this project: pages with what the team knows, next to the boards.\n\n- Add pages (and pages under pages) in the sidebar, under **Pages**.\n- Type `[[` to link a board or another page, and use **Embed board** to show one here.\n- A ticket id such as `SB-12` links to its kanban card.\n";
@@ -316,14 +317,106 @@ async fn tickets(State(state): State<AppState>, caller: Caller, Path(id): Path<S
     Ok(Json(out))
 }
 
+// ---------- watching, and mentions in a page ----------
+
+#[derive(Serialize)]
+struct Watching {
+    watching: bool,
+}
+
+async fn watching(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<Watching>> {
+    require_document(&state, &caller, &id, Role::Viewer).await?;
+    let row: Option<(String,)> = sqlx::query_as("SELECT user_id FROM page_watches WHERE user_id = $1 AND document_id = $2").bind(&caller.user()?.id).bind(&id).fetch_optional(&state.db).await?;
+    Ok(Json(Watching { watching: row.is_some() }))
+}
+
+pub async fn start_watching(state: &AppState, user_id: &str, document_id: &str) -> ApiResult<()> {
+    sqlx::query("INSERT INTO page_watches (user_id, document_id) VALUES ($1, $2) ON CONFLICT DO NOTHING").bind(user_id).bind(document_id).execute(&state.db).await?;
+    Ok(())
+}
+
+async fn watch(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<StatusCode> {
+    require_document(&state, &caller, &id, Role::Viewer).await?;
+    start_watching(&state, &caller.user()?.id, &id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn unwatch(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<StatusCode> {
+    require_document(&state, &caller, &id, Role::Viewer).await?;
+    sqlx::query("DELETE FROM page_watches WHERE user_id = $1 AND document_id = $2").bind(&caller.user()?.id).bind(&id).execute(&state.db).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The people mentioned in a page's text (`<span data-mention="user id">`, see wiki/editor/mention.ts)
+pub fn mentions_in(html: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for part in html.split("data-mention=\"").skip(1) {
+        let Some(end) = part.find('"') else { continue };
+        let id = &part[..end];
+        if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && !out.iter().any(|x| x == id) {
+            out.push(id.to_string());
+        }
+    }
+    out
+}
+
+/// The text around a mention of `user_id`, for the inbox (plain text, short)
+fn around_mention(markdown: &str, name: &str) -> String {
+    let line = markdown.lines().find(|l| l.contains(&format!("@{name}"))).unwrap_or("");
+    let t: String = line.trim().chars().take(140).collect();
+    if t.is_empty() { "mentioned you".into() } else { t }
+}
+
+/// A page was saved by `caller`: who is newly mentioned in it is told, and so are
+/// those who watch it (once, until they have read it). Not the one who saved it.
+pub async fn page_saved(state: &AppState, caller: &Caller, id: &str, name: &str, old_html: Option<&str>, new: &DocContent) -> ApiResult<()> {
+    let DocContent::Text(text) = new else { return Ok(()) };
+    let me = caller.user()?;
+    let before: std::collections::HashSet<String> = old_html.map(mentions_in).unwrap_or_default().into_iter().collect();
+    for user in mentions_in(text.html.as_deref().unwrap_or("")) {
+        if user == me.id || before.contains(&user) || !super::inbox::can_see(state, &user, id).await? {
+            continue;
+        }
+        let who: Option<(String, String)> = sqlx::query_as("SELECT email, name FROM users WHERE id = $1").bind(&user).fetch_optional(&state.db).await?;
+        let Some((email, their_name)) = who else { continue };
+        let excerpt = around_mention(&text.markdown, &their_name);
+        super::inbox::add(state, &user, NotificationKind::PageMention, id, None, &me.name, &excerpt).await?;
+        let link = format!("{}/d/{id}", state.config.public_url.trim_end_matches('/'));
+        crate::mail::send_later(&state.mailer, crate::mail::mentioned_on_page(&email, &their_name, &me.name, name, &excerpt, &link)).await;
+    }
+    // Watchers without an unread "changed" notice for this page yet
+    let watchers: Vec<(String,)> = sqlx::query_as(
+        "SELECT w.user_id FROM page_watches w
+         WHERE w.document_id = $1 AND w.user_id <> $2
+           AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = w.user_id AND n.document_id = $1 AND n.kind = 'pageChanged' AND n.read_at IS NULL)",
+    )
+    .bind(id)
+    .bind(&me.id)
+    .fetch_all(&state.db)
+    .await?;
+    for (user,) in watchers {
+        if super::inbox::can_see(state, &user, id).await? {
+            super::inbox::add(state, &user, NotificationKind::PageChanged, id, None, &me.name, "changed the page").await?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{clean_labels, parse_ticket};
+    use super::{clean_labels, mentions_in, parse_ticket};
 
     #[test]
     fn labels_are_kept_clean() {
         let l = clean_labels(vec![" How-To ".into(), "how-to".into(), "".into(), "API".into()]);
         assert_eq!(l, vec!["how-to", "api"]);
+    }
+
+    #[test]
+    fn finds_mentions_in_a_page() {
+        let html = r#"<p>Hi <span data-mention="u-1" class="m">@Ann</span> and <span data-mention="u-2">@Bob</span>, <span data-mention="u-1">@Ann</span></p><span data-mention="bad id!">x</span>"#;
+        assert_eq!(mentions_in(html), vec!["u-1", "u-2"]);
+        assert!(mentions_in("<p>none</p>").is_empty());
     }
 
     #[test]

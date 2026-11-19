@@ -34,6 +34,7 @@
     "@tiptap/extension-collaboration-caret": "^3.31.4",
     "@tiptap/extension-highlight": "3.31.4",
     "@tiptap/extension-list": "3.31.4",
+    "@tiptap/extension-mention": "3.31.4",
     "@tiptap/extension-subscript": "3.31.4",
     "@tiptap/extension-superscript": "3.31.4",
     "@tiptap/extension-table": "3.31.4",

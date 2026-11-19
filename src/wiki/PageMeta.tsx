@@ -1,11 +1,14 @@
 // A page's status (draft, in review, published), labels and owner, in its
 // header. Everyone sees them; those who may edit the page change them.
 
-import { createSignal, For, Show } from "solid-js";
+import { createResource, createSignal, For, Show } from "solid-js";
 import { Avatar } from "../account/AccountMenu";
 import { me } from "../core/auth";
 import { people, personById } from "../core/people";
 import { roleCanEdit } from "../core/roles";
+import { del, get, put } from "../core/server";
+import { toast } from "../core/toast";
+import { errMsg } from "../core/api";
 import type { PageStatus } from "../core/types";
 import { Menu } from "../ui/Menu";
 import type { PageDoc } from "./pages";
@@ -100,6 +103,7 @@ export function PageMetaBar(p: { page: PageDoc }) {
           </datalist>
         </Show>
       </Show>
+      <WatchButton page={p.page} />
       <Menu
         button={(toggle, open) => (
           <button class="page-owner" classList={{ pressed: open() }} disabled={!edits() || !people().length} title="Who looks after this page" onClick={toggle}>
@@ -151,5 +155,31 @@ export function PageMetaBar(p: { page: PageDoc }) {
         )}
       </Menu>
     </div>
+  );
+}
+
+/** Watch: told in the inbox when the page changes (who made it watches it already) */
+function WatchButton(p: { page: PageDoc }) {
+  const [state, { mutate }] = createResource(
+    () => (p.page.role && me() ? p.page.id : null),
+    (id) => get<{ watching: boolean }>(`/documents/${id}/watch`).then((r) => r.watching).catch(() => false),
+  );
+  const flip = async () => {
+    const on = !state();
+    mutate(on);
+    try {
+      await (on ? put(`/documents/${p.page.id}/watch`, {}) : del(`/documents/${p.page.id}/watch`));
+      toast(on ? "Watching: you are told when this page changes" : "No longer watching this page");
+    } catch (e) {
+      mutate(!on);
+      toast(errMsg(e), "error");
+    }
+  };
+  return (
+    <Show when={state() !== undefined}>
+      <button class="page-watch" classList={{ on: !!state() }} title={state() ? "Stop being told when this page changes" : "Be told in your inbox when this page changes"} onClick={() => void flip()}>
+        {state() ? "Watching" : "Watch"}
+      </button>
+    </Show>
   );
 }

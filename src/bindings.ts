@@ -825,7 +825,11 @@ export type NotificationKind =
 /**  Someone @mentioned you in a comment */
 "mention" | 
 /**  Someone answered in a thread you wrote in */
-"reply";
+"reply" | 
+/**  Someone @mentioned you in the text of a wiki page */
+"pageMention" | 
+/**  A wiki page you watch was changed */
+"pageChanged";
 
 /**  What makes a text document a wiki page, and where it is in the page tree. */
 export type PageMeta = {
