@@ -137,6 +137,7 @@ struct HitRow {
     hit: String,
     project_role: Option<String>,
     board_role: Option<String>,
+    page: bool,
 }
 
 /// How many boards a search returns.
@@ -169,11 +170,13 @@ async fn search(State(state): State<AppState>, caller: Caller, Query(sq): Query<
     if q.chars().count() < 2 {
         return Ok(Json(vec![]));
     }
+    // `label:how-to`: the wiki pages with that label
+    let label = q.strip_prefix("label:").map(|l| l.trim().to_lowercase()).filter(|l| !l.is_empty());
     // ILIKE with the user's text taken literally
     let pattern = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
     let rows = sqlx::query_as::<_, HitRow>(
         "SELECT d.id, d.project_id, d.name, d.kind, d.content->'data'->>'diagram' AS diagram, m.hit,
-                pm.role AS project_role, dr.role AS board_role
+                pm.role AS project_role, dr.role AS board_role, d.page IS NOT NULL AS page
          FROM documents d
          JOIN projects p ON p.id = d.project_id AND p.deleted_at IS NULL
          LEFT JOIN project_members pm ON pm.project_id = d.project_id AND pm.user_id = $1
@@ -184,12 +187,14 @@ async fn search(State(state): State<AppState>, caller: Caller, Query(sq): Query<
            UNION ALL SELECT t #>> '{}' FROM jsonb_path_query(d.content, 'lax $.data.entities[*].name') t
            UNION ALL SELECT d.content->'data'->>'markdown'
          ) m
-         WHERE d.deleted_at IS NULL AND (pm.user_id IS NOT NULL OR dr.user_id IS NOT NULL) AND m.hit ILIKE $2
+         WHERE d.deleted_at IS NULL AND (pm.user_id IS NOT NULL OR dr.user_id IS NOT NULL)
+           AND (CASE WHEN $3::text IS NULL THEN m.hit ILIKE $2 ELSE d.page->'labels' ? $3 END)
          ORDER BY d.updated_at DESC
          LIMIT 200",
     )
     .bind(&user.id)
     .bind(&pattern)
+    .bind(&label)
     .fetch_all(&state.db)
     .await?;
     let mut seen = std::collections::HashSet::new();
@@ -199,12 +204,13 @@ async fn search(State(state): State<AppState>, caller: Caller, Query(sq): Query<
         .filter(|r| seen.insert(r.id.clone()))
         .take(HITS)
         .map(|r| SearchHit {
-            snippet: snippet(&r.hit, q),
+            snippet: if label.is_some() { format!("label: {}", label.as_deref().unwrap_or("")) } else { snippet(&r.hit, q) },
             document_id: r.id,
             project_id: r.project_id,
             name: r.name,
             kind: serde_json::from_value::<DocumentKind>(serde_json::Value::String(r.kind)).unwrap_or(DocumentKind::Flow),
             diagram: r.diagram.and_then(|t| serde_json::from_value(serde_json::Value::String(t)).ok()),
+            page: r.page,
         })
         .collect();
     Ok(Json(hits))

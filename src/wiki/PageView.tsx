@@ -10,6 +10,7 @@ import { Menu } from "../ui/Menu";
 import { openDocument, projectById } from "../workspace/workspace";
 import { NewPageMenu } from "./PageTree";
 import { PageBacklinks } from "./Backlinks";
+import { PageMetaBar } from "./PageMeta";
 import { ancestorsOf, childrenOf, type PageDoc } from "./pages";
 import { pages } from "./wikiStore";
 
@@ -40,6 +41,7 @@ export function PageHead(p: { page: PageDoc }) {
   const project = () => projectById(p.page.projectId);
   return (
     <div class="wiki-page-head">
+      <div class="wiki-page-head-row">
       <nav class="wiki-crumbs" aria-label="Where this page is">
         <span class="wiki-crumb wiki-crumb-root">
           <IconWiki /> {project()?.name ?? "Wiki"}
@@ -57,6 +59,8 @@ export function PageHead(p: { page: PageDoc }) {
       </nav>
       <span class="spacer" />
       <Contents />
+      </div>
+      <PageMetaBar page={p.page} />
     </div>
   );
 }

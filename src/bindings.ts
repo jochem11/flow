@@ -950,6 +950,8 @@ export type SearchHit = {
 	diagram?: DiagramType | null,
 	/**  The matching text (a block, a card, a table), shortened around the match */
 	snippet: string,
+	/**  A wiki page */
+	page?: boolean,
 };
 
 /**  A board's public link. */
