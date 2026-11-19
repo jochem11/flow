@@ -31,6 +31,7 @@ import { ZoomControls } from "../boards/flow/ZoomControls";
 import { ClassPanel } from "../boards/flow/uml/ClassPanel";
 import { FindBar, Minimap } from "../boards/flow/FindAndMap";
 import { ProjectLook } from "./ProjectLook";
+import { WikiSettings } from "../wiki/WikiSettings";
 import { ProjectActivity } from "./ProjectActivity";
 
 export function FlowEditor() {
@@ -198,6 +199,9 @@ export function ProjectView(p: { projectId: string }) {
             <h3 class="section-title">Look</h3>
             <ProjectLook project={proj()} editable={editable()} />
           </Show>
+
+          <h3 class="section-title">Wiki</h3>
+          <WikiSettings project={proj()} editable={editable()} />
 
           <h3 class="section-title">New in this project</h3>
           <div class="new-doc-grid">

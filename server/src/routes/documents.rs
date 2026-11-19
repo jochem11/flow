@@ -7,7 +7,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use flow_core::folders::{ensure_folder_exists, next_order};
-use flow_core::models::{ActivityKind, DocContent, Document, DocumentKind, DocumentMeta, Role};
+use flow_core::models::{ActivityKind, DocContent, Document, DocumentKind, DocumentMeta, PageMeta, Role};
 use serde::Deserialize;
 use sqlx::types::Json as Db;
 
@@ -60,6 +60,7 @@ struct MetaRow {
     board_role: Option<String>,
     /// A flow board's type, read from its content
     diagram: Option<String>,
+    page: Option<Db<PageMeta>>,
 }
 
 /// The boards of a project the user can see, with their role on each.
@@ -67,7 +68,7 @@ async fn list(State(state): State<AppState>, caller: Caller, Path(id): Path<Stri
     require_project(&state, &caller, &id, Role::None).await?;
     let rows = sqlx::query_as::<_, MetaRow>(
         "SELECT d.id, d.project_id, d.folder_id, d.sort_order, d.name, d.kind, d.updated_at, pm.role AS project_role, dr.role AS board_role,
-                d.content->'data'->>'diagram' AS diagram
+                d.content->'data'->>'diagram' AS diagram, d.page
          FROM documents d
          LEFT JOIN project_members pm ON pm.project_id = d.project_id AND pm.user_id = $2
          LEFT JOIN document_roles dr ON dr.document_id = d.id AND dr.user_id = $2
@@ -91,6 +92,7 @@ async fn list(State(state): State<AppState>, caller: Caller, Path(id): Path<Stri
                 updated_at: ms(r.updated_at) as u64,
                 role: Some(role),
                 diagram: r.diagram.and_then(|d| serde_json::from_value(serde_json::Value::String(d)).ok()),
+                page: r.page.map(|p| p.0),
             })
         })
         .collect();
@@ -106,11 +108,12 @@ struct DocRow {
     name: String,
     content: Db<DocContent>,
     updated_at: DateTime<Utc>,
+    page: Option<Db<PageMeta>>,
 }
 
 pub async fn load_document(state: &AppState, id: &str) -> ApiResult<Document> {
-    let r = sqlx::query_as::<_, DocRow>("SELECT id, project_id, folder_id, sort_order, name, content, updated_at FROM documents WHERE id = $1").bind(id).fetch_one(&state.db).await?;
-    Ok(Document { id: r.id, project_id: r.project_id, folder_id: r.folder_id, order: r.sort_order, name: r.name, content: r.content.0, updated_at: Some(ms(r.updated_at) as u64) })
+    let r = sqlx::query_as::<_, DocRow>("SELECT id, project_id, folder_id, sort_order, name, content, updated_at, page FROM documents WHERE id = $1").bind(id).fetch_one(&state.db).await?;
+    Ok(Document { id: r.id, project_id: r.project_id, folder_id: r.folder_id, order: r.sort_order, name: r.name, content: r.content.0, updated_at: Some(ms(r.updated_at) as u64), page: r.page.map(|p| p.0) })
 }
 
 async fn read(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<Document>> {
@@ -127,6 +130,9 @@ struct NewDocument {
     /// What it starts with (from a template); empty when missing
     #[serde(default)]
     content: Option<DocContent>,
+    /// A wiki page (only a text document can be one)
+    #[serde(default)]
+    page: Option<PageMeta>,
 }
 
 async fn create(State(state): State<AppState>, caller: Caller, Path(id): Path<String>, Json(d): Json<NewDocument>) -> ApiResult<Json<Document>> {
@@ -140,14 +146,26 @@ async fn create(State(state): State<AppState>, caller: Caller, Path(id): Path<St
         None => DocContent::empty(d.kind),
     };
     let doc_id = tokens::new_id();
-    insert(&state, &doc_id, &id, d.folder_id.as_deref(), next_order(max.into_iter()), &d.name, &content).await?;
+    let page = match d.page {
+        Some(_) if d.kind != DocumentKind::Text => return Err(AppError::bad("Only a document can be a wiki page")),
+        Some(p) => Some(super::wiki::checked_new_page(&state, &id, p).await?),
+        None => None,
+    };
+    // A page goes last among its siblings in the page tree (not in a folder)
+    let order = match &page {
+        Some(p) => super::wiki::next_page_order(&state, &id, p.parent_id.as_deref()).await?,
+        None => next_order(max.into_iter()),
+    };
+    let folder = if page.is_some() { None } else { d.folder_id.as_deref() };
+    insert(&state, &doc_id, &id, folder, order, &d.name, &content, page.as_ref()).await?;
     super::activity::record(&state, &id, &caller, ActivityKind::Created, Some((&doc_id, &d.name)), None).await;
     crate::events::project_changed(&state, &id).await;
     Ok(Json(load_document(&state, &doc_id).await?))
 }
 
-async fn insert(state: &AppState, id: &str, project_id: &str, folder_id: Option<&str>, order: f64, name: &str, content: &DocContent) -> ApiResult<()> {
-    sqlx::query("INSERT INTO documents (id, project_id, folder_id, sort_order, name, kind, content) VALUES ($1, $2, $3, $4, $5, $6, $7)")
+#[allow(clippy::too_many_arguments)]
+async fn insert(state: &AppState, id: &str, project_id: &str, folder_id: Option<&str>, order: f64, name: &str, content: &DocContent, page: Option<&PageMeta>) -> ApiResult<()> {
+    sqlx::query("INSERT INTO documents (id, project_id, folder_id, sort_order, name, kind, content, page) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)")
         .bind(id)
         .bind(project_id)
         .bind(folder_id)
@@ -155,6 +173,7 @@ async fn insert(state: &AppState, id: &str, project_id: &str, folder_id: Option<
         .bind(name)
         .bind(kind_str(content.kind()))
         .bind(Db(content))
+        .bind(page.map(Db))
         .execute(&state.db)
         .await?;
     Ok(())
@@ -228,7 +247,7 @@ async fn upload(State(state): State<AppState>, caller: Caller, Path(id): Path<St
     if exists.is_some() {
         return Err(AppError::conflict("This board was already uploaded"));
     }
-    insert(&state, &doc.id, &id, doc.folder_id.as_deref(), doc.order, &doc.name, &doc.content).await?;
+    insert(&state, &doc.id, &id, doc.folder_id.as_deref(), doc.order, &doc.name, &doc.content, doc.page.as_ref()).await?;
     crate::events::project_changed(&state, &id).await;
     Ok(StatusCode::CREATED)
 }

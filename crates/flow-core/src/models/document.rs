@@ -18,6 +18,10 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional, type = Option<f64>)]
     pub updated_at: Option<u64>,
+    /// A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub page: Option<super::PageMeta>,
 }
 
 /// The content of a document; each kind has its own data.
@@ -95,6 +99,10 @@ pub struct DocumentMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub diagram: Option<super::DiagramType>,
+    /// A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub page: Option<super::PageMeta>,
 }
 
 impl Document {
@@ -117,6 +125,7 @@ impl Document {
             updated_at: self.updated_at.unwrap_or(0),
             role: None,
             diagram,
+            page: self.page,
         }
     }
 }
