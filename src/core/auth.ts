@@ -96,7 +96,7 @@ export async function deleteAccount(confirm: { password?: string; email?: string
   await setToken(null);
   localStorage.removeItem(ME_KEY);
   await clearOffline();
-  location.reload();
+  startOver();
 }
 
 export async function logout() {
@@ -106,7 +106,14 @@ export async function logout() {
   localStorage.removeItem(ME_KEY);
   await clearOffline();
   // Start clean: no projects or boards of this account stay in memory
-  location.reload();
+  startOver();
+}
+
+/** Starts the app again, logged out. On the web at its root: on a board's path it would
+ *  ask whether to open that board in the desktop app, not show the login screen. */
+function startOver() {
+  if (inTauri) location.reload();
+  else location.replace("/");
 }
 
 /** The desktop app finishes a sign-in with the one-time code it got back (loopback or `flowapp://auth`). */

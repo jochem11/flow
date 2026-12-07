@@ -232,7 +232,8 @@ export function TopBar() {
                 value={doc().name}
                 aria-label="Document name"
                 readOnly={!canEdit()}
-                size={Math.max(6, doc().name.length)}
+                // Characters, not pixels: one more, or the last letter is cut off in a proportional font
+                size={Math.max(6, doc().name.length + 1)}
                 onChange={(e) => renameDocument(doc().projectId, doc().id, e.currentTarget.value)}
                 onKeyDown={(e) => {
                   e.stopPropagation();

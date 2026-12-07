@@ -62,7 +62,7 @@ export function UploadDialog(p: { onClose: () => void }) {
   return (
     <Portal>
       <div class="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !busy() && p.onClose()}>
-        <div class="sql-dialog upload-dialog panel">
+        <div class="sql-dialog upload-dialog panel" role="dialog" aria-modal="true" aria-label="Upload projects from this computer">
           <div class="sql-dialog-head">
             <strong>Upload projects from this computer</strong>
             <span class="import-hint">They become yours on the server; the files here are kept.</span>

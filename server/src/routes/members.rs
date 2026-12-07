@@ -329,7 +329,7 @@ async fn invite_info(State(state): State<AppState>, Path(token): Path<String>) -
         .fetch_optional(&state.db)
         .await?
         .map(Json)
-        .ok_or_else(|| AppError::not_found("This invitation (it may have expired or been answered)"))
+        .ok_or_else(|| AppError::new(StatusCode::NOT_FOUND, "This invitation has expired or was already answered"))
 }
 
 /// The open invitations for the logged-in user's address (shown in the app).
@@ -373,7 +373,7 @@ async fn respond(State(state): State<AppState>, caller: Caller, Json(r): Json<Re
             .await?,
         _ => None,
     };
-    let (id, email, project_id, document_id, role, invited_by) = row.ok_or_else(|| AppError::not_found("This invitation (it may have expired or been answered)"))?;
+    let (id, email, project_id, document_id, role, invited_by) = row.ok_or_else(|| AppError::new(StatusCode::NOT_FOUND, "This invitation has expired or was already answered"))?;
     if email != user.email {
         return Err(AppError::forbidden(format!("This invitation is for {email}; log in with that address")));
     }

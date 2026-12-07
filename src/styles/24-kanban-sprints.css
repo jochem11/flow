@@ -23,7 +23,8 @@
   color: var(--accent);
   background: var(--accent-soft);
 }
-.kd-top > .kd-key + * {
+/* The "Subtask of" link after the key (not the close button, when there is none) */
+.kd-top > .kd-key + :not(:last-child) {
   margin-left: 8px;
   margin-right: auto;
 }

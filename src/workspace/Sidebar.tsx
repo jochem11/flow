@@ -710,6 +710,8 @@ export function Row(p: {
           class="twisty"
           classList={{ open: p.open }}
           tabIndex={-1}
+          aria-label={p.open ? "Collapse" : "Expand"}
+          aria-expanded={!!p.open}
           onClick={(e) => {
             e.stopPropagation();
             p.onToggle?.();
