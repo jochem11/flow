@@ -91,7 +91,8 @@
 }
 .kd-dates {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax: a date input is wider than half the side column on its own */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
 }
 .kd-dates label {
@@ -103,6 +104,7 @@
 }
 .kd-dates input {
   min-width: 0;
+  width: 100%;
 }
 .kd-input.overdue {
   color: var(--danger);

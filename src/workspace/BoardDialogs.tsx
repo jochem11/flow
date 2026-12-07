@@ -95,7 +95,7 @@ export function TemplatePicker(p: { projectId: string; folderId: string | null; 
     }
   };
   return (
-    <Dialog title={`New ${p.type.label.toLowerCase()}`} onClose={() => p.onClose(null)}>
+    <Dialog title={`New ${p.type.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`} onClose={() => p.onClose(null)}>
       <Show when={p.onBack}>
         <button class="text-btn back-btn" onClick={() => p.onBack?.()}>
           ← Other board types

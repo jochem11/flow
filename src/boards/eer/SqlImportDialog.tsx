@@ -77,7 +77,7 @@ export function SqlImportDialog(p: { onClose: () => void }) {
   return (
     <Portal>
       <div class="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
-        <div class="sql-dialog import-dialog panel" onKeyDown={(e) => e.key === "Escape" && p.onClose()}>
+        <div class="sql-dialog import-dialog panel" role="dialog" aria-modal="true" aria-label={`Import ${formatName(sql())}`} onKeyDown={(e) => e.key === "Escape" && p.onClose()}>
           <div class="sql-dialog-head">
             <strong>Import {formatName(sql())}</strong>
             <span class="import-hint">

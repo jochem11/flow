@@ -154,7 +154,7 @@ export function DiagramImportDialog(p: { onClose: () => void }) {
   return (
     <Portal>
       <div class="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
-        <div class="sql-dialog import-dialog panel" onKeyDown={(e) => e.key === "Escape" && p.onClose()}>
+        <div class="sql-dialog import-dialog panel" role="dialog" aria-modal="true" aria-label="Import a diagram" onKeyDown={(e) => e.key === "Escape" && p.onClose()}>
           <div class="sql-dialog-head">
             <strong>Import a diagram</strong>
             <span class="import-hint">Mermaid (flowchart, sequence, class, state, ER, mind map), draw.io or Excalidraw</span>
