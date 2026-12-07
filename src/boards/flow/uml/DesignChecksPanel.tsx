@@ -8,6 +8,7 @@ import { focusOn } from "../camera";
 import { checkDesign, type DesignProblem } from "./designChecks";
 import { board, remoteRev, rev, select, setRelaxed } from "../store";
 import { canEdit } from "../../../core/access";
+import { Popover } from "../../../ui/Popover";
 
 /** The list is open (the top bar's "…" menu opens it too, when the bar has no room for the button) */
 const [open, setOpen] = createSignal(false);
@@ -35,11 +36,6 @@ export function DesignChecks() {
     setCount(0);
   });
   let wrap!: HTMLSpanElement;
-  const onDoc = (e: PointerEvent) => {
-    if (open() && !wrap.contains(e.target as Node)) setOpen(false);
-  };
-  document.addEventListener("pointerdown", onDoc);
-  onCleanup(() => document.removeEventListener("pointerdown", onDoc));
 
   const show = (p: DesignProblem) => {
     setOpen(false);
@@ -73,7 +69,7 @@ export function DesignChecks() {
           Checks <span class="eer-checks-count">{problems().length}</span>
         </button>
         <Show when={open()}>
-          <div class="eer-checks panel">
+          <Popover anchor={wrap} onClose={() => setOpen(false)} class="eer-checks header-checks" label="Checks">
             <For each={problems()}>
               {(x) => (
                 <button class="eer-check" classList={{ warning: x.level === "warning" }} onClick={() => show(x)}>
@@ -94,7 +90,7 @@ export function DesignChecks() {
                 Turn checks off for this board
               </button>
             </Show>
-          </div>
+          </Popover>
         </Show>
       </span>
     </Show>
