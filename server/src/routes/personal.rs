@@ -142,9 +142,58 @@ struct HitRow {
 /// How many boards a search returns.
 const HITS: usize = 20;
 
+/// Markdown as it reads: without table rules, HTML tags (`<br>` in table cells),
+/// heading, quote and list marks, `**`, `` ` `` and link addresses (`[text](url)`: text).
+/// Plain text (a block's or a card's) comes out the same.
+fn plain(text: &str) -> String {
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        // A table's rule (| --- | :---: |) or a horizontal rule
+        if t.contains("--") && t.chars().all(|c| matches!(c, '|' | '-' | ':' | ' ' | '*' | '_')) {
+            continue;
+        }
+        let t = t.trim_start_matches(['#', '>']).trim_start();
+        let t = t.strip_prefix("- ").or_else(|| t.strip_prefix("* ")).or_else(|| t.strip_prefix("+ ")).unwrap_or(t);
+        let t = t.strip_prefix("[ ] ").or_else(|| t.strip_prefix("[x] ")).unwrap_or(t);
+        lines.push(t);
+    }
+    let joined = lines.join(" ");
+    let chars: Vec<char> = joined.chars().collect();
+    let mut out = String::with_capacity(joined.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        // A tag: < then a letter or /, up to > (not "a < b")
+        if c == '<' && chars.get(i + 1).is_some_and(|n| n.is_ascii_alphabetic() || *n == '/') {
+            if let Some(end) = chars[i..].iter().take(64).position(|&x| x == '>') {
+                out.push(' ');
+                i += end + 1;
+                continue;
+            }
+        }
+        // A link's address: "](...)" goes, its text stays
+        if c == ']' && chars.get(i + 1) == Some(&'(') {
+            if let Some(end) = chars[i..].iter().position(|&x| x == ')') {
+                i += end + 1;
+                continue;
+            }
+        }
+        match c {
+            '|' => out.push(' '),
+            '*' | '`' => {}
+            '[' if i == 0 || chars[i - 1] != '\\' => {}
+            '!' if chars.get(i + 1) == Some(&'[') => {}
+            _ => out.push(c),
+        }
+        i += 1;
+    }
+    out
+}
+
 /// The text around the first match, at most about 80 characters, on one line.
 fn snippet(text: &str, q: &str) -> String {
-    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let flat = plain(text).split_whitespace().collect::<Vec<_>>().join(" ");
     let lower = flat.to_lowercase();
     let at = lower.find(&q.to_lowercase()).unwrap_or(0);
     // Character positions, so a cut never splits a letter
@@ -222,5 +271,15 @@ mod tests {
         assert!(s.starts_with('…') && s.ends_with('…') && s.contains("needle"), "{s}");
         // Letters beyond ASCII are never cut in half
         assert!(snippet(&"é".repeat(200), "é").chars().count() <= 82);
+    }
+
+    #[test]
+    fn snippet_of_markdown_reads_as_text() {
+        let table = "## Kopje\n\n| | |\n| --- | :---: |\n| <br>celtekst<br> | cel2<br> |";
+        assert_eq!(snippet(table, "celtekst"), "Kopje celtekst cel2");
+        assert_eq!(snippet("See **the [spec](https://example.com/a_b)** now", "spec"), "See the spec now");
+        assert_eq!(snippet("- [ ] buy `milk`\n> quoted", "milk"), "buy milk quoted");
+        // Plain text stays as it is
+        assert_eq!(snippet("a < b and c > d", "b"), "a < b and c > d");
     }
 }

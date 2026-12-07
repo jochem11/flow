@@ -136,6 +136,10 @@ export function AccountDialog(p: { onClose: () => void }) {
             </Show>
             <input class="panel-field" type="password" placeholder="New password (8 or more characters)" aria-label="New password" autocomplete="new-password" value={next()} onInput={(e) => setNext(e.currentTarget.value)} />
             <input class="panel-field" type="password" placeholder="New password again" aria-label="New password again" autocomplete="new-password" value={again()} onInput={(e) => setAgain(e.currentTarget.value)} />
+            {/* The placeholder says it too, but it is gone once typing starts */}
+            <Show when={next().length > 0 && next().length < 8}>
+              <p class="account-note">Use a password of at least 8 characters</p>
+            </Show>
             <button class="text-btn" disabled={busy() || next().length < 8 || (m().hasPassword && !current())}>
               {m().hasPassword ? "Change password" : "Set password"}
             </button>
