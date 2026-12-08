@@ -10,6 +10,8 @@ import { timeRev } from "../../workspace/time/freeTime";
 import { addDays, startOfDay, type Period } from "../../workspace/time/sums";
 
 const [focusRev, setFocusRev] = createSignal(0);
+/** Moves on when the window comes back into view: others may have changed things meanwhile */
+export { focusRev };
 if (typeof window !== "undefined") window.addEventListener("focus", () => setFocusRev((n) => n + 1));
 
 /** Requests on their way or done, by path and revision: blocks with the same period share one */
