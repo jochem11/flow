@@ -312,6 +312,7 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "visitors", kind: "chart", name: "Where visitors come from", description: "One whole split into its parts", make: visitorsChart },
   { id: "time-report", kind: "report", name: "Time report", description: "Totals, a chart per day, per person and category, each session", make: timeReport },
   { id: "timesheet", kind: "report", name: "Weekly timesheet", description: "The week per person and per card", make: timesheet },
+  { id: "sprint-report", kind: "report", name: "Sprint report", description: "Burn-down and burn-up of the active sprint, and the time per person", make: () => sprintReport() },
   { id: "budget", kind: "report", name: "Budget", description: "Hours against a budget, by category and person", make: budgetReport },
   { id: "meeting", kind: "text", name: "Meeting notes", description: "Agenda, notes, decisions, action items", make: () => text(MEETING) },
   { id: "spec", kind: "text", name: "Feature spec", description: "Problem, goal, proposal, open questions", make: () => text(SPEC) },
@@ -357,6 +358,31 @@ function budgetReport(): DocContent {
         { type: "text", id: uid(), markdown: "# Budget\n\nWhat this budget is for, and who keeps an eye on it." },
         { type: "budget", id: uid(), title: "Hours in all", hours: 80, filters: {}, splitBy: "category" },
         { type: "time", id: uid(), title: "This month per person", view: "summary", groupBy: "person", subBy: "category", filters: {} },
+      ],
+    },
+  };
+}
+
+/**
+ * A sprint report: its burn-down and burn-up, and the time per person. Of the
+ * active sprint of the project's first kanban board, unless a board and a sprint
+ * are given (from a kanban board's Summary): then its time too, over its dates.
+ */
+export function sprintReport(of?: { board: string; sprint: { id: string; name: string; startDate?: string; endDate?: string } }): DocContent {
+  const s = of?.sprint;
+  const day = (d: string, after = 0) => {
+    const [y, m, n] = d.split("-").map(Number);
+    return new Date(y, m - 1, n + after).getTime();
+  };
+  return {
+    kind: "report",
+    data: {
+      period: s?.startDate && s.endDate ? { kind: "range", from: day(s.startDate), to: day(s.endDate, 1) } : { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: `# ${s ? s.name : "Sprint report"}\n\nThe sprint's goal, and what stood out.` },
+        { type: "burn", id: uid(), title: "", chart: "down", board: of?.board ?? null, sprint: s?.id ?? null },
+        { type: "burn", id: uid(), title: "", chart: "up", board: of?.board ?? null, sprint: s?.id ?? null },
+        { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
       ],
     },
   };

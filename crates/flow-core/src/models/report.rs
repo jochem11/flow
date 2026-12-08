@@ -150,6 +150,52 @@ pub struct BudgetBlock {
     pub period: Option<ReportPeriod>,
 }
 
+/// What a burn chart counts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum BurnUnit {
+    #[default]
+    Points,
+    Hours,
+    Cards,
+}
+
+/// Down: the work left, against an ideal line to nothing. Up: the work done, against all of it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum BurnKind {
+    #[default]
+    Down,
+    Up,
+}
+
+/// A burn-down or burn-up of a kanban board: of a sprint, or of the whole board over a period.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BurnBlock {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    /// The kanban board; none: the project's first
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub board: Option<String>,
+    /// A sprint's id; none: the active sprint; "range": the whole board over the period
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub sprint: Option<String>,
+    /// None: story points when the cards have them, else hours, else cards
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub unit: Option<BurnUnit>,
+    #[serde(default)]
+    pub chart: BurnKind,
+    /// Its own period (for the whole board); none: the report's
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub period: Option<ReportPeriod>,
+}
+
 /// One block of a report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -157,6 +203,7 @@ pub enum ReportBlock {
     Text(TextBlock),
     Time(TimeBlock),
     Budget(BudgetBlock),
+    Burn(BurnBlock),
 }
 
 /// A report board.
@@ -179,13 +226,18 @@ mod tests {
         let json = r#"{ "period": { "kind": "range", "from": 1, "to": 2 }, "blocks": [
             { "type": "text", "id": "t", "markdown": "Hours for **Acme**" },
             { "type": "time", "id": "a", "view": "weekly", "groupBy": "category", "filters": { "person": "u1" } },
-            { "type": "budget", "id": "b", "title": "Research", "hours": 40, "filters": { "category": "Research" }, "splitBy": "person" } ] }"#;
+            { "type": "budget", "id": "b", "title": "Research", "hours": 40, "filters": { "category": "Research" }, "splitBy": "person" },
+            { "type": "burn", "id": "c", "chart": "up", "unit": "hours" } ] }"#;
         let r: ReportDoc = serde_json::from_str(json).unwrap();
         assert_eq!(r.period, ReportPeriod::Range { from: 1, to: 2 });
         match &r.blocks[1] {
             ReportBlock::Time(t) => {
                 assert_eq!((t.view, t.group_by, t.sub_by, t.filters.person.as_deref()), (TimeView::Weekly, TimeGroup::Category, None, Some("u1")));
             }
+            b => panic!("{b:?}"),
+        }
+        match &r.blocks[3] {
+            ReportBlock::Burn(b) => assert_eq!((b.chart, b.unit, b.board.as_deref(), b.sprint.as_deref()), (BurnKind::Up, Some(BurnUnit::Hours), None, None)),
             b => panic!("{b:?}"),
         }
         // Written back the same way

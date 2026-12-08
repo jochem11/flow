@@ -180,6 +180,21 @@ export type BudgetBlock = {
 	period?: ReportPeriod | null,
 };
 
+/**  A burn-down or burn-up of a kanban board: of a sprint, or of the whole board over a period. */
+export type BurnBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  A sprint's id; none: the active sprint; "range": the whole board over the period */
+	sprint?: string | null,
+	/**  None: story points when the cards have them, else hours, else cards */
+	unit?: BurnUnit | null,
+	chart?: BurnKind,
+	/**  Its own period (for the whole board); none: the report's */
+	period?: ReportPeriod | null,
+};
+
 /**  A board's sprints, and how its work changed (oldest first). */
 export type BurnData = {
 	sprints: BurnSprint[],
@@ -194,6 +209,9 @@ export type BurnEvent = {
 	total: BurnTotals,
 	done: BurnTotals,
 };
+
+/**  Down: the work left, against an ideal line to nothing. Up: the work done, against all of it. */
+export type BurnKind = "down" | "up";
 
 /**  A sprint as a burn chart needs it. */
 export type BurnSprint = {
@@ -211,6 +229,9 @@ export type BurnTotals = {
 	points: number,
 	hours: number,
 };
+
+/**  What a burn chart counts. */
+export type BurnUnit = "points" | "hours" | "cards";
 
 /**  The visible part of a canvas. Also used by EER diagrams. */
 export type Camera = {
@@ -1033,7 +1054,9 @@ export type ReportBlock = {
 	type: "time",
 } & TimeBlock | {
 	type: "budget",
-} & BudgetBlock;
+} & BudgetBlock | {
+	type: "burn",
+} & BurnBlock;
 
 /**  A report board. */
 export type ReportDoc = {

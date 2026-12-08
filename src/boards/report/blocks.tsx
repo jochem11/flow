@@ -7,13 +7,14 @@ import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "so
 import type { ReportBlock, ReportPeriod, TimeFilters, TimeGroup, TimeView } from "../../core/types";
 import { formatHours } from "../kanban/kanban";
 import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
-import { IconChart, IconClock, IconText } from "../../ui/icons";
+import { IconChart, IconClock, IconSummary, IconText } from "../../ui/icons";
 import { GROUP_NAMES, HOUR, pieces, startOfWeek, summarize, totalMs, type Filters } from "../../workspace/time/sums";
 import { Detailed, FilterSelect, filterOptions, GROUPS, hrs, openCardOf, pct, Summary, TimeChart, Totals, Weekly } from "../../workspace/time/views";
 import { PeriodPicker, periodRange, PRESETS } from "./period";
 import { report, uid, updateBlock } from "./store";
 import { effectivePeriod, useNow, useTimeData } from "./timeData";
 import { budgetState } from "./budget";
+import { BurnBlockSettings, BurnBlockView, burnTitle } from "./burnBlock";
 
 export type BlockType = ReportBlock["type"];
 export type BlockOf<T extends BlockType> = Extract<ReportBlock, { type: T }>;
@@ -126,7 +127,7 @@ function FilterFields(p: { projectId: string; filters: TimeFilters; onChange: (f
 }
 
 /** The block's own period, or the report's (or for a budget: all time) */
-function OwnPeriod(p: { value: ReportPeriod | null | undefined; fallback: string; onChange: (v: ReportPeriod | undefined) => void }) {
+export function OwnPeriod(p: { value: ReportPeriod | null | undefined; fallback: string; onChange: (v: ReportPeriod | undefined) => void }) {
   return (
     <div class="report-own-period">
       <label class="time-check">
@@ -359,6 +360,15 @@ export const BLOCKS: { [T in BlockType]?: BlockKind<T> } = {
     title: (b) => b.title?.trim() || "Budget",
     View: BudgetBlockView,
     Settings: BudgetBlockSettings,
+  },
+  burn: {
+    label: "Burn chart",
+    description: "Burn-down or burn-up of a sprint, or of a kanban board over a period",
+    icon: IconSummary,
+    make: () => ({ type: "burn", id: uid(), title: "", chart: "down" }),
+    title: burnTitle,
+    View: BurnBlockView,
+    Settings: BurnBlockSettings,
   },
 };
 

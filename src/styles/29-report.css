@@ -277,3 +277,55 @@
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* A burn chart (BurnChart.tsx): a legend, the drawing, a line of numbers under it */
+.report-burn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.burn-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.burn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.burn-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.burn-legend i {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+}
+.burn-legend i.dashed {
+  height: 0;
+  border-top: 2px dashed;
+  background: none;
+}
+.burn-area {
+  position: relative;
+  min-width: 0;
+}
+.burn-area svg {
+  display: block;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.report-burn-line {
+  margin: 0;
+  font-size: 13px;
+}
+.report-burn-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
