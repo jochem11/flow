@@ -629,3 +629,24 @@
   gap: 6px;
   margin-top: 4px;
 }
+/* The active sprint's burn-down in the Summary (SprintBurn.tsx) */
+.sum-burn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.sum-burn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sum-burn-head .muted {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.sum-burn-head .spacer {
+  flex: 1;
+}
