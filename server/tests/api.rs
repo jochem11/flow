@@ -808,3 +808,57 @@ async fn time_not_on_a_card(pool: PgPool) {
     assert_eq!(s.status(&bob, "DELETE", &format!("/time-entries/{rid}"), None).await, StatusCode::FORBIDDEN);
     assert_eq!(s.status(&ann, "DELETE", &format!("/time-entries/{}", bobs["id"].as_str().unwrap()), None).await, StatusCode::NO_CONTENT);
 }
+
+/// A kanban board with one sprint: card A (3 points, 4h) in `a_in`, card B (2 points) done
+fn burn_doc(project: &str, doc: &str, a_in: &str) -> Value {
+    let a = json!({ "id": "a", "title": "A", "description": "", "sprintId": "s1", "points": 3, "expectedHours": 4 });
+    let b = json!({ "id": "b", "title": "B", "description": "", "sprintId": "s1", "points": 2 });
+    let (todo, done) = if a_in == "done" { (json!([]), json!([a, b])) } else { (json!([a]), json!([b])) };
+    json!({ "id": doc, "projectId": project, "folderId": null, "order": 1, "name": "Sprints", "content": { "kind": "kanban", "data": {
+        "sprints": [{ "id": "s1", "name": "Sprint 1", "state": "active", "startDate": "2026-12-01", "endDate": "2026-12-14" }],
+        "columns": [{ "id": "todo", "title": "To do", "cards": todo }, { "id": "done", "title": "Done", "done": true, "cards": done }]
+    } } })
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn burn(pool: PgPool) {
+    let db = pool.clone();
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let id = s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Sprints", "kind": "kanban" }))).await["id"].as_str().unwrap().to_string();
+    let path = format!("/documents/{id}/burn");
+    let events = |v: &Value| v["events"].as_array().unwrap().clone();
+
+    // Saved: a row for the whole board and one for the sprint
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "todo"))).await;
+    let first = s.ok(&ann, "GET", &path, None).await;
+    assert_eq!(first["sprints"][0]["name"], "Sprint 1");
+    let e = events(&first);
+    assert_eq!(e.len(), 2);
+    let sprint = e.iter().find(|x| x["sprintId"] == "s1").unwrap();
+    assert_eq!((sprint["total"]["points"].as_f64(), sprint["done"]["points"].as_f64(), sprint["total"]["hours"].as_f64()), (Some(5.0), Some(2.0), Some(4.0)));
+    assert!(e.iter().any(|x| x["sprintId"].is_null()), "the whole board");
+
+    // The same again: nothing new; card A done: a row for each again
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "todo"))).await;
+    assert_eq!(events(&s.ok(&ann, "GET", &path, None).await).len(), 2);
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "done"))).await;
+    let e = events(&s.ok(&ann, "GET", &path, None).await);
+    assert_eq!(e.len(), 4);
+    assert_eq!(e.last().unwrap()["done"]["cards"].as_u64(), Some(2));
+
+    // A board from before rows were kept: its past comes from its saved versions
+    sqlx::query("DELETE FROM kanban_burn").execute(&db).await.unwrap();
+    sqlx::query("UPDATE document_versions SET created_at = now() - interval '3 days'").execute(&db).await.unwrap();
+    let e = events(&s.ok(&ann, "GET", &path, None).await);
+    assert_eq!(e.len(), 4, "two from the version (A not done), two for now (A done)");
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as f64;
+    assert!(e[0]["at"].as_f64().unwrap() < now - 2.0 * 86_400_000.0);
+    assert_eq!(e[0]["done"]["cards"].as_u64(), Some(1));
+
+    // Only a kanban board has one, and only for who may see it
+    assert_eq!(s.status(&ann, "GET", &format!("/documents/{flow}/burn"), None).await, StatusCode::BAD_REQUEST);
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
+}

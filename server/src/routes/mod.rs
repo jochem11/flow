@@ -12,6 +12,7 @@
 
 pub mod account;
 pub mod activity;
+pub mod burn;
 pub mod wiki;
 pub mod comments;
 pub mod documents;
@@ -64,6 +65,7 @@ pub fn api() -> Router<AppState> {
         .merge(comments::routes())
         .merge(files::routes())
         .merge(history::routes())
+        .merge(burn::routes())
         .merge(templates::routes())
         .merge(tools::routes())
         .merge(trash::routes())
