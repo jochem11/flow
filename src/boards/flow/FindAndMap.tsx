@@ -73,7 +73,15 @@ export function FindBar() {
           class="find-input"
           placeholder={openDoc()?.kind === "eer" ? "Find a table or column" : "Find on the board"}
           value={query()}
-          ref={(el) => setTimeout(() => el.focus())}
+          // Focused before the next key arrives: what is typed right after Cmd+F goes here,
+          // not to the board (where letters are tool shortcuts). The last search is selected,
+          // so typing replaces it
+          ref={(el) =>
+            queueMicrotask(() => {
+              el.focus();
+              el.select();
+            })
+          }
           onInput={(e) => {
             setQuery(e.currentTarget.value);
             setAt(0);

@@ -36,6 +36,11 @@ createRoot(() =>
   }),
 );
 
+/** Where a line's label goes: as set, or on the line. A message to itself (sequence
+ *  diagram) has it beside its loop: on the loop it would cross the activation bar. */
+export const labelSideOf = (edge: FlowEdge): LabelSide =>
+  edge.labelSide ?? (edge.messageY != null && edge.from === edge.to ? "below" : "on");
+
 /** Where the label sits, in world coordinates. */
 export const labelPoint = (edge: FlowEdge, points: { x: number; y: number }[]) =>
   pointAlong(points, edge.labelPos ?? 0.5);
@@ -245,9 +250,9 @@ function EdgeLabel(p: { edge: FlowEdge }) {
       {(pt) => (
         <div
           class="edge-label"
-          classList={{ selected: ui.selectedEdge === p.edge.id, "off-line": (p.edge.labelSide ?? "on") !== "on" }}
+          classList={{ selected: ui.selectedEdge === p.edge.id, "off-line": labelSideOf(p.edge) !== "on", "self-message": p.edge.messageY != null && p.edge.from === p.edge.to }}
           style={{
-            transform: `translate(${pt().x}px, ${pt().y}px) ${sideOffset(p.edge.labelSide ?? "on", pt().horizontal)}`,
+            transform: `translate(${pt().x}px, ${pt().y}px) ${sideOffset(labelSideOf(p.edge), pt().horizontal)}`,
           }}
           title="Drag to move along the line"
           onPointerDown={(e) => {
