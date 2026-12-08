@@ -5,8 +5,7 @@ Drie echte bugs en tien kleinere punten, gevonden met Playwright (headless Chrom
 netwerkrequests; de enige 4xx-responses kwamen van foutpaden die bewust zijn opgezocht (fout
 wachtwoord, ongeldige links).
 
-Vink elk punt af zodra het gefixt is. Stand 8 december: alles gefixt behalve de kleine dingen in
-de diagrammen (zie hieronder). Paden zijn relatief aan de root van de repo.
+Vink elk punt af zodra het gefixt is. Stand 8 december: alles gefixt. Paden zijn relatief aan de root van de repo.
 
 ## Bugs
 
@@ -108,14 +107,17 @@ de diagrammen (zie hieronder). Paden zijn relatief aan de root van de repo.
   [server/src/routes/members.rs:332](../server/src/routes/members.rs#L332) en
   [:376](../server/src/routes/members.rs#L376). Gebruik een eigen 404 met een hele zin.
 
-- [ ] **Kleine dingen in de diagrammen**
+- [x] **Kleine dingen in de diagrammen** (test ze op de borden in project "Testborden", zie onderaan)
 
-  1. Cmd+F zoomde in de test naar 400% op het gevonden blok. `focusOn` in
-     [src/boards/flow/camera.ts:57](../src/boards/flow/camera.ts#L57) gaat niet boven 80%, dus
-     eerst handmatig nagaan of dit echt gebeurt.
-  2. De werkbalk die verschijnt als je een lijn selecteert, dekt het blok erboven af.
-  3. In het voorbeeld-sequencediagram "Logging in" overlapt het label "Check password" de
-     activatiebalk.
+  1. Cmd+F zoomde in de test naar 400%. Oorzaak: het zoekveld kreeg pas iets later de focus,
+     dus letters die je direct na Cmd+F typt gingen naar het board (daar zijn het sneltoetsen).
+     Nu krijgt het veld meteen de focus, en een vorige zoekterm staat geselecteerd.
+     Bord **Test: zoeken**: druk Cmd+F en typ meteen "Keuze".
+  2. De werkbalk van een geselecteerde lijn dekte het blok erboven af. Nu kiest hij een plek
+     die geen blok bedekt. Bord **Test: lijn-werkbalk**: klik op een lijn tussen twee blokken.
+  3. Het label van een bericht aan zichzelf liep over de activatiebalk. Nu staat het rechts van
+     de lus, ook in de export. Bord **Test: sequence-labels**: kijk naar "Wachtwoord controleren
+     tegen de hash", "Sessie maken…" en "Token bewaren", en exporteer naar SVG.
 
 ## Toegankelijkheid
 
@@ -154,14 +156,18 @@ zodat er geen mail werd verstuurd. Die werkt alleen op localhost.
 | --- | --- |
 | Gebruiker | `playwright-test@flow.test` / `PlaywrightTest123!` |
 | User-id | `pwtest-91c42e6a-9c14-420d-bc7b-874ad8b15449` |
-| Projecten | "Welcome to Flow" en twee keer "PW Testproject" (één is leeg) |
+| Projecten | "Welcome to Flow", twee keer "PW Testproject" (één is leeg) en "Testborden" |
 | Gepubliceerde wiki | `http://localhost:8080/w/cuMuEb3qA3JnlwVZX4_Fow` |
 | Publieke deellink | `http://localhost:8080/b/xyHDd9H_liRORPYIANkyTw` (PW Document) |
 
 Zo test je opnieuw:
 
 1. Log in als de testgebruiker op `http://localhost:8080`.
-2. Open een board uit "PW Testproject" en kies "Continue in the browser".
+2. Open een board uit "PW Testproject" of "Testborden" en kies "Continue in the browser".
 3. Volg het punt uit deze lijst.
 
-- [ ] Testgebruiker en zijn projecten opruimen als alles gefixt is
+Het project **Testborden** heeft drie borden om de diagrampunten mee na te lopen: *Test: zoeken*
+(28 blokken, met "Keuze" helemaal achteraan), *Test: lijn-werkbalk* (blokken dicht op elkaar,
+korte lijnen) en *Test: sequence-labels* (berichten aan zichzelf met lange labels).
+
+- [ ] Testgebruiker en zijn projecten opruimen als alles getest is
