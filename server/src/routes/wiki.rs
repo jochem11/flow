@@ -243,7 +243,7 @@ pub fn svg_response(svg: String) -> ApiResult<Response> {
 }
 
 /// The kanban boards of a project the caller may see, with their content
-async fn visible_boards(state: &AppState, caller: &Caller, project_id: &str) -> ApiResult<Vec<(String, String, Db<DocContent>)>> {
+pub(crate) async fn visible_boards(state: &AppState, caller: &Caller, project_id: &str) -> ApiResult<Vec<(String, String, Db<DocContent>)>> {
     require_project(state, caller, project_id, Role::None).await?;
     let rows: Vec<(String, String, Db<DocContent>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT d.id, d.name, d.content, pm.role, dr.role

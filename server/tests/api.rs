@@ -697,3 +697,49 @@ async fn wiki(pool: PgPool) {
     s.ok(&ann, "PUT", &format!("/projects/{project}/wiki/publish"), Some(json!({ "published": false }))).await;
     assert_eq!(s.status(&nobody, "GET", &format!("/wiki/{token}"), None).await, StatusCode::NOT_FOUND);
 }
+
+fn kanban_doc(project: &str, doc: &str, name: &str, card: &str, entries: Value, spent: f64) -> Value {
+    json!({ "id": doc, "projectId": project, "folderId": null, "order": 1, "name": name,
+            "content": { "kind": "kanban", "data": { "key": "SB", "columns": [ { "id": "c", "title": "Doing", "cards": [
+              { "id": card, "number": 1, "title": card, "description": "", "spentHours": spent, "timeEntries": entries } ] } ] } } })
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn time_report(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, _) = project(&s, &ann).await;
+    let board = |name: &'static str| {
+        let (s, ann, pid) = (&s, &ann, pid.clone());
+        async move { s.ok(ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": name, "kind": "kanban" }))).await["id"].as_str().unwrap().to_string() }
+    };
+    let (open, secret) = (board("Open").await, board("Secret").await);
+    const H: u64 = 3_600_000;
+    let entry = |id: &str, from: u64, to: u64| json!({ "id": id, "startedAt": from * H, "endedAt": to * H, "userId": "u1", "userName": "Ann" });
+    s.ok(&ann, "PUT", &format!("/documents/{open}"), Some(kanban_doc(&pid, &open, "Open", "work", json!([entry("e1", 1, 3), entry("e2", 30, 31)]), 5.0))).await;
+    s.ok(&ann, "PUT", &format!("/documents/{secret}"), Some(kanban_doc(&pid, &secret, "Secret", "hidden", json!([entry("e3", 2, 4)]), 2.0))).await;
+
+    // Ann sees both boards, all sessions, and the 2 hours typed in on "work" (5h total, 3h in sessions)
+    let all = s.ok(&ann, "GET", &format!("/projects/{pid}/time"), None).await;
+    assert_eq!(all["boards"].as_array().unwrap().len(), 2);
+    assert_eq!(all["entries"].as_array().unwrap().len(), 3);
+    let work = all["cards"].as_array().unwrap().iter().find(|c| c["id"] == "work").unwrap();
+    assert_eq!((work["ticket"].as_str(), work["undatedHours"].as_f64()), (Some("SB-1"), Some(2.0)));
+
+    // A period keeps the sessions that overlap it
+    let day1 = s.ok(&ann, "GET", &format!("/projects/{pid}/time?from={}&to={}", 0, 24 * H), None).await;
+    assert_eq!(day1["entries"].as_array().unwrap().iter().map(|e| e["id"].as_str().unwrap()).collect::<Vec<_>>(), ["e1", "e3"]);
+
+    // Cat, invited to the "Open" board only, does not see the other board's time
+    s.ok(&ann, "POST", &format!("/projects/{pid}/invites"), Some(json!({ "email": "cat@example.com", "role": "viewer", "documentId": open }))).await;
+    let token = s.link_token("cat@example.com", "/invite/");
+    let cat = s.register("cat@example.com", "Cat").await;
+    s.ok(&cat, "POST", "/invites/respond", Some(json!({ "token": token, "accept": true }))).await;
+    let hers = s.ok(&cat, "GET", &format!("/projects/{pid}/time"), None).await;
+    assert_eq!(hers["boards"].as_array().unwrap().iter().map(|b| b["name"].as_str().unwrap()).collect::<Vec<_>>(), ["Open"]);
+    assert!(hers["entries"].as_array().unwrap().iter().all(|e| e["boardId"] == open.as_str()));
+
+    // Someone outside the project gets nothing
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_eq!(s.status(&dan, "GET", &format!("/projects/{pid}/time"), None).await, StatusCode::NOT_FOUND);
+}

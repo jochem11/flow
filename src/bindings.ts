@@ -1081,6 +1081,62 @@ export type TicketRef = {
 	done: boolean,
 };
 
+/**  A kanban board of the project that the caller may see. */
+export type TimeBoard = {
+	id: string,
+	name: string,
+};
+
+/**  A card that time was spent on. */
+export type TimeCard = {
+	id: string,
+	boardId: string,
+	/**  Its ticket id (`SB-12`), when the board has a key */
+	ticket: string | null,
+	title: string,
+	/**  The column it is in now */
+	column: string,
+	/**  Whether that column counts as done */
+	done: boolean,
+	/**  The names of its labels */
+	labels: string[],
+	/**  The name of its sprint; none: the backlog */
+	sprint: string | null,
+	/**  Its estimate, in hours */
+	expectedHours: number | null,
+	/**  Its total as the board shows it, in hours (sessions plus what was typed in) */
+	spentHours: number,
+	/**
+	 *  Hours in its total that no session accounts for (typed in under "Completed"):
+	 *  they have no date, so no period has them
+	 */
+	undatedHours: number,
+};
+
+/**  One session of work on a card. */
+export type TimeEntryRow = {
+	id: string,
+	cardId: string,
+	boardId: string,
+	/**  Who spent it; none in the desktop app's own files */
+	userId: string | null,
+	userName: string | null,
+	startedAt: number,
+	/**  None: the timer is still running */
+	endedAt: number | null,
+	note: string,
+};
+
+/**
+ *  The time report of a project for a period: its sessions that overlap it, the
+ *  cards they are on, and the cards with undated hours.
+ */
+export type TimeReport = {
+	boards: TimeBoard[],
+	cards: TimeCard[],
+	entries: TimeEntryRow[],
+};
+
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {
 	id: string,
