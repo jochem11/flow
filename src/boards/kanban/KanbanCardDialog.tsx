@@ -176,6 +176,7 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                     </Field>
                     <Labels card={card()} />
                     <Links card={card()} />
+                    <Points card={card()} />
                     <Effort card={card()} />
                   </aside>
                 </div>
@@ -547,6 +548,36 @@ export function IconPicker(p: { value: string | null; onChange: (icon: (typeof K
           </button>
         )}
       </For>
+    </div>
+  );
+}
+
+/** The usual sizes to pick from (any number can be typed) */
+const POINT_SIZES = [1, 2, 3, 5, 8, 13, 21];
+
+function Points(p: { card: KanbanCard }) {
+  return (
+    <div class="kd-field">
+      <div class="kd-label">Story points</div>
+      <div class="kd-points">
+        <input
+          class="kd-input kd-number"
+          type="number"
+          min="0"
+          step="0.5"
+          aria-label="Story points"
+          placeholder="–"
+          value={p.card.points ?? ""}
+          onChange={(e) => updateCard(p.card.id, { points: parseHours(e.currentTarget.value) })}
+        />
+        <For each={POINT_SIZES}>
+          {(n) => (
+            <button class="kd-point" classList={{ on: p.card.points === n }} title={`${n} ${n === 1 ? "point" : "points"}`} onClick={() => updateCard(p.card.id, { points: p.card.points === n ? undefined : n })}>
+              {n}
+            </button>
+          )}
+        </For>
+      </div>
     </div>
   );
 }

@@ -615,6 +615,8 @@ export type KanbanCard = {
 	description: string,
 	/**  Original estimate, in hours */
 	expectedHours?: number | null,
+	/**  Story points: the size of the work, in the team's own measure (burn charts count them) */
+	points?: number | null,
 	/**  Time actually spent so far, in hours */
 	spentHours?: number | null,
 	/**  The parent card when this card is a subtask */

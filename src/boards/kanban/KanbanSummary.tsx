@@ -10,7 +10,7 @@ import { allCards, blockersOf, boardKey, cardKey, cardsIn, formatHours, isDone, 
 import { setScope, setView } from "./kanbanView";
 import { personById } from "../../core/people";
 import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
-import { progressOf, stateOf } from "./tickets";
+import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { roleCanEdit } from "../../core/roles";
@@ -319,6 +319,9 @@ function ActiveSprint(p: { sprint: Sprint; onBoard: () => void }) {
       </Show>
       <div class="sum-sprint-meters">
         <Meter part={progress().done} whole={progress().total} label={`${progress().done} of ${plural(progress().total, "card", "cards")} done`} />
+        <Show when={progress().points}>
+          <Meter part={progress().pointsDone} whole={progress().points} label={`${formatPoints(progress().pointsDone)} of ${pointsText(progress().points)} done`} />
+        </Show>
         <Show when={progress().expected}>
           <Meter part={progress().spent} whole={progress().expected} label={`${formatHours(progress().spent)} spent of ${formatHours(progress().expected)} estimated`} />
         </Show>
