@@ -212,15 +212,15 @@ function scrum(): DocContent {
       sprints: [sprint, next],
       columns: [
         column("To do", [
-          card("Checkout page", { ...now, labelIds: [labels[0].id], priority: "high", expectedHours: 8 }),
-          card("Order confirmation mail", { ...now, labelIds: [labels[0].id], priority: "medium", expectedHours: 3 }),
-          card("Search for products", { sprintId: next.id, labelIds: [labels[0].id], priority: "medium", expectedHours: 5 }),
+          card("Checkout page", { ...now, labelIds: [labels[0].id], priority: "high", points: 5, expectedHours: 8 }),
+          card("Order confirmation mail", { ...now, labelIds: [labels[0].id], priority: "medium", points: 2, expectedHours: 3 }),
+          card("Search for products", { sprintId: next.id, labelIds: [labels[0].id], priority: "medium", points: 3, expectedHours: 5 }),
           card("Wish list", { labelIds: [labels[0].id], priority: "low" }),
           card("Update dependencies", { labelIds: [labels[2].id], priority: "low" }),
         ]),
-        column("In progress", [card("Login fails on Safari", { ...now, labelIds: [labels[1].id], priority: "urgent", expectedHours: 2 })], { color: "blue" }),
+        column("In progress", [card("Login fails on Safari", { ...now, labelIds: [labels[1].id], priority: "urgent", points: 1, expectedHours: 2 })], { color: "blue" }),
         column("Review", [], { color: "purple" }),
-        column("Done", [card("Product page", { ...now, labelIds: [labels[0].id], expectedHours: 6, spentHours: 5 })], { done: true, color: "green" }),
+        column("Done", [card("Product page", { ...now, labelIds: [labels[0].id], points: 3, expectedHours: 6, spentHours: 5 })], { done: true, color: "green" }),
       ],
     },
   };

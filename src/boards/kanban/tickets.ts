@@ -135,16 +135,26 @@ export interface Progress {
   spent: number;
   /** Hours estimated on the cards that are done */
   expectedDone: number;
+  /** Story points, of all cards and of the ones done */
+  points: number;
+  pointsDone: number;
 }
 
+/** Story points as shown: "3", "0.5", "13" */
+export const formatPoints = (n: number) => String(Math.round(n * 10) / 10);
+/** "1 point", "8 points" */
+export const pointsText = (n: number) => `${formatPoints(n)} ${n === 1 ? "point" : "points"}`;
+
 export function progressOf(cards: KanbanCard[], isDone: (c: KanbanCard) => boolean): Progress {
-  const p: Progress = { total: cards.length, done: 0, expected: 0, spent: 0, expectedDone: 0 };
+  const p: Progress = { total: cards.length, done: 0, expected: 0, spent: 0, expectedDone: 0, points: 0, pointsDone: 0 };
   for (const c of cards) {
     const done = isDone(c);
     if (done) p.done++;
     p.expected += c.expectedHours ?? 0;
     p.spent += c.spentHours ?? 0;
     if (done) p.expectedDone += c.expectedHours ?? 0;
+    p.points += c.points ?? 0;
+    if (done) p.pointsDone += c.points ?? 0;
   }
   return p;
 }

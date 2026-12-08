@@ -31,7 +31,7 @@ import {
 import { filter, setScope, setView, visible } from "./kanbanView";
 import { people, personById } from "../../core/people";
 import { addDays, daysBetween, isFiltering, shortDay, today } from "./planning";
-import { progressOf, sprintDays, stateOf } from "./tickets";
+import { formatPoints, progressOf, sprintDays, stateOf } from "./tickets";
 import { toast } from "../../core/toast";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc } from "../../workspace/workspace";
@@ -342,6 +342,11 @@ function List(p: { sprint: Sprint | null; folded: boolean; onToggle: () => void 
             {progress().done}/{progress().total} done
           </span>
         </Show>
+        <Show when={progress().points}>
+          <span class="badge points-badge" title={`Story points: ${formatPoints(progress().pointsDone)} of ${formatPoints(progress().points)} done`}>
+            {formatPoints(progress().points)} pt
+          </span>
+        </Show>
         <Show when={progress().expected}>
           <span class="badge" title="Hours estimated">
             <IconClock /> {formatHours(progress().expected)}
@@ -521,6 +526,11 @@ function Row(p: { card: KanbanCard; dropBefore: boolean; onOver: (firstHalf: boo
         <BlockedChip card={p.card} />
       </span>
       <DueChip card={p.card} />
+      <Show when={p.card.points != null}>
+        <span class="badge points-badge" title="Story points">
+          {formatPoints(p.card.points!)} pt
+        </span>
+      </Show>
       <Show when={p.card.expectedHours != null}>
         <span class="badge" title="Hours estimated">
           {formatHours(p.card.expectedHours!)}

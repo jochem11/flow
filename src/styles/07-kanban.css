@@ -1153,3 +1153,44 @@ textarea.kd-input {
   display: block;
   margin-top: 8px;
 }
+
+/* Story points: a number, or one of the usual sizes */
+.kd-points {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.kd-points .kd-number {
+  width: 64px;
+  margin-right: 4px;
+}
+.kd-point {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kd-point:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.kd-point.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.kd-point:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.points-badge {
+  font-variant-numeric: tabular-nums;
+}
