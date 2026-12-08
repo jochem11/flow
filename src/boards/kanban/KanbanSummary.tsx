@@ -11,6 +11,7 @@ import { setScope, setView } from "./kanbanView";
 import { personById } from "../../core/people";
 import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
 import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
+import { SprintBurn } from "./SprintBurn";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { roleCanEdit } from "../../core/roles";
@@ -326,6 +327,7 @@ function ActiveSprint(p: { sprint: Sprint; onBoard: () => void }) {
           <Meter part={progress().spent} whole={progress().expected} label={`${formatHours(progress().spent)} spent of ${formatHours(progress().expected)} estimated`} />
         </Show>
       </div>
+      <SprintBurn sprint={p.sprint} />
     </section>
   );
 }
