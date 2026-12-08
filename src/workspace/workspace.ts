@@ -25,6 +25,8 @@ import { diffVersion, type VersionDiff } from "./history/versionDiff";
 export type View =
   | { type: "empty" }
   | { type: "project"; projectId: string }
+  /** The time report of a project (src/workspace/time/) */
+  | { type: "time"; projectId: string }
   | { type: "doc"; projectId: string; docId: string };
 
 /**
@@ -176,6 +178,7 @@ function rememberView(v: View) {
   // The address bar (web): a link to what is open (a share link stays as it is)
   if (v.type === "doc" && !openDoc()?.share) showPath(`/d/${v.docId}`);
   else if (v.type === "project") showPath(`/p/${v.projectId}`);
+  else if (v.type === "time") showPath(`/p/${v.projectId}/time`);
   else if (v.type === "empty") showPath("/");
   try {
     localStorage.setItem(LAST_VIEW_KEY, JSON.stringify(v));
@@ -228,6 +231,7 @@ export async function initWorkspace(route: Route = { kind: "home" }) {
     await Promise.all([...projects().map((p) => refreshDocs(p.id)), loadPersonal()]);
     if (route.kind === "doc") await openDocumentById(route.id);
     else if (route.kind === "project" && projectById(route.id)) await openProject(route.id);
+    else if (route.kind === "time" && projectById(route.id)) await openTimeReport(route.id);
     else await restoreView();
   } catch (e) {
     toast(`Loading failed: ${errMsg(e)}`, "error");
@@ -258,6 +262,7 @@ async function restoreView() {
     return openDocument(last.projectId, last.docId);
   }
   if (last?.type === "project" && projectById(last.projectId)) return openProject(last.projectId);
+  if (last?.type === "time" && projectById(last.projectId)) return openTimeReport(last.projectId);
   const first = projects()[0];
   if (!first) return setView({ type: "empty" });
   const firstDoc = docsOf(first.id)[0];
@@ -268,6 +273,13 @@ export async function openProject(projectId: string) {
   await flushIfDirty();
   dropOpenDoc();
   rememberView({ type: "project", projectId });
+}
+
+/** The time spent in a project: its time report */
+export async function openTimeReport(projectId: string) {
+  await flushIfDirty();
+  dropOpenDoc();
+  rememberView({ type: "time", projectId });
 }
 
 /** Opens a board by its id alone (a link), wherever it is. */
@@ -688,7 +700,7 @@ export function projectsChanged(alsoCheckAccess = false) {
     }
     // A project that is open but no longer there
     const v = view();
-    if (v.type === "project" && !projectById(v.projectId)) rememberView({ type: "empty" });
+    if ((v.type === "project" || v.type === "time") && !projectById(v.projectId)) rememberView({ type: "empty" });
     const doc = openDoc();
     // People may have joined or left: who can be assigned on a kanban board
     if (doc?.kind === "kanban") void import("../core/people").then((m) => m.loadPeople());

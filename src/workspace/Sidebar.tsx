@@ -528,7 +528,7 @@ function ProjectNode(p: { project: Project }) {
   const id = () => p.project.id;
   const active = () => {
     const v = view();
-    return v.type === "project" && v.projectId === id();
+    return (v.type === "project" || v.type === "time") && v.projectId === id();
   };
   return (
     <div class="tree-group">

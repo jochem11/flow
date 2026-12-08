@@ -59,7 +59,7 @@ function currentProjectId(): string | null {
   const doc = openDoc();
   if (doc) return doc.projectId;
   const v = view();
-  if (v.type === "project") return v.projectId;
+  if (v.type === "project" || v.type === "time") return v.projectId;
   return (projects().find((p) => !p.role || p.role === "owner") ?? projects()[0])?.id ?? null;
 }
 
