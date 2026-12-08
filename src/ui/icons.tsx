@@ -849,3 +849,20 @@ export const IconStop = () => (
     <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" />
   </svg>
 );
+/** A report board: a page with a heading and bars */
+export const IconReport = () => (
+  <Svg size={16}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 8h8M8 17v-3M12 17v-5M16 17v-2" />
+  </Svg>
+);
+export const IconArrowUp = () => (
+  <Svg size={16}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Svg>
+);
+export const IconArrowDown = () => (
+  <Svg size={16}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </Svg>
+);

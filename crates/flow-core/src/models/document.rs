@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{Camera, ChartDoc, EerDoc, FlowDoc, KanbanDoc, TextDoc};
+use super::{Camera, ChartDoc, EerDoc, FlowDoc, KanbanDoc, ReportDoc, TextDoc};
 
 /// A document, stored as `projects/<project_id>/docs/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -38,6 +38,7 @@ pub enum DocContent {
     Kanban(KanbanDoc),
     Eer(EerDoc),
     Chart(ChartDoc),
+    Report(ReportDoc),
 }
 
 /// Just the kind of a document, without its data.
@@ -49,6 +50,7 @@ pub enum DocumentKind {
     Kanban,
     Eer,
     Chart,
+    Report,
 }
 
 impl DocContent {
@@ -59,6 +61,7 @@ impl DocContent {
             Self::Kanban(_) => DocumentKind::Kanban,
             Self::Eer(_) => DocumentKind::Eer,
             Self::Chart(_) => DocumentKind::Chart,
+            Self::Report(_) => DocumentKind::Report,
         }
     }
 
@@ -75,6 +78,7 @@ impl DocContent {
             DocumentKind::Kanban => Self::Kanban(KanbanDoc::default()),
             DocumentKind::Eer => Self::Eer(EerDoc::default()),
             DocumentKind::Chart => Self::Chart(ChartDoc::default()),
+            DocumentKind::Report => Self::Report(ReportDoc::default()),
         }
     }
 }

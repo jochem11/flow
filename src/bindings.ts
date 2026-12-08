@@ -168,6 +168,18 @@ export type Brand = {
 
 export type BrandFont = "sans" | "serif" | "mono" | "rounded";
 
+/**  A budget of hours: what was spent (with the filters) against it. */
+export type BudgetBlock = {
+	id: string,
+	title?: string,
+	hours?: number,
+	filters?: TimeFilters,
+	/**  What it shows the spent hours by, under the bar; none: only the total */
+	splitBy?: TimeGroup | null,
+	/**  Its own period; none: all time */
+	period?: ReportPeriod | null,
+};
+
 /**  The visible part of a canvas. Also used by EER diagrams. */
 export type Camera = {
 	x: number,
@@ -340,7 +352,7 @@ export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usec
  *    { "kind": "text", "data": { "markdown": "..." } }
  *  In TypeScript this becomes a discriminated union on `kind`.
  */
-export type DocContent = { kind: "flow"; data: FlowDoc } | { kind: "text"; data: TextDoc } | { kind: "kanban"; data: KanbanDoc } | { kind: "eer"; data: EerDoc } | { kind: "chart"; data: ChartDoc };
+export type DocContent = { kind: "flow"; data: FlowDoc } | { kind: "text"; data: TextDoc } | { kind: "kanban"; data: KanbanDoc } | { kind: "eer"; data: EerDoc } | { kind: "chart"; data: ChartDoc } | { kind: "report"; data: ReportDoc };
 
 /**  A document, stored as `projects/<project_id>/docs/<id>.json`. */
 export type Document = {
@@ -358,7 +370,7 @@ export type Document = {
 };
 
 /**  Just the kind of a document, without its data. */
-export type DocumentKind = "flow" | "text" | "kanban" | "eer" | "chart";
+export type DocumentKind = "flow" | "text" | "kanban" | "eer" | "chart" | "report";
 
 /**  What `list_documents` returns: everything the sidebar needs, without the content. */
 export type DocumentMeta = {
@@ -870,6 +882,9 @@ export type PageMeta = {
 
 export type PageStatus = "draft" | "inReview" | "published";
 
+/**  A period that moves along with the calendar. */
+export type PeriodPreset = "today" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth";
+
 /**  A point on the canvas, in world coordinates. */
 export type Point = {
 	x: number,
@@ -976,6 +991,31 @@ export type Relation = {
 	onDelete?: RefAction,
 	onUpdate?: RefAction,
 };
+
+/**  One block of a report. */
+export type ReportBlock = {
+	type: "text",
+} & TextBlock | {
+	type: "time",
+} & TimeBlock | {
+	type: "budget",
+} & BudgetBlock;
+
+/**  A report board. */
+export type ReportDoc = {
+	/**  The period the blocks show, unless a block has its own */
+	period?: ReportPeriod,
+	blocks?: ReportBlock[],
+};
+
+/**  What period a report (or one of its blocks) shows. */
+export type ReportPeriod = 
+/**  Today, this week, last month: moves along */
+{ kind: "preset"; preset: PeriodPreset } | 
+/**  Two fixed moments (ms), from inclusive to exclusive */
+{ kind: "range"; from: number; to: number } | 
+/**  Everything there is */
+{ kind: "all" };
 
 /**
  *  What someone may do with a project or a board. Each role can do everything
@@ -1089,6 +1129,12 @@ export type TemplateMeta = {
 	createdAt: number,
 };
 
+/**  Text: a heading, what the report is for, notes for whoever reads it. */
+export type TextBlock = {
+	id: string,
+	markdown?: string,
+};
+
 export type TextDoc = {
 	markdown: string,
 	/**  The document with all its formatting, as HTML (the editor's own); missing: only `markdown` */
@@ -1104,6 +1150,19 @@ export type TicketRef = {
 	/**  The column it is in */
 	status: string,
 	done: boolean,
+};
+
+/**  The time spent, as one view of the time report. */
+export type TimeBlock = {
+	id: string,
+	title?: string,
+	view?: TimeView,
+	groupBy?: TimeGroup,
+	/**  Subgroups in the Summary; none: no subgroups */
+	subBy?: TimeGroup | null,
+	filters?: TimeFilters,
+	/**  Its own period; none: the report's */
+	period?: ReportPeriod | null,
 };
 
 /**
@@ -1162,6 +1221,19 @@ export type TimeEntryRow = {
 	category: string | null,
 };
 
+/**  What a time block counts; an empty field: everything (see Filters in src/workspace/time/sums.ts). */
+export type TimeFilters = {
+	person?: string | null,
+	category?: string | null,
+	board?: string | null,
+	card?: string | null,
+	label?: string | null,
+	sprint?: string | null,
+};
+
+/**  What time is added up by. */
+export type TimeGroup = "person" | "category" | "board" | "card" | "label" | "sprint" | "day";
+
 /**
  *  The time report of a project for a period: its sessions that overlap it, the
  *  cards they are on, and the cards with undated hours.
@@ -1173,6 +1245,19 @@ export type TimeReport = {
 	/**  The categories used in the project so far (for time not on a card), most used first */
 	categories: string[],
 };
+
+/**  How a time block shows the time. */
+export type TimeView = 
+/**  Spent, cards, their estimate */
+"totals" | 
+/**  A bar per day */
+"chart" | 
+/**  Per group, with subgroups */
+"summary" | 
+/**  A week as a grid */
+"weekly" | 
+/**  Each session */
+"detailed";
 
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {

@@ -34,6 +34,7 @@ pub fn kind_str(k: DocumentKind) -> &'static str {
         DocumentKind::Kanban => "kanban",
         DocumentKind::Eer => "eer",
         DocumentKind::Chart => "chart",
+        DocumentKind::Report => "report",
     }
 }
 
@@ -43,6 +44,7 @@ pub fn parse_kind(s: &str) -> DocumentKind {
         "kanban" => DocumentKind::Kanban,
         "eer" => DocumentKind::Eer,
         "chart" => DocumentKind::Chart,
+        "report" => DocumentKind::Report,
         _ => DocumentKind::Flow,
     }
 }

@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import type { DiagramType, DocumentKind } from "../core/types";
 import { boardType, boardTypeOf, type BoardTypeId } from "./boardTypes";
-import { IconChart, IconEer, IconFlow, IconKanban, IconPill, IconSection, IconText, IconTopic, UML_ICONS } from "../ui/icons";
+import { IconChart, IconEer, IconFlow, IconKanban, IconPill, IconReport, IconSection, IconText, IconTopic, UML_ICONS } from "../ui/icons";
 
 export const KINDS: DocumentKind[] = ["flow", "text", "kanban", "eer"];
 
@@ -11,6 +11,7 @@ export const KIND_LABEL: Record<DocumentKind, string> = {
   kanban: "Kanban board",
   eer: "EER diagram",
   chart: "Chart",
+  report: "Report",
 };
 
 const ICONS: Record<DocumentKind, () => JSX.Element> = {
@@ -19,6 +20,7 @@ const ICONS: Record<DocumentKind, () => JSX.Element> = {
   kanban: IconKanban,
   eer: IconEer,
   chart: IconChart,
+  report: IconReport,
 };
 
 export function KindIcon(p: { kind: DocumentKind }) {
@@ -38,6 +40,7 @@ const TYPE_ICONS: Record<BoardTypeId, () => JSX.Element> = {
   kanban: IconKanban,
   eer: IconEer,
   chart: IconChart,
+  report: IconReport,
 };
 
 /** The icon of a board type (in the colour of its kind). */

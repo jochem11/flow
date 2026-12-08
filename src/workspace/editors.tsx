@@ -19,6 +19,7 @@ import { Canvas } from "../boards/flow/Canvas";
 import { EerEditor } from "../boards/eer/EerEditor";
 import { KanbanEditor } from "../boards/kanban/KanbanEditor";
 import { ChartEditor } from "../boards/chart/ChartEditor";
+import { ReportEditor } from "../boards/report/ReportEditor";
 import { BoardIcon, KIND_LABEL, KindIcon, TypeIcon } from "./kinds";
 import { BOARD_TYPES, boardTypeOf, type BoardType, type BoardTypeId } from "./boardTypes";
 import { NewBoardDialog } from "./BoardDialogs";
@@ -278,6 +279,9 @@ export function DocumentEditor() {
           </Show>
           <Show when={doc().kind === "chart"}>
             <ChartEditor />
+          </Show>
+          <Show when={doc().kind === "report"}>
+            <ReportEditor />
           </Show>
           <Show when={doc().kind === "eer"}>
             <EerEditor />

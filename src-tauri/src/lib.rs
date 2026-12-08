@@ -66,6 +66,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         .typ::<models::Inbox>()
         .typ::<models::Activity>()
         .typ::<models::TimeReport>()
+        .typ::<models::ReportDoc>()
         .typ::<models::FreeTime>()
         .typ::<models::FreeTimeInput>()
         .typ::<models::AccountSession>()

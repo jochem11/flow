@@ -14,6 +14,7 @@ import { eerRev, eerSnapshot, replaceEer, restoreEer } from "./eer/eer";
 import { boardSnapshot, cameraRev, replaceBoard, restoreBoard, rev } from "./flow/store";
 import { kanbanRev, kanbanSnapshot, replaceKanban, restoreKanban } from "./kanban/kanban";
 import { replaceText, restoreText, textRev, textSnapshot } from "./text/store";
+import { replaceReport, reportRev, reportSnapshot, restoreReport } from "./report/store";
 import { copyFlow, pasteFlow } from "./flow/copyPaste";
 import { copyEer, pasteEerFrom } from "./eer/copyPaste";
 
@@ -64,6 +65,7 @@ const KINDS: { [K in DocumentKind]?: BoardKind<K> } = {
   text: { load: (d) => replaceText(d), save: () => textSnapshot(), restore: (d) => restoreText(d), rev: () => textRev() },
   // A chart keeps its drawing with it (light theme), for exports and chart blocks on a flowchart
   chart: { load: (d) => replaceChart(d), save: () => ({ ...chartSnapshot(), svg: storedSvg(chartSnapshot()) }), restore: (d) => restoreChart(d), rev: () => chartRev() },
+  report: { load: (d) => replaceReport(d), save: () => reportSnapshot(), restore: (d) => restoreReport(d), rev: () => reportRev() },
 };
 
 /** How a kind of board is loaded, saved and restored (none: a kind this app has no editor for) */
