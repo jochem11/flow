@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TimeCard, TimeEntryRow, TimeReport } from "../../core/types";
-import { chartData, detailedCsv, hmm, perDay, pieces, presetPeriod, startOfWeek, summarize, summaryCsv, toCsv, week, HOUR } from "./sums";
+import { CARDS, chartData, detailedCsv, hmm, perDay, pieces, presetPeriod, startOfWeek, summarize, summaryCsv, toCsv, week, HOUR } from "./sums";
 
 // Local times, so the tests hold in every time zone
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -28,8 +28,13 @@ const entry = (id: string, cardId: string, user: string, from: number, to: numbe
   startedAt: from,
   endedAt: to,
   note: "",
+  activity: null,
+  category: null,
   ...extra,
 });
+/** Time not on a card */
+const free = (id: string, user: string, from: number, to: number, category: string, activity: string, boardId: string | null = null): TimeEntryRow =>
+  entry(id, "", user, from, to, { cardId: null, boardId, category, activity });
 
 // Monday 7 December 2026 is the start of the week
 const report: TimeReport = {
@@ -48,6 +53,13 @@ const report: TimeReport = {
     entry("e3", "signup", "ann", at(9, 13), at(9, 14, 30), { note: 'Fixed "this", and that' }), // Wed 1.5h
     entry("e4", "icons", "bo", at(10, 10), null, { boardId: "b2" }), // Thu, running
   ],
+  categories: [],
+};
+// The same, with time not on a card: research on no board, a meeting about the "App" board
+const withFree: TimeReport = {
+  ...report,
+  entries: [...report.entries, free("f1", "ann", at(11, 9), at(11, 12), "Research", "Payment providers"), free("f2", "bo", at(11, 14), at(11, 15), "Meeting", "Planning", "b2")],
+  categories: ["Research", "Meeting"],
 };
 const now = at(10, 12); // Thursday noon: e4 has run 2h
 const thisWeek = { from: at(7, 0), to: at(14, 0) };
@@ -75,6 +87,13 @@ describe("time report", () => {
     expect(pieces(report, thisWeek, { label: "Bug" }, now).map((p) => p.entry.id)).toEqual(["e1", "e2"]);
     expect(pieces(report, thisWeek, { label: "" }, now).map((p) => p.entry.id)).toEqual(["e3"]);
     expect(pieces(report, thisWeek, { sprint: "" }, now).map((p) => p.entry.id)).toEqual(["e3", "e4"]);
+  });
+
+  it("shows a timer that started after now was taken", () => {
+    const late: TimeReport = { ...report, entries: [entry("late", "signup", "ann", now + 5_000, null)] };
+    expect(pieces(late, thisWeek, {}, now).map((p) => [p.entry.id, p.ms, p.running])).toEqual([["late", 0, true]]);
+    // but not one that starts after the period
+    expect(pieces(late, { from: at(7, 0), to: at(8, 0) }, {}, now)).toEqual([]);
   });
 
   it("spreads a session over the days it touches", () => {
@@ -136,12 +155,29 @@ describe("time report", () => {
     expect(c.series.slice(0, 7).map((s) => s.name)).toEqual(["P3", "P4", "P5", "P6", "P7", "P8", "P9"]);
   });
 
+  it("counts time not on a card", () => {
+    const all = pieces(withFree, thisWeek, {}, now);
+    expect(all).toHaveLength(6);
+    expect(all.find((p) => p.entry.id === "f1")!.card).toBeNull();
+    expect(summarize(all, "category").map((g) => [g.name, g.ms / HOUR, g.cards])).toEqual([["Backlog items", 9.5, 3], ["Research", 3, 0], ["Meeting", 1, 0]]);
+    expect(summarize(all, "board").map((g) => [g.name, g.ms / HOUR])).toEqual([["Web", 7.5], ["App", 3], ["No board", 3]]);
+    expect(summarize(all, "card").map((g) => g.name)).toContain("Payment providers");
+    expect(summarize(all, "sprint").map((g) => [g.name, g.ms / HOUR])).toEqual([["Sprint 1", 6], ["Not on a card", 4], ["Backlog", 3.5]]);
+    // Filters: a category, cards only, no board
+    expect(pieces(withFree, thisWeek, { category: "Research" }, now).map((p) => p.entry.id)).toEqual(["f1"]);
+    expect(pieces(withFree, thisWeek, { category: CARDS }, now)).toHaveLength(4);
+    expect(pieces(withFree, thisWeek, { board: "" }, now).map((p) => p.entry.id)).toEqual(["f1"]);
+    expect(pieces(withFree, thisWeek, { board: "b2" }, now).map((p) => p.entry.id)).toEqual(["e4", "f2"]);
+    const csv = detailedCsv(pieces(withFree, thisWeek, { category: "Research" }, now)).slice(1).trim().split("\r\n");
+    expect(csv[1]).toBe("2026-12-11,09:00,12:00,3.00,3:00,ANN,Research,Payment providers,,,,,,,");
+  });
+
   it("writes CSV", () => {
     expect(hmm(1.5 * HOUR)).toBe("1:30");
     expect(toCsv([["a", "b,c"], ['say "hi"', "line\nbreak"]])).toBe('﻿a,"b,c"\r\n"say ""hi""","line\nbreak"\r\n');
     const lines = detailedCsv(pieces(report, thisWeek, {}, now)).slice(1).trim().split("\r\n");
-    expect(lines[0]).toBe("Date,Start,End,Duration (h),Duration (h:mm),Person,Board,Ticket,Card,Column,Labels,Sprint,Note");
-    expect(lines[1]).toBe("2026-12-07,09:00,11:00,2.00,2:00,ANN,Web,WEB-1,login,Doing,Bug; Urgent,Sprint 1,");
+    expect(lines[0]).toBe("Date,Start,End,Duration (h),Duration (h:mm),Person,Category,Activity,Board,Ticket,Card,Column,Labels,Sprint,Note");
+    expect(lines[1]).toBe("2026-12-07,09:00,11:00,2.00,2:00,ANN,Backlog items,,Web,WEB-1,login,Doing,Bug; Urgent,Sprint 1,");
     expect(lines[3]).toContain('"Fixed ""this"", and that"');
     expect(lines[4]).toContain(",running,");
     const sum = summaryCsv(summarize(pieces(report, thisWeek, {}, now), "person", "board"), "person", "board").slice(1).trim().split("\r\n");
