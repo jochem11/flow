@@ -13,7 +13,7 @@ import type { DocContent } from "../core/types";
 import type { Snap } from "./merge";
 import { readList, type Shape, writeList } from "./ylist";
 
-export type LiveKind = "flow" | "eer" | "kanban" | "chart";
+export type LiveKind = "flow" | "eer" | "kanban" | "chart" | "report";
 
 const ATTRIBUTES: Shape = { children: { attributes: {} } };
 
@@ -23,6 +23,7 @@ const KINDS: Record<LiveKind, { root: string; lists: Record<string, [string, Sha
   eer: { root: "eer", lists: { entities: ["eer.entities", ATTRIBUTES], relations: ["eer.relations", {}], sections: ["eer.sections", {}] } },
   kanban: { root: "kanban", lists: { columns: ["kanban.columns", {}], cards: ["kanban.cards", {}], labels: ["kanban.labels", {}], sprints: ["kanban.sprints", {}] } },
   chart: { root: "chart", lists: {} },
+  report: { root: "report", lists: {} },
 };
 
 /** A kanban board's single values (the rest of it is lists) */
@@ -87,6 +88,9 @@ export function snapOf(content: DocContent, copy = true): Snap | null {
       const { svg: _, ...data } = content.data;
       return { lists: {}, values: { doc: JSON.stringify(data) } };
     }
+    // A report is small: the whole of it as one value, like a chart
+    case "report":
+      return { lists: {}, values: { doc: JSON.stringify(content.data) } };
     default:
       return null;
   }
@@ -97,7 +101,7 @@ export function readSnap(doc: Y.Doc, kind: LiveKind): Snap {
   const r = root(doc, kind);
   const lists: Snap["lists"] = {};
   for (const [key, [name, shape]] of Object.entries(KINDS[kind].lists)) lists[key] = readList(list(doc, name), shape);
-  const keys = kind === "flow" ? Object.keys(FLOW_SETTINGS) : kind === "chart" ? ["doc"] : kind === "kanban" ? [...KANBAN_VALUES] : [];
+  const keys = kind === "flow" ? Object.keys(FLOW_SETTINGS) : kind === "chart" || kind === "report" ? ["doc"] : kind === "kanban" ? [...KANBAN_VALUES] : [];
   return { lists, values: Object.fromEntries(keys.filter((k) => r.has(k)).map((k) => [k, r.get(k)])) };
 }
 
@@ -110,5 +114,5 @@ export function writeSnap(doc: Y.Doc, kind: LiveKind, snap: Snap) {
   for (const [key, value] of Object.entries(snap.values)) {
     if ((r.get(key) ?? unset[key]) !== value) r.set(key, value);
   }
-  if (kind !== "chart" && !r.has("seeded")) r.set("seeded", true);
+  if (kind !== "chart" && kind !== "report" && !r.has("seeded")) r.set("seeded", true);
 }

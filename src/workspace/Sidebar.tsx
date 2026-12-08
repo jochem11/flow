@@ -101,6 +101,7 @@ const KIND_CHIPS: { kind: DocumentKind; label: string }[] = [
   { kind: "kanban", label: "Kanban" },
   { kind: "eer", label: "EER" },
   { kind: "chart", label: "Charts" },
+  { kind: "report", label: "Reports" },
 ];
 
 function FilterBar() {

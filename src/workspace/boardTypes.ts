@@ -10,7 +10,7 @@
 import type { DiagramType, DocumentKind } from "../core/types";
 import type { Tool } from "../boards/flow/store";
 
-export type BoardTypeId = DiagramType | "text" | "kanban" | "eer" | "chart";
+export type BoardTypeId = DiagramType | "text" | "kanban" | "eer" | "chart" | "report";
 
 /** A tool on a typed board, with the name it has there (on a state machine a pill is a "State") */
 export interface TypeTool {
@@ -170,6 +170,15 @@ export const BOARD_TYPES: BoardType[] = [
     label: "Chart",
     description: "Columns, lines, areas and shares from a table",
     newName: "Chart",
+    umlLines: false,
+    hint: "",
+  },
+  {
+    id: "report",
+    kind: "report",
+    label: "Report",
+    description: "Blocks about the project: time spent, a budget, notes",
+    newName: "Report",
     umlLines: false,
     hint: "",
   },

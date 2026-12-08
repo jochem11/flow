@@ -535,6 +535,7 @@ const DEFAULT_NAMES: Record<DocumentKind, string> = {
   kanban: "New kanban board",
   eer: "New EER diagram",
   chart: "New chart",
+  report: "New report",
 };
 
 /** A new board, empty or with what `start` gives it (a template: its name and content). */

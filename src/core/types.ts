@@ -47,6 +47,17 @@ export type {
   TimeEntryRow,
   FreeTime,
   FreeTimeInput,
+  // report boards
+  ReportDoc,
+  ReportBlock,
+  ReportPeriod,
+  PeriodPreset,
+  TextBlock,
+  TimeBlock,
+  BudgetBlock,
+  TimeFilters,
+  TimeView,
+  TimeGroup,
   // charts
   ChartDoc,
   ChartType,

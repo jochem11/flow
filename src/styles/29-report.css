@@ -1,0 +1,178 @@
+/* ---------- report boards (src/boards/report/) ---------- */
+
+.report-view {
+  flex: 1;
+  overflow: auto;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 24px 32px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.report-period {
+  position: sticky;
+  top: -24px;
+  z-index: 3;
+  margin: -24px -8px 0;
+  padding: 16px 8px 8px;
+  background: var(--bg);
+}
+
+/* A block: its head (title, and tools for who may change it), then what it shows */
+.report-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report-block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.report-block-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.report-block-head .spacer {
+  flex: 1;
+}
+.report-block-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.report-block:hover .report-block-tools,
+.report-block:focus-within .report-block-tools,
+.report-block-tools:has(.pressed) {
+  opacity: 1;
+}
+/* On a touch screen there is no hover: always there */
+@media (hover: none) {
+  .report-block-tools {
+    opacity: 1;
+  }
+}
+/* A text block has no title: its tools float over its top right */
+.report-block-text > .report-block-head:not(:has(h2)) {
+  position: absolute;
+  right: 0;
+  top: -6px;
+  min-height: 0;
+  z-index: 2;
+}
+.report-block-text {
+  position: relative;
+}
+.report-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.report-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.report-settings .panel-field {
+  height: 30px;
+  font-size: 12.5px;
+}
+
+/* Text */
+.report-text {
+  padding: 2px 0;
+  line-height: 1.55;
+}
+.report-text.editable {
+  cursor: text;
+  border-radius: 8px;
+}
+.report-text.editable:hover {
+  background: var(--hover);
+}
+.report-text > :first-child > :first-child {
+  margin-top: 0;
+}
+.report-text-input {
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+/* Adding a block */
+.report-add {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px dashed var(--panel-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.report-add:hover,
+.report-add.pressed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.report-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+  box-shadow: none;
+}
+.report-empty p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.report-empty .report-add {
+  align-self: center;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .report-view {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .report-view {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .report-period > .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .report-period > .segmented button {
+    white-space: nowrap;
+  }
+}

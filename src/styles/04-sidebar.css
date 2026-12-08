@@ -291,6 +291,9 @@
 .kind-chart {
   color: #d9583b;
 }
+.kind-report {
+  color: #1f93a3;
+}
 .tree-row.active .kind-icon {
   color: inherit;
 }

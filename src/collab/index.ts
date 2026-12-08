@@ -27,6 +27,7 @@ import { loadComments, guest } from "../workspace/comments/commentStore";
 import { applyRemoteEer, eer, eerHistoryChanged, useSharedEerUndo } from "../boards/eer/eer";
 import { applyRemoteKanban, kanban } from "../boards/kanban/kanban";
 import { applyRemoteChart, chartSnapshot } from "../boards/chart/store";
+import { applyRemoteReport, reportSnapshot } from "../boards/report/store";
 import { currentShareToken, inTauri, serverUrl, sessionToken } from "../core/server";
 import { applyRemoteFlow, board, type FlowSettings, historyChanged, touch, useSharedUndo, type SharedUndo } from "../boards/flow/store";
 import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Sprint } from "../core/types";
@@ -155,6 +156,14 @@ function bindingFor(kind: string): Binding | null {
         ours: () => snapOf({ kind: "chart", data: chartSnapshot() })!,
         apply: (s) => {
           if (typeof s.values.doc === "string") applyRemoteChart(JSON.parse(s.values.doc));
+        },
+      };
+    case "report":
+      return {
+        kind,
+        ours: () => snapOf({ kind: "report", data: reportSnapshot() })!,
+        apply: (s) => {
+          if (typeof s.values.doc === "string") applyRemoteReport(JSON.parse(s.values.doc));
         },
       };
     default:
