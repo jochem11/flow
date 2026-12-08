@@ -40,6 +40,11 @@ export type {
   NotificationKind,
   Activity,
   ActivityKind,
+  // the time report of a project
+  TimeReport,
+  TimeBoard,
+  TimeCard,
+  TimeEntryRow,
   // charts
   ChartDoc,
   ChartType,
