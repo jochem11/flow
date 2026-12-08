@@ -180,6 +180,38 @@ export type BudgetBlock = {
 	period?: ReportPeriod | null,
 };
 
+/**  A board's sprints, and how its work changed (oldest first). */
+export type BurnData = {
+	sprints: BurnSprint[],
+	events: BurnEvent[],
+};
+
+/**  From `at` on, a sprint (none: the whole board) had `total` work, `done` of it done. */
+export type BurnEvent = {
+	sprintId?: string | null,
+	/**  Milliseconds since 1970 */
+	at: number,
+	total: BurnTotals,
+	done: BurnTotals,
+};
+
+/**  A sprint as a burn chart needs it. */
+export type BurnSprint = {
+	id: string,
+	name: string,
+	startDate?: string | null,
+	endDate?: string | null,
+	state: SprintState,
+	completedOn?: string | null,
+};
+
+/**  Work counted three ways: cards, story points and estimated hours. */
+export type BurnTotals = {
+	cards: number,
+	points: number,
+	hours: number,
+};
+
 /**  The visible part of a canvas. Also used by EER diagrams. */
 export type Camera = {
 	x: number,
