@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TimeCard, TimeEntryRow, TimeReport } from "../../core/types";
-import { chartData, detailedCsv, hmm, perDay, pieces, presetPeriod, startOfWeek, summarize, summaryCsv, toCsv, week, HOUR } from "./timeReport";
+import { chartData, detailedCsv, hmm, perDay, pieces, presetPeriod, startOfWeek, summarize, summaryCsv, toCsv, week, HOUR } from "./sums";
 
 // Local times, so the tests hold in every time zone
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -71,6 +71,7 @@ describe("time report", () => {
     expect(wed.map((p) => [p.entry.id, p.ms / HOUR])).toEqual([["e2", 2], ["e3", 1.5]]);
     expect(pieces(report, thisWeek, { person: "bo" }, now).map((p) => p.entry.id)).toEqual(["e2", "e4"]);
     expect(pieces(report, thisWeek, { board: "b2" }, now).map((p) => p.entry.id)).toEqual(["e4"]);
+    expect(pieces(report, thisWeek, { card: "b1/login" }, now).map((p) => p.entry.id)).toEqual(["e1", "e2"]);
     expect(pieces(report, thisWeek, { label: "Bug" }, now).map((p) => p.entry.id)).toEqual(["e1", "e2"]);
     expect(pieces(report, thisWeek, { label: "" }, now).map((p) => p.entry.id)).toEqual(["e3"]);
     expect(pieces(report, thisWeek, { sprint: "" }, now).map((p) => p.entry.id)).toEqual(["e3", "e4"]);
@@ -107,13 +108,32 @@ describe("time report", () => {
     expect(w.total / HOUR).toBe(9.5);
   });
 
-  it("makes chart series per day", () => {
+  it("makes chart series per day or week, in order of name", () => {
     const c = chartData(pieces(report, thisWeek, {}, now), thisWeek, "board");
-    expect(c.days).toHaveLength(7);
+    expect(c.buckets).toHaveLength(7);
     expect(c.series.map((s) => [s.name, s.ms.map((d) => d / HOUR)])).toEqual([
-      ["Web", [2, 2, 3.5, 0, 0, 0, 0]],
       ["App", [0, 0, 0, 2, 0, 0, 0]],
+      ["Web", [2, 2, 3.5, 0, 0, 0, 0]],
     ]);
+    const month = { from: at(1, 0), to: new Date(2027, 0, 1).getTime() };
+    const weeks = chartData(pieces(report, month, {}, now), month, "person", "week");
+    // 1 December is a Tuesday: weeks from 30 November
+    expect(weeks.buckets[0].key).toBe("2026-11-30");
+    expect(weeks.series.map((s) => [s.name, s.ms.map((d) => d / HOUR)])).toEqual([
+      ["ANN", [0, 3.5, 0, 0, 0]],
+      ["BO", [0, 6, 0, 0, 0]],
+    ]);
+  });
+
+  it("puts the smallest series together as Other past eight", () => {
+    const many: TimeReport = {
+      ...report,
+      entries: Array.from({ length: 10 }, (_, i) => entry(`m${i}`, "signup", `p${i}`, at(7, 8), at(7, 8, 10 + i))),
+    };
+    const c = chartData(pieces(many, thisWeek, {}, now), thisWeek, "person");
+    expect(c.series).toHaveLength(8);
+    expect(c.series[7].name).toBe("Other");
+    expect(c.series.slice(0, 7).map((s) => s.name)).toEqual(["P3", "P4", "P5", "P6", "P7", "P8", "P9"]);
   });
 
   it("writes CSV", () => {

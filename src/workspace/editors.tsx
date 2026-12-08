@@ -36,6 +36,7 @@ import { FindBar, Minimap } from "../boards/flow/FindAndMap";
 import { ProjectLook } from "./ProjectLook";
 import { WikiSettings } from "../wiki/WikiSettings";
 import { ProjectActivity } from "./ProjectActivity";
+import { ProjectTime } from "./time/ProjectTime";
 
 export function FlowEditor() {
   return (
@@ -214,6 +215,11 @@ export function ProjectView(p: { projectId: string }) {
 
           <h3 class="section-title">Wiki</h3>
           <WikiSettings project={proj()} editable={editable()} />
+
+          {/* Time spent on the kanban boards: only for projects on the server */}
+          <Show when={proj().role}>
+            <ProjectTime projectId={p.projectId} />
+          </Show>
 
           <h3 class="section-title">New in this project</h3>
           <div class="new-doc-grid">

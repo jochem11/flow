@@ -3,6 +3,7 @@
 //
 //   /d/<doc>         a board          /b/<token>       a board's share link
 //   /p/<project>     a project        /invite/<token>  an invitation
+//   /p/<project>/time  its time report
 //   /verify/<token>  confirm email    /reset/<token>   choose a new password
 //   /w/<token>[/<page>]  a project's published wiki (no login)
 
@@ -13,6 +14,7 @@ export type Route =
   | { kind: "home" }
   | { kind: "doc"; id: string }
   | { kind: "project"; id: string }
+  | { kind: "time"; id: string }
   | { kind: "share"; token: string }
   | { kind: "invite"; token: string }
   | { kind: "verify"; token: string }
@@ -26,7 +28,7 @@ export function parseRoute(path: string): Route {
     case "d":
       return { kind: "doc", id: second };
     case "p":
-      return { kind: "project", id: second };
+      return third === "time" ? { kind: "time", id: second } : { kind: "project", id: second };
     case "b":
       return { kind: "share", token: second };
     case "invite":

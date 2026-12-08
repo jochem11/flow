@@ -18,6 +18,7 @@ import {
   quickAdd,
 } from "../boards/flow/store";
 import { DocumentEditor, ProjectView } from "../workspace/editors";
+import { TimeReport } from "../workspace/time/TimeReport";
 import {
   deleteEerSelection,
   eerSelected,
@@ -304,6 +305,9 @@ export default function App() {
       </Match>
       <Match when={(() => { const v = view(); return v.type === "project" ? v.projectId : null; })()}>
         {(projectId) => <ProjectView projectId={projectId()} />}
+      </Match>
+      <Match when={(() => { const v = view(); return v.type === "time" ? v.projectId : null; })()}>
+        {(projectId) => <TimeReport projectId={projectId()} />}
       </Match>
       <Match when={true}>
         <div class="main-empty">Choose or create a project in the sidebar.</div>

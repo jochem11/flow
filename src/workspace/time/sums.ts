@@ -59,6 +59,8 @@ export function presetPeriod(p: Preset, now: number): Period {
 export interface Filters {
   person?: string;
   board?: string;
+  /** `boardId/cardId` */
+  card?: string;
   label?: string;
   sprint?: string;
 }
@@ -92,6 +94,7 @@ export function pieces(report: TimeReport, period: Period, filters: Filters, now
     if (!card || !board) continue;
     if (filters.person !== undefined && personKey(entry) !== filters.person) continue;
     if (filters.board !== undefined && entry.boardId !== filters.board) continue;
+    if (filters.card !== undefined && `${entry.boardId}/${entry.cardId}` !== filters.card) continue;
     if (filters.label !== undefined && !(filters.label === "" ? card.labels.length === 0 : card.labels.includes(filters.label))) continue;
     if (filters.sprint !== undefined && sprintKey(card) !== filters.sprint) continue;
     const running = entry.endedAt == null;
@@ -228,15 +231,32 @@ export function week(list: Piece[], monday: number, rows: "person" | "card"): { 
   return { days, rows: out, totals, total: totals.reduce((a, b) => a + b, 0) };
 }
 
-/** Time per day and per series (person or board), for the chart: every day of the period, in order. */
-export function chartData(list: Piece[], period: Period, series: "person" | "board"): { days: string[]; series: { key: string; name: string; ms: number[] }[] } {
-  const days: string[] = [];
-  for (let t = period.from; t < period.to; t = addDays(t, 1)) days.push(dayKey(t));
-  const index = new Map(days.map((d, i) => [d, i]));
+/** Most series a chart shows (its palette); the rest are "Other" */
+export const MAX_SERIES = 8;
+
+/**
+ * Time per day (or per week, from Monday) and per series (person or board), for
+ * the chart: every day or week of the period, in order. Series in order of name, so
+ * each keeps its color when a filter takes others away; past MAX_SERIES, the
+ * smallest go together as "Other" (last).
+ */
+export function chartData(
+  list: Piece[],
+  period: Period,
+  series: "person" | "board",
+  bucket: "day" | "week" = "day",
+): { buckets: { key: string; from: number }[]; series: { key: string; name: string; ms: number[] }[] } {
+  const buckets: { key: string; from: number }[] = [];
+  const first = bucket === "week" ? startOfWeek(period.from) : startOfDay(period.from);
+  for (let t = first; t < period.to; t = addDays(t, bucket === "week" ? 7 : 1)) buckets.push({ key: dayKey(t), from: t });
+  const index = new Map<string, number>();
+  for (let i = 0; i < buckets.length; i++) {
+    for (let d = 0; d < (bucket === "week" ? 7 : 1); d++) index.set(dayKey(addDays(buckets[i].from, d)), i);
+  }
   const bySeries = new Map<string, { key: string; name: string; ms: number[] }>();
   for (const p of list) {
     const [key, name] = groupsOf(p, series)[0];
-    const s = bySeries.get(key) ?? { key, name, ms: days.map(() => 0) };
+    const s = bySeries.get(key) ?? { key, name, ms: buckets.map(() => 0) };
     for (const [day, ms] of perDay(p.start, p.end)) {
       const i = index.get(day);
       if (i !== undefined) s.ms[i] += ms;
@@ -244,7 +264,14 @@ export function chartData(list: Piece[], period: Period, series: "person" | "boa
     bySeries.set(key, s);
   }
   const total = (s: { ms: number[] }) => s.ms.reduce((a, b) => a + b, 0);
-  return { days, series: [...bySeries.values()].sort((a, b) => total(b) - total(a)) };
+  let out = [...bySeries.values()];
+  if (out.length > MAX_SERIES) {
+    const kept = new Set([...out].sort((a, b) => total(b) - total(a)).slice(0, MAX_SERIES - 1).map((s) => s.key));
+    const other = { key: "\u0000other", name: "Other", ms: buckets.map(() => 0) };
+    for (const s of out) if (!kept.has(s.key)) s.ms.forEach((v, i) => (other.ms[i] += v));
+    out = [...out.filter((s) => kept.has(s.key)).sort((a, b) => a.name.localeCompare(b.name)), other];
+  } else out.sort((a, b) => a.name.localeCompare(b.name));
+  return { buckets, series: out };
 }
 
 // ---------- CSV ----------
