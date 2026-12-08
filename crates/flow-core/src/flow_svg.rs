@@ -1011,7 +1011,9 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
     if let Some(label) = edge.label.as_deref().filter(|l| !l.trim().is_empty()) {
         let (p, horizontal) = point_along(&g.points, edge.label_pos.unwrap_or(0.5));
         let lw = text_width(label, 12.5) + 16.0;
-        let side = edge.label_side.unwrap_or(LabelSide::On);
+        // A message to itself has it beside its loop (labelSideOf in Edges.tsx)
+        let self_message = edge.message_y.is_some() && edge.from == edge.to;
+        let side = edge.label_side.unwrap_or(if self_message { LabelSide::Below } else { LabelSide::On });
         // Center of the label, moved off the line like `sideOffset` in Edges.tsx
         let (cx, cy) = match (side, horizontal) {
             (LabelSide::On, _) => (p.x, p.y),
@@ -1020,7 +1022,7 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
             (LabelSide::Above, false) => (p.x - 6.0 - lw / 2.0, p.y),
             (LabelSide::Below, false) => (p.x + 6.0 + lw / 2.0, p.y),
         };
-        if side == LabelSide::On {
+        if side == LabelSide::On || self_message {
             s.push_str(&format!(
                 r#"<rect x="{}" y="{}" width="{lw}" height="20" rx="6" fill="{BG}"/>"#,
                 cx - lw / 2.0,
@@ -1717,5 +1719,25 @@ mod tests {
             assert!(w[0].x == w[1].x || w[0].y == w[1].y, "diagonal segment {w:?}");
         }
         assert_eq!(g.points.len(), 4); // a Z: out, down, in
+    }
+
+    /// A message to itself has its label beside the loop (on it, it crosses the
+    /// activation bar), on a background where it runs over the next lifeline.
+    #[test]
+    fn self_message_label_beside_its_loop() {
+        let flow: FlowDoc = serde_json::from_str(
+            r#"{ "camera": { "x": 0, "y": 0, "zoom": 1 },
+              "nodes": [ { "id": "a", "kind": "lifeline", "x": 0, "y": 0, "w": 140, "h": 300, "text": "A", "color": "white" } ],
+              "edges": [ { "id": "m", "from": "a", "to": "a", "messageY": 100, "label": "check the password" } ] }"#,
+        )
+        .unwrap();
+        let svg = to_svg(&flow);
+        let at = svg.find(">check the password<").expect("label drawn");
+        let tag = &svg[svg[..at].rfind("<text").unwrap()..at];
+        let x: f64 = tag.split("x=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+        // The lifeline's middle is 70; its loop goes 30 out from the bar: the label's
+        // middle is past the loop by more than half its own width
+        assert!(x > 70.0 + 7.0 + 30.0 + text_width("check the password", 12.5) / 2.0, "label at {x}");
+        assert!(svg[..at].rfind("<rect").is_some_and(|r| r > svg[..at].rfind("</g>").unwrap_or(0)), "no background");
     }
 }
