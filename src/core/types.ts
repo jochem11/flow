@@ -45,6 +45,8 @@ export type {
   TimeBoard,
   TimeCard,
   TimeEntryRow,
+  FreeTime,
+  FreeTimeInput,
   // charts
   ChartDoc,
   ChartType,

@@ -743,3 +743,68 @@ async fn time_report(pool: PgPool) {
     let dan = s.register("dan@example.com", "Dan").await;
     assert_eq!(s.status(&dan, "GET", &format!("/projects/{pid}/time"), None).await, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn time_not_on_a_card(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let secret = s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Secret notes", "kind": "text" }))).await["id"].as_str().unwrap().to_string();
+    const H: i64 = 3_600_000;
+    let log = format!("/projects/{pid}/time-entries");
+
+    // Ann logs research on the flowchart, and a meeting on a board Bob will not see
+    let research = s.ok(&ann, "POST", &log, Some(json!({ "startedAt": H, "endedAt": 3 * H, "activity": "Compared payment providers", "category": "Research", "documentId": flow }))).await;
+    assert_eq!((research["category"].as_str(), research["userId"].is_string()), (Some("Research"), true));
+    s.ok(&ann, "POST", &log, Some(json!({ "startedAt": 4 * H, "endedAt": 5 * H, "category": "Meeting", "documentId": secret }))).await;
+    // What it was is needed, the end after the start, and the board in this project
+    assert_eq!(s.status(&ann, "POST", &log, Some(json!({ "startedAt": H, "endedAt": 2 * H }))).await, StatusCode::BAD_REQUEST);
+    assert_eq!(s.status(&ann, "POST", &log, Some(json!({ "startedAt": 2 * H, "endedAt": H, "category": "Research" }))).await, StatusCode::BAD_REQUEST);
+    assert_eq!(s.status(&ann, "POST", &log, Some(json!({ "startedAt": H, "endedAt": 2 * H, "category": "Research", "documentId": "elsewhere" }))).await, StatusCode::BAD_REQUEST);
+
+    // In the report, with the categories used
+    let report = s.ok(&ann, "GET", &format!("/projects/{pid}/time"), None).await;
+    let entries = report["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), 2);
+    assert!(entries.iter().all(|e| e["cardId"].is_null()));
+    assert_eq!(entries[0]["activity"], "Compared payment providers");
+    assert_eq!(report["categories"], json!(["Meeting", "Research"]));
+    assert_eq!(report["boards"].as_array().unwrap().len(), 2, "the boards the time is about");
+
+    // A timer: one at a time per person
+    let first = s.ok(&ann, "POST", &log, Some(json!({ "startedAt": 10 * H, "category": "Support" }))).await;
+    assert!(first["endedAt"].is_null());
+    let second = s.ok(&ann, "POST", &log, Some(json!({ "startedAt": 11 * H, "category": "Review" }))).await;
+    let running = s.ok(&ann, "GET", "/time-entries/running", None).await;
+    assert_eq!(running["id"], second["id"]);
+    let report = s.ok(&ann, "GET", &format!("/projects/{pid}/time"), None).await;
+    let support = report["entries"].as_array().unwrap().iter().find(|e| e["id"] == first["id"]).unwrap().clone();
+    assert!(support["endedAt"].is_number(), "the first timer stopped");
+    // Stopping it
+    let stopped = s.ok(&ann, "PUT", &format!("/time-entries/{}", second["id"].as_str().unwrap()), Some(json!({ "startedAt": 11 * H, "endedAt": 12 * H, "category": "Review" }))).await;
+    assert_eq!(stopped["endedAt"].as_i64(), Some(12 * H));
+    assert_eq!(s.ok(&ann, "GET", "/time-entries/running", None).await, Value::Null);
+
+    // Bob, a viewer of the project with no access to the secret notes: he sees the time,
+    // not which hidden board it was about, and cannot log or change any
+    s.ok(&ann, "POST", &format!("/projects/{pid}/invites"), Some(json!({ "email": "bob@example.com", "role": "viewer" }))).await;
+    let token = s.link_token("bob@example.com", "/invite/");
+    let bob = s.register("bob@example.com", "Bob").await;
+    s.ok(&bob, "POST", "/invites/respond", Some(json!({ "token": token, "accept": true }))).await;
+    let bob_id = s.ok(&bob, "GET", "/auth/me", None).await["user"]["id"].as_str().unwrap().to_string();
+    s.ok(&ann, "PUT", &format!("/documents/{secret}/roles/{bob_id}"), Some(json!({ "role": "none" }))).await;
+    let his = s.ok(&bob, "GET", &format!("/projects/{pid}/time"), None).await;
+    let meeting = his["entries"].as_array().unwrap().iter().find(|e| e["category"] == "Meeting").unwrap().clone();
+    assert!(meeting["boardId"].is_null(), "the hidden board is not named");
+    assert!(!his["boards"].as_array().unwrap().iter().any(|b| b["name"] == "Secret notes"));
+    assert_eq!(s.status(&bob, "POST", &log, Some(json!({ "startedAt": H, "endedAt": 2 * H, "category": "Research" }))).await, StatusCode::FORBIDDEN);
+
+    // As an editor he logs his own, and cannot change Ann's; Ann (the owner) can remove his
+    s.ok(&ann, "PUT", &format!("/projects/{pid}/members/{bob_id}"), Some(json!({ "role": "editor" }))).await;
+    let bobs = s.ok(&bob, "POST", &log, Some(json!({ "startedAt": 20 * H, "endedAt": 21 * H, "activity": "Read the docs" }))).await;
+    assert_eq!(bobs["userName"], "Bob");
+    let rid = research["id"].as_str().unwrap();
+    assert_eq!(s.status(&bob, "PUT", &format!("/time-entries/{rid}"), Some(json!({ "startedAt": H, "endedAt": 9 * H, "category": "Research" }))).await, StatusCode::FORBIDDEN);
+    assert_eq!(s.status(&bob, "DELETE", &format!("/time-entries/{rid}"), None).await, StatusCode::FORBIDDEN);
+    assert_eq!(s.status(&ann, "DELETE", &format!("/time-entries/{}", bobs["id"].as_str().unwrap()), None).await, StatusCode::NO_CONTENT);
+}

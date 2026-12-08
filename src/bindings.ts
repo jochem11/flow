@@ -543,6 +543,31 @@ export type Folder = {
 	order: number,
 };
 
+/**  Time spent on a project, not on a card. */
+export type FreeTime = {
+	id: string,
+	projectId: string,
+	userId: string | null,
+	userName: string,
+	startedAt: number,
+	/**  None: the timer is still running */
+	endedAt: number | null,
+	activity: string,
+	category: string,
+	/**  A board it was about */
+	documentId: string | null,
+};
+
+/**  What a new session not on a card (or a change to one) says. */
+export type FreeTimeInput = {
+	startedAt: number,
+	/**  None: start a timer */
+	endedAt?: number | null,
+	activity?: string,
+	category?: string,
+	documentId?: string | null,
+};
+
 /**  Where an imported diagram came from. */
 export type ImportFormat = "mermaid" | "drawio" | "excalidraw";
 
@@ -1081,7 +1106,10 @@ export type TicketRef = {
 	done: boolean,
 };
 
-/**  A kanban board of the project that the caller may see. */
+/**
+ *  A board of the project that the caller may see: a kanban board with cards that
+ *  have time, or any board that time not on a card is about.
+ */
 export type TimeBoard = {
 	id: string,
 	name: string,
@@ -1113,18 +1141,25 @@ export type TimeCard = {
 	undatedHours: number,
 };
 
-/**  One session of work on a card. */
+/**  One session of work: on a card, or not on a card (then with an activity and a category). */
 export type TimeEntryRow = {
 	id: string,
-	cardId: string,
-	boardId: string,
+	/**  The card it was on; none: time not on a card */
+	cardId: string | null,
+	/**  The card's board, or the board time not on a card is about (if any, and visible) */
+	boardId: string | null,
 	/**  Who spent it; none in the desktop app's own files */
 	userId: string | null,
 	userName: string | null,
 	startedAt: number,
 	/**  None: the timer is still running */
 	endedAt: number | null,
+	/**  On a card: the session's note */
 	note: string,
+	/**  Not on a card: what was done */
+	activity: string | null,
+	/**  Not on a card: what kind of work (Research, Meeting, ...) */
+	category: string | null,
 };
 
 /**
@@ -1135,6 +1170,8 @@ export type TimeReport = {
 	boards: TimeBoard[],
 	cards: TimeCard[],
 	entries: TimeEntryRow[],
+	/**  The categories used in the project so far (for time not on a card), most used first */
+	categories: string[],
 };
 
 /**  A deleted board or project, which can be restored for 30 days. */
