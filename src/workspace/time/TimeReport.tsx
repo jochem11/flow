@@ -9,8 +9,8 @@
 import { createEffect, createMemo, createResource, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { get, inTauri } from "../../core/server";
 import { me } from "../../core/auth";
-import type { TimeEntryRow, TimeReport as Report } from "../../core/types";
-import { openProject, projectById } from "../workspace";
+import type { ReportBlock, ReportPeriod, TimeEntryRow, TimeReport as Report } from "../../core/types";
+import { createDocument, openProject, projectById } from "../workspace";
 import { roleCanEdit, roleCanManage } from "../../core/roles";
 import { timeRev } from "./freeTime";
 import { LogTimeDialog } from "./LogTime";
@@ -165,6 +165,29 @@ export function TimeReport(p: { projectId: string }) {
   };
   const openCard = (x: Piece) => openCardOf(p.projectId, x);
 
+  /** A report board with what is shown here: the period, the filters, totals, the chart and this view */
+  const saveAsReport = () => {
+    const f = filters();
+    const period: ReportPeriod = preset() === "custom" ? { kind: "range", ...custom() } : { kind: "preset", preset: preset() as Preset };
+    const view = tab();
+    const block = (extra: Partial<Extract<ReportBlock, { type: "time" }>>): ReportBlock => ({
+      type: "time",
+      id: crypto.randomUUID(),
+      title: "",
+      view: "summary",
+      groupBy: by(),
+      subBy: sub() || null,
+      filters: { ...f },
+      ...extra,
+    });
+    const blocks: ReportBlock[] = [
+      block({ view: "totals" }),
+      block({ view: "chart", groupBy: by() === "board" ? "board" : "person" }),
+      view === "summary" ? block({}) : view === "weekly" ? block({ view: "weekly", groupBy: "person" }) : block({ view: "detailed" }),
+    ];
+    void createDocument(p.projectId, null, "report", { name: `Time report`, content: { kind: "report", data: { period, blocks } } });
+  };
+
   // ---------- the CSV of what is shown ----------
   const download = () => {
     const csv = tab() === "summary" ? summaryCsv(summarize(list(), by(), sub() || undefined), by(), sub() || undefined) : detailedCsv(list());
@@ -188,6 +211,9 @@ export function TimeReport(p: { projectId: string }) {
           Download CSV
         </button>
         <Show when={canLog()}>
+          <button class="text-btn" title="A report board with this period, these filters and this view: kept, and blocks to add" onClick={saveAsReport}>
+            Save as report
+          </button>
           <button class="text-btn primary" title="Time for work that is not a card: research, a meeting, a review" onClick={() => setLogging({})}>
             Log time
           </button>

@@ -1,6 +1,7 @@
 // Header above an open document: breadcrumb (project / folders / document),
 // editable name, save status, and actions for the document kind.
 
+import { ReportActions } from "../boards/report/ReportActions";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { diagramImport, setBarFold, setDiagramImport, setSqlImport, sqlImport } from "../app/topActions";
 import { canRedoEer, canUndoEer, redoEer, undoEer } from "../boards/eer/eer";
@@ -261,6 +262,10 @@ export function TopBar() {
             <ShareActions />
             <Show when={doc().kind === "eer"}>
               <EerActions />
+            </Show>
+            {/* A report: undo, its time as CSV, log time */}
+            <Show when={doc().kind === "report"}>
+              <ReportActions />
             </Show>
             {/* A chart: its drawing as an image */}
             <Show when={doc().kind === "chart"}>
