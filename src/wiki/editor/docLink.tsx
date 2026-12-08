@@ -9,7 +9,7 @@ import Suggestion from "@tiptap/suggestion";
 import { createEffect, createRoot } from "solid-js";
 import { matchScore } from "../../core/match";
 import type { DocumentMeta } from "../../core/types";
-import { KIND_LABEL } from "../../workspace/kinds";
+import { boardTypeOf } from "../../workspace/boardTypes";
 import { suggestPopup, type SuggestItem } from "./SuggestList";
 
 export interface WikiContext {
@@ -31,7 +31,7 @@ export function docMatches(docs: DocumentMeta[], query: string, exclude?: string
     .filter((x) => x.score !== null)
     .sort((a, b) => b.score! - a.score! || a.d.name.localeCompare(b.d.name))
     .slice(0, 8)
-    .map(({ d }) => ({ id: d.id, label: d.name, kind: d.kind, sub: d.page ? "Page" : KIND_LABEL[d.kind] }));
+    .map(({ d }) => ({ id: d.id, label: d.name, kind: d.kind, sub: d.page ? "Page" : boardTypeOf(d.kind, d.diagram).label }));
 }
 
 export const DocLink = Node.create<{ ctx: WikiContext | null; current: () => string | undefined }>({
@@ -78,7 +78,7 @@ export const DocLink = Node.create<{ ctx: WikiContext | null; current: () => str
           dom.textContent = d?.name ?? node.attrs.label ?? "a board";
           dom.classList.toggle("missing", !d);
           dom.classList.toggle("is-page", !!d?.page);
-          dom.title = d ? `Open ${d.page ? "the page" : KIND_LABEL[d.kind].toLowerCase()} ${d.name}` : "This board is gone (deleted, or not shared with you)";
+          dom.title = d ? `Open ${d.page ? "the page" : boardTypeOf(d.kind, d.diagram).label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} ${d.name}` : "This board is gone (deleted, or not shared with you)";
         });
         return dispose;
       });
