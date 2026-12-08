@@ -1,11 +1,12 @@
 // The time report of a project (/p/<id>/time): the time spent on the cards of its
-// kanban boards in a period, from the server (server/src/routes/time.rs). Three
-// views, after the reports time trackers have: Summary (per person, board, card,
+// kanban boards in a period, and on work that is not a card (research, meetings:
+// LogTime.tsx), from the server (server/src/routes/time.rs). Three views, after
+// the reports time trackers have: Summary (per person, category, board, card,
 // label, sprint or day, with subgroups), Weekly (a week as a grid) and Detailed
 // (each session). Filters, a chart per day, and the view as CSV. The sums are
 // in sums.ts.
 
-import { createEffect, createMemo, createResource, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createResource, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
 import { get, inTauri } from "../../core/server";
 import { me } from "../../core/auth";
 import { theme } from "../../core/theme";
@@ -15,8 +16,17 @@ import { DARK, LIGHT, renderChart, type Hit } from "../../boards/chart/render";
 import { Avatar } from "../../account/AccountMenu";
 import { IconChevronRight } from "../../ui/icons";
 import { openDocument, openProject, projectById } from "../workspace";
+import { roleCanEdit, roleCanManage } from "../../core/roles";
+import { timeRev } from "./freeTime";
+import { LogTimeDialog } from "./LogTime";
+import type { TimeEntryRow } from "../../core/types";
 import {
+  activityName,
   addDays,
+  CARDS,
+  categoryOf,
+  categoryOfEntry,
+  NOT_ON_A_CARD,
   cardName,
   chartData,
   dayKey,
@@ -51,7 +61,7 @@ const PRESETS: { id: Preset; label: string }[] = [
   { id: "thisMonth", label: "This month" },
   { id: "lastMonth", label: "Last month" },
 ];
-const GROUPS: GroupBy[] = ["person", "board", "card", "label", "sprint", "day"];
+const GROUPS: GroupBy[] = ["person", "category", "board", "card", "label", "sprint", "day"];
 
 /** Hours as the boards write them: "2h 15m" */
 const hrs = (ms: number) => formatHours(ms / HOUR);
@@ -79,7 +89,7 @@ interface State {
   filters: Filters;
 }
 
-const FILTER_KEYS = ["person", "board", "card", "label", "sprint"] as const;
+const FILTER_KEYS = ["person", "category", "board", "card", "label", "sprint"] as const;
 
 function readState(): State {
   const q = new URLSearchParams(inTauri ? "" : location.search);
@@ -133,27 +143,36 @@ export function TimeReport(p: { projectId: string }) {
   onCleanup(() => clearInterval(tick));
 
   const period = createMemo((): Period => (preset() === "custom" ? custom() : presetPeriod(preset() as Preset, now())));
+  // Loaded again when time is logged, changed or a timer stops (timeRev)
+  // The source is text, so it only changes when the period (or the time) does,
+  // not each time "now" moves on
   const [data, { refetch }] = createResource(
-    () => [p.projectId, period().from, period().to] as const,
-    ([id, from, to]) => get<Report>(`/projects/${id}/time?from=${from}&to=${to}`),
+    () => `/projects/${p.projectId}/time?from=${period().from}&to=${period().to}#${timeRev()}`,
+    (path) => get<Report>(path.split("#")[0]),
   );
+  const canLog = () => roleCanEdit(project()?.role);
+  /** Logging time (no entry), or changing a session not on a card */
+  const [logging, setLogging] = createSignal<{ entry?: TimeEntryRow } | null>(null);
+  const canChange = (e: TimeEntryRow) => canLog() && (e.userId === me()?.user.id || roleCanManage(project()?.role));
   // Back in the window: what others logged meanwhile
   const onFocus = () => void refetch();
   window.addEventListener("focus", onFocus);
   onCleanup(() => window.removeEventListener("focus", onFocus));
 
+  // Fresh data: "now" too, so a timer that just started is in it
+  createEffect(on(data, () => setNow(Date.now()), { defer: true }));
   const list = createMemo((): Piece[] => (data() ? pieces(data()!, period(), filters(), now()) : []));
   const total = () => totalMs(list());
   const cards = createMemo(() => {
-    const seen = new Map<string, Piece["card"]>();
-    for (const x of list()) seen.set(x.board.id + "/" + x.card.id, x.card);
+    const seen = new Map<string, NonNullable<Piece["card"]>>();
+    for (const x of list()) if (x.card && x.board) seen.set(x.board.id + "/" + x.card.id, x.card);
     return [...seen.values()];
   });
   const estimate = () => cards().reduce((s, c) => s + (c.expectedHours ?? 0), 0);
   /** Hours typed in under "Completed" (no session, no date) on the cards the filters leave */
   const undated = createMemo(() => {
     const f = filters();
-    if (f.person !== undefined) return 0;
+    if (f.person !== undefined || (f.category !== undefined && f.category !== CARDS)) return 0;
     return (data()?.cards ?? [])
       .filter((c) => (f.board === undefined || c.boardId === f.board) && (f.card === undefined || `${c.boardId}/${c.id}` === f.card))
       .filter((c) => f.label === undefined || (f.label === "" ? !c.labels.length : c.labels.includes(f.label)))
@@ -172,12 +191,22 @@ export function TimeReport(p: { projectId: string }) {
       c.labels.forEach((l) => labels.add(l));
       sprints.add(c.sprint ?? "");
     }
+    // Time not on a card: its categories, and the ones without a board or a sprint
+    const categories = new Map<string, string>();
+    let free = false;
+    let noBoard = false;
+    for (const e of r?.entries ?? []) {
+      categories.set(...categoryOfEntry(e));
+      if (!e.cardId) free = true;
+      if (!e.boardId) noBoard = true;
+    }
     const byName = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1]);
     return {
       people: [...people].sort(byName),
-      boards: (r?.boards ?? []).map((b) => [b.id, b.name] as [string, string]).sort(byName),
+      categories: [...categories].sort((a, b) => (a[0] === CARDS ? -1 : b[0] === CARDS ? 1 : byName(a, b))),
+      boards: [...(r?.boards ?? []).map((b) => [b.id, b.name] as [string, string]).sort(byName), ...(noBoard ? [["", "No board"] as [string, string]] : [])],
       labels: [...labels].sort().map((l) => [l, l] as [string, string]),
-      sprints: [...sprints].map((s) => [s, s || "Backlog"] as [string, string]).sort(byName),
+      sprints: [...[...sprints].map((s) => [s, s || "Backlog"] as [string, string]).sort(byName), ...(free ? [[NOT_ON_A_CARD, "Not on a card"] as [string, string]] : [])],
       card: (() => {
         const k = filters().card;
         const c = k && r?.cards.find((x) => `${x.boardId}/${x.id}` === k);
@@ -202,11 +231,15 @@ export function TimeReport(p: { projectId: string }) {
     if (groupBy === "day") {
       const from = fromField(g.key);
       chooseCustom(from, addDays(from, 1));
-    } else if (groupBy === "card") setFilter("card", g.key);
-    else setFilter(groupBy === "person" ? "person" : groupBy, g.key);
+    } else if (groupBy === "card") {
+      // Time not on a card has no card to filter on: its category does
+      if (g.key.startsWith(NOT_ON_A_CARD + "/")) setFilter("category", g.key.slice(NOT_ON_A_CARD.length + 1).split("/")[0]);
+      else setFilter("card", g.key);
+    } else setFilter(groupBy, g.key);
     setTab("detailed");
   };
   const openCard = async (x: Piece) => {
+    if (!x.card || !x.board) return;
     await openDocument(p.projectId, x.board.id);
     setOpenCardId(x.card.id);
   };
@@ -233,7 +266,15 @@ export function TimeReport(p: { projectId: string }) {
         <button class="text-btn" title="The sessions (or the Summary's groups) as a file for Excel or a spreadsheet" onClick={download} disabled={!list().length}>
           Download CSV
         </button>
+        <Show when={canLog()}>
+          <button class="text-btn primary" title="Time for work that is not a card: research, a meeting, a review" onClick={() => setLogging({})}>
+            Log time
+          </button>
+        </Show>
       </div>
+      <Show when={logging()}>
+        {(l) => <LogTimeDialog projectId={p.projectId} categories={data()?.categories ?? []} entry={l().entry} onClose={() => setLogging(null)} />}
+      </Show>
 
       {/* ---------- the period ---------- */}
       <div class="time-bar">
@@ -266,6 +307,7 @@ export function TimeReport(p: { projectId: string }) {
       {/* ---------- filters ---------- */}
       <div class="time-bar">
         <FilterSelect label="Person" value={filters().person} options={options().people} onChange={(v) => setFilter("person", v)} />
+        <FilterSelect label="Category" value={filters().category} options={options().categories} onChange={(v) => setFilter("category", v)} />
         <FilterSelect label="Board" value={filters().board} options={options().boards} onChange={(v) => setFilter("board", v)} />
         <FilterSelect label="Label" value={filters().label} options={[["", "No label"], ...options().labels]} onChange={(v) => setFilter("label", v)} />
         <FilterSelect label="Sprint" value={filters().sprint} options={options().sprints} onChange={(v) => setFilter("sprint", v)} />
@@ -360,7 +402,7 @@ export function TimeReport(p: { projectId: string }) {
             />
           </Show>
           <Show when={tab() === "detailed"}>
-            <Detailed list={list()} onOpen={openCard} />
+            <Detailed list={list()} onOpen={openCard} canChange={canChange} onChange={(entry) => setLogging({ entry })} />
           </Show>
         </Show>
       </Show>
@@ -373,7 +415,10 @@ function Empty(p: { loading: boolean }) {
     <div class="time-empty panel">
       <Show when={!p.loading} fallback={<p>Loading…</p>}>
         <strong>No time in this period</strong>
-        <p>Time is logged on the cards of kanban boards: start the timer on a card, or add time you spent under its Time log.</p>
+        <p>
+          Time is logged on the cards of kanban boards (start the timer on a card, or add time under its Time log), and with Log time for work
+          that is not a card, such as research or a meeting.
+        </p>
       </Show>
     </div>
   );
@@ -675,7 +720,7 @@ function Weekly(p: { list: Piece[]; projectId: string; monday: number; onWeek: (
 
 // ---------- Detailed ----------
 
-function Detailed(p: { list: Piece[]; onOpen: (x: Piece) => void }) {
+function Detailed(p: { list: Piece[]; onOpen: (x: Piece) => void; canChange: (e: TimeEntryRow) => boolean; onChange: (e: TimeEntryRow) => void }) {
   // Newest first, as a log
   const rows = createMemo(() => [...p.list].reverse());
   return (
@@ -688,7 +733,7 @@ function Detailed(p: { list: Piece[]; onOpen: (x: Piece) => void }) {
               <th>Time</th>
               <th class="num">Duration</th>
               <th>Person</th>
-              <th>Card</th>
+              <th>Card or activity</th>
               <th>Board</th>
               <th>Note</th>
             </tr>
@@ -711,14 +756,27 @@ function Detailed(p: { list: Piece[]; onOpen: (x: Piece) => void }) {
                     </div>
                   </td>
                   <td class="time-card-cell">
-                    <button class="link-btn" title="Open the card" onClick={() => p.onOpen(x)}>
-                      <Show when={x.card.ticket}>
-                        <span class="ticket-key">{x.card.ticket}</span>
-                      </Show>
-                      {x.card.title}
-                    </button>
+                    <Show
+                      when={x.card}
+                      fallback={
+                        <Show when={p.canChange(x.entry)} fallback={<FreeName x={x} />}>
+                          <button class="link-btn" title="Change or delete this time" onClick={() => p.onChange(x.entry)}>
+                            <FreeName x={x} />
+                          </button>
+                        </Show>
+                      }
+                    >
+                      {(card) => (
+                        <button class="link-btn" title="Open the card" onClick={() => p.onOpen(x)}>
+                          <Show when={card().ticket}>
+                            <span class="ticket-key">{card().ticket}</span>
+                          </Show>
+                          {card().title}
+                        </button>
+                      )}
+                    </Show>
                   </td>
-                  <td>{x.board.name}</td>
+                  <td>{x.board?.name ?? ""}</td>
                   <td class="time-note" title={x.entry.note || undefined}>
                     {x.entry.note}
                   </td>
@@ -729,5 +787,16 @@ function Detailed(p: { list: Piece[]; onOpen: (x: Piece) => void }) {
         </table>
       </div>
     </section>
+  );
+}
+
+/** Time not on a card in a list: its category as a chip, and what was done */
+function FreeName(p: { x: Piece }) {
+  const category = () => categoryOf(p.x)[1];
+  return (
+    <span class="time-free">
+      <span class="time-category">{category()}</span>
+      <Show when={p.x.entry.activity?.trim()}>{activityName(p.x.entry)}</Show>
+    </span>
   );
 }

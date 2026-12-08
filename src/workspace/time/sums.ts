@@ -1,7 +1,8 @@
 // The sums of a project's time report (TimeReport.tsx): the sessions from the
-// server (server/src/routes/time.rs) cut to the period, filtered, and added up per
-// person, board, card, label, sprint or day; a week as a grid; one line per
-// session; and those as CSV. Plain functions, so they are tested on their own.
+// server (server/src/routes/time.rs), on cards or not (research, meetings: an
+// activity and a category instead), cut to the period, filtered, and added up per
+// person, category, board, card, label, sprint or day; a week as a grid; one line
+// per session; and those as CSV. Plain functions, so they are tested on their own.
 //
 // Days are the browser's own (local time); a session past midnight counts on both days.
 
@@ -58,6 +59,9 @@ export function presetPeriod(p: Preset, now: number): Period {
 /** What a report can be narrowed down to; an empty field: everything */
 export interface Filters {
   person?: string;
+  /** See `categoryOf` */
+  category?: string;
+  /** A board id; "" for time not on a card and not about a board */
   board?: string;
   /** `boardId/cardId` */
   card?: string;
@@ -68,14 +72,27 @@ export interface Filters {
 /** The key of a person: their user id ("" for sessions without one, from the desktop app's own files) */
 export const personKey = (e: TimeEntryRow) => e.userId ?? "";
 export const personName = (e: TimeEntryRow) => e.userName || "Someone";
-/** A card's sprint as a filter key ("" for the backlog) */
-const sprintKey = (c: TimeCard) => c.sprint ?? "";
+/** A card's sprint as a filter key ("" for the backlog; time not on a card has its own) */
+export const NOT_ON_A_CARD = "\u0000free";
+const sprintKey = (c: TimeCard | null) => (c ? (c.sprint ?? "") : NOT_ON_A_CARD);
 
-/** A session with its card and board, and the part of it inside the period */
+/** The category of a session as [key, name]: time on cards is one, the rest by the category it was given */
+export const CARDS = "\u0000cards";
+export function categoryOfEntry(e: TimeEntryRow): [string, string] {
+  if (e.cardId) return [CARDS, "Backlog items"];
+  const c = e.category?.trim() ?? "";
+  return [c, c || "No category"];
+}
+export const categoryOf = (p: { entry: TimeEntryRow }) => categoryOfEntry(p.entry);
+
+/** What a session not on a card was: its activity, else its category */
+export const activityName = (e: TimeEntryRow) => e.activity?.trim() || e.category?.trim() || "Time";
+
+/** A session with its card (none: time not on a card) and board (none: not about one), and the part of it inside the period */
 export interface Piece {
   entry: TimeEntryRow;
-  card: TimeCard;
-  board: TimeBoard;
+  card: TimeCard | null;
+  board: TimeBoard | null;
   start: number;
   end: number;
   ms: number;
@@ -89,19 +106,23 @@ export function pieces(report: TimeReport, period: Period, filters: Filters, now
   const boards = new Map(report.boards.map((b) => [b.id, b]));
   const out: Piece[] = [];
   for (const entry of report.entries) {
-    const card = cards.get(entry.cardId + "\u0000" + entry.boardId);
-    const board = boards.get(entry.boardId);
-    if (!card || !board) continue;
+    const card = entry.cardId ? cards.get(entry.cardId + "\u0000" + entry.boardId) : null;
+    const board = entry.boardId ? (boards.get(entry.boardId) ?? null) : null;
+    // A card's session needs its card and board
+    if (entry.cardId && (!card || !board)) continue;
+    const labels = card?.labels ?? [];
     if (filters.person !== undefined && personKey(entry) !== filters.person) continue;
-    if (filters.board !== undefined && entry.boardId !== filters.board) continue;
+    if (filters.category !== undefined && categoryOfEntry(entry)[0] !== filters.category) continue;
+    if (filters.board !== undefined && (entry.boardId ?? "") !== filters.board) continue;
     if (filters.card !== undefined && `${entry.boardId}/${entry.cardId}` !== filters.card) continue;
-    if (filters.label !== undefined && !(filters.label === "" ? card.labels.length === 0 : card.labels.includes(filters.label))) continue;
-    if (filters.sprint !== undefined && sprintKey(card) !== filters.sprint) continue;
+    if (filters.label !== undefined && !(filters.label === "" ? labels.length === 0 : labels.includes(filters.label))) continue;
+    if (filters.sprint !== undefined && sprintKey(card ?? null) !== filters.sprint) continue;
     const running = entry.endedAt == null;
     const start = Math.max(entry.startedAt, period.from);
-    const end = Math.min(entry.endedAt ?? now, period.to);
-    if (end <= start) continue;
-    out.push({ entry, card, board, start, end, ms: end - start, running });
+    // A timer started after `now` was taken still shows (at 0 so far)
+    const end = Math.max(Math.min(entry.endedAt ?? now, period.to), running && entry.startedAt < period.to ? start : -Infinity);
+    if (end < start || (end === start && !running)) continue;
+    out.push({ entry, card: card ?? null, board, start, end, ms: end - start, running });
   }
   return out.sort((a, b) => a.start - b.start);
 }
@@ -120,12 +141,13 @@ export function perDay(start: number, end: number): [string, number][] {
 
 // ---------- grouping ----------
 
-export type GroupBy = "person" | "board" | "card" | "label" | "sprint" | "day";
+export type GroupBy = "person" | "category" | "board" | "card" | "label" | "sprint" | "day";
 
 export const GROUP_NAMES: Record<GroupBy, string> = {
   person: "Person",
+  category: "Category",
   board: "Board",
-  card: "Card",
+  card: "Card or activity",
   label: "Label",
   sprint: "Sprint",
   day: "Day",
@@ -136,14 +158,21 @@ function groupsOf(p: Piece, by: GroupBy): [string, string, number][] {
   switch (by) {
     case "person":
       return [[personKey(p.entry), personName(p.entry), p.ms]];
+    case "category": {
+      const [key, name] = categoryOf(p);
+      return [[key, name, p.ms]];
+    }
     case "board":
-      return [[p.board.id, p.board.name, p.ms]];
+      return p.board ? [[p.board.id, p.board.name, p.ms]] : [["", "No board", p.ms]];
     case "card":
-      return [[p.board.id + "/" + p.card.id, cardName(p.card), p.ms]];
+      // Time not on a card: one group per category and activity
+      return p.card && p.board
+        ? [[p.board.id + "/" + p.card.id, cardName(p.card), p.ms]]
+        : [[`${NOT_ON_A_CARD}/${p.entry.category ?? ""}/${activityName(p.entry)}`, activityName(p.entry), p.ms]];
     case "label":
-      return p.card.labels.length ? p.card.labels.map((l) => [l, l, p.ms]) : [["", "No label", p.ms]];
+      return p.card?.labels.length ? p.card.labels.map((l) => [l, l, p.ms]) : [["", "No label", p.ms]];
     case "sprint":
-      return [[sprintKey(p.card), p.card.sprint ?? "Backlog", p.ms]];
+      return [[sprintKey(p.card), p.card ? (p.card.sprint ?? "Backlog") : "Not on a card", p.ms]];
     case "day":
       return perDay(p.start, p.end).map(([d, ms]) => [d, d, ms]);
   }
@@ -155,7 +184,7 @@ export interface Group {
   key: string;
   name: string;
   ms: number;
-  /** The cards time was spent on in it */
+  /** The cards time was spent on in it (time not on a card does not count) */
   cards: number;
   /** For a card: its estimate and total as the board shows them */
   card?: TimeCard;
@@ -172,11 +201,11 @@ export function summarize(list: Piece[], by: GroupBy, sub?: GroupBy): Group[] {
     for (const [key, name, ms] of groupsOf(p, by)) {
       let g = groups.get(key);
       if (!g) {
-        g = { group: { key, name, ms: 0, cards: 0, ...(by === "card" ? { card: p.card } : {}) }, cards: new Set(), pieces: [] };
+        g = { group: { key, name, ms: 0, cards: 0, ...(by === "card" && p.card ? { card: p.card } : {}) }, cards: new Set(), pieces: [] };
         groups.set(key, g);
       }
       g.group.ms += ms;
-      g.cards.add(p.board.id + "/" + p.card.id);
+      if (p.card && p.board) g.cards.add(p.board.id + "/" + p.card.id);
       // Only the part in this group goes into its subgroups (a day's part of a session)
       g.pieces.push(by === "day" ? { ...p, ...dayPart(p, key) } : p);
     }
@@ -295,7 +324,7 @@ export const toCsv = (rows: string[][]) => "﻿" + rows.map((r) => r.map(field).
 /** One line per session (the Detailed tab) */
 export function detailedCsv(list: Piece[]): string {
   return toCsv([
-    ["Date", "Start", "End", "Duration (h)", "Duration (h:mm)", "Person", "Board", "Ticket", "Card", "Column", "Labels", "Sprint", "Note"],
+    ["Date", "Start", "End", "Duration (h)", "Duration (h:mm)", "Person", "Category", "Activity", "Board", "Ticket", "Card", "Column", "Labels", "Sprint", "Note"],
     ...list.map((p) => [
       dayKey(p.start),
       time(p.start),
@@ -303,12 +332,14 @@ export function detailedCsv(list: Piece[]): string {
       hours(p.ms),
       hmm(p.ms),
       personName(p.entry),
-      p.board.name,
-      p.card.ticket ?? "",
-      p.card.title,
-      p.card.column,
-      p.card.labels.join("; "),
-      p.card.sprint ?? "",
+      categoryOf(p)[1],
+      p.card ? "" : (p.entry.activity ?? ""),
+      p.board?.name ?? "",
+      p.card?.ticket ?? "",
+      p.card?.title ?? "",
+      p.card?.column ?? "",
+      p.card?.labels.join("; ") ?? "",
+      p.card?.sprint ?? "",
       p.entry.note ?? "",
     ]),
   ]);

@@ -286,3 +286,98 @@
     gap: 16px;
   }
 }
+
+/* ---------- time not on a card (LogTime.tsx) ---------- */
+
+.log-time {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, calc(100vw - 48px));
+}
+.log-time-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.log-time label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.log-time .panel-field {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+.log-time-row {
+  display: flex;
+  gap: 10px;
+}
+.log-time-when {
+  align-items: flex-end;
+}
+.log-time-when label:first-child {
+  flex: 1.4;
+}
+.log-time-hours {
+  flex: none;
+  padding-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.log-time-running {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1.6;
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.log-time-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.log-time-actions .spacer {
+  flex: 1;
+}
+@media (max-width: 520px) {
+  .log-time-row {
+    flex-wrap: wrap;
+  }
+  /* The date on a line of its own, from and to beside each other under it */
+  .log-time-when label:first-child {
+    flex: 1 1 100%;
+  }
+  .log-time-when label {
+    flex: 1 1 35%;
+  }
+  .log-time-row > label {
+    min-width: 140px;
+  }
+}
+
+/* In the Detailed list: a category as a chip, then what was done */
+.time-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.time-category {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--hover);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
