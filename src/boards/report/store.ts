@@ -96,9 +96,9 @@ export function addBlock(block: ReportBlock, afterId?: string) {
   );
 }
 
-/** Changes a block (its fields as given) */
+/** Changes a block (its fields as given), in place: what shows it stays (an open settings panel) */
 export function updateBlock(id: string, changes: Partial<ReportBlock>) {
-  change(() => setReport("blocks", (bs) => bs.map((b) => (b.id === id ? ({ ...b, ...changes } as ReportBlock) : b))));
+  change(() => setReport("blocks", (b) => b.id === id, changes as never));
 }
 
 export function removeBlock(id: string) {

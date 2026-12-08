@@ -1,11 +1,11 @@
 /* ---------- report boards (src/boards/report/) ---------- */
 
+/* Fills the editor (which does not scroll) and scrolls itself, its content at most 1100px wide */
 .report-view {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   overflow: auto;
-  width: min(1100px, 100%);
-  margin: 0 auto;
-  padding: 24px 32px 80px;
+  padding: 24px max(32px, calc((100% - 1100px) / 2)) 80px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -167,6 +167,10 @@
     padding-right: 12px;
     padding-left: 12px;
   }
+  .report-period {
+    margin-right: -4px;
+    margin-left: -4px;
+  }
   .report-period > .segmented {
     max-width: 100%;
     overflow-x: auto;
@@ -175,4 +179,95 @@
   .report-period > .segmented button {
     white-space: nowrap;
   }
+}
+
+/* Settings of time and budget blocks */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.report-own-period {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.report-own-period .report-period,
+.report-settings .report-period {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.report-hours {
+  width: 100px;
+}
+
+/* A budget */
+.report-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+.report-budget-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.report-budget-numbers > div {
+  display: flex;
+  flex-direction: column;
+}
+.report-budget-numbers strong {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.report-budget-numbers span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.report-budget.over .report-budget-numbers > div:last-child strong,
+.report-budget.over .report-budget-numbers > div:last-child span {
+  color: var(--danger);
+}
+.report-budget-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.report-budget-part {
+  display: grid;
+  grid-template-columns: minmax(80px, 200px) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.report-budget-part > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.report-budget-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.report-budget-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.report-budget-part strong {
+  font-variant-numeric: tabular-nums;
+}
+/* A group name in a Summary that cannot be clicked */
+.time-group-name {
+  font-weight: 600;
 }
