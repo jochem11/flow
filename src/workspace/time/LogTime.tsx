@@ -2,13 +2,15 @@
 // What it was, what kind of work, optionally the board it was about, and when;
 // or start a timer for it. Also changes or removes a session logged before.
 
-import { createSignal, For, Show } from "solid-js";
+import { createResource, createSignal, For, Show } from "solid-js";
 import { errMsg } from "../../core/api";
 import { toast } from "../../core/toast";
-import type { TimeEntryRow } from "../../core/types";
+import { roleCanEdit } from "../../core/roles";
+import { get } from "../../core/server";
+import type { TimeEntryRow, TimeReport } from "../../core/types";
 import { Dialog } from "../../ui/Dialog";
 import { forgetFreeTimer, startFreeTimer, syncFreeTimer } from "../../boards/kanban/timer";
-import { docsOf } from "../workspace";
+import { docsOf, projects } from "../workspace";
 import { categorySuggestions, changeTime, deleteTime, logTime } from "./freeTime";
 import { dayKey, startOfDay } from "./sums";
 
@@ -27,9 +29,12 @@ const join = (date: string, time: string) => {
 const quarter = (t: number) => t - (t % (15 * 60_000));
 
 export function LogTimeDialog(p: {
+  /** The project to log in (with `pickProject`: the one picked first) */
   projectId: string;
-  /** The categories the project uses */
-  categories: string[];
+  /** Lets the project be chosen: the projects on the server you may change */
+  pickProject?: boolean;
+  /** The categories the project uses (none: read from the server) */
+  categories?: string[];
   /** A session to change; none: a new one */
   entry?: TimeEntryRow;
   onClose: () => void;
@@ -38,6 +43,14 @@ export function LogTimeDialog(p: {
   const running = !!e && e.endedAt == null;
   const end0 = e?.endedAt ?? quarter(Date.now());
   const start0 = e?.startedAt ?? end0 - 3_600_000;
+  const [project, setProject] = createSignal(p.projectId);
+  const choices = () => projects().filter((x) => x.role && roleCanEdit(x.role)).sort((a, b) => a.name.localeCompare(b.name));
+  const [loaded] = createResource(
+    () => (p.categories ? null : project()),
+    // An empty period: only the categories the project uses
+    (id) => get<TimeReport>(`/projects/${id}/time?from=0&to=1`).then((r) => r.categories),
+  );
+  const categories = () => p.categories ?? loaded() ?? [];
   const [activity, setActivity] = createSignal(e?.activity ?? "");
   const [category, setCategory] = createSignal(e?.category ?? "");
   const [board, setBoard] = createSignal(e?.boardId ?? "");
@@ -45,7 +58,7 @@ export function LogTimeDialog(p: {
   const [from, setFrom] = createSignal(timeField(start0));
   const [to, setTo] = createSignal(timeField(end0));
   const [busy, setBusy] = createSignal(false);
-  const boards = () => [...docsOf(p.projectId)].sort((a, b) => a.name.localeCompare(b.name));
+  const boards = () => [...docsOf(project())].sort((a, b) => a.name.localeCompare(b.name));
   const what = () => ({ activity: activity().trim(), category: category().trim(), documentId: board() || null });
   const filled = () => !!(activity().trim() || category().trim());
 
@@ -80,7 +93,7 @@ export function LogTimeDialog(p: {
         await syncFreeTimer();
       } else {
         const { start, end } = span();
-        await (e ? changeTime(e.id, { ...what(), startedAt: start, endedAt: end }) : logTime(p.projectId, { ...what(), startedAt: start, endedAt: end }));
+        await (e ? changeTime(e.id, { ...what(), startedAt: start, endedAt: end }) : logTime(project(), { ...what(), startedAt: start, endedAt: end }));
       }
     });
   const remove = () =>
@@ -99,6 +112,26 @@ export function LogTimeDialog(p: {
         }}
       >
         <p class="log-time-hint">For work that is not a card on a board: research, a meeting, a review. Time on a card is logged on the card.</p>
+        <Show when={p.pickProject && !e}>
+          <label>
+            <span>Project</span>
+            <select
+              class="panel-field"
+              onChange={(ev) => {
+                setProject(ev.currentTarget.value);
+                setBoard("");
+              }}
+            >
+              <For each={choices()}>
+                {(x) => (
+                  <option value={x.id} selected={x.id === project()}>
+                    {x.name}
+                  </option>
+                )}
+              </For>
+            </select>
+          </label>
+        </Show>
         <label>
           <span>What did you do?</span>
           <input class="panel-field" value={activity()} placeholder="Compared payment providers" autofocus onInput={(ev) => setActivity(ev.currentTarget.value)} />
@@ -108,7 +141,7 @@ export function LogTimeDialog(p: {
             <span>Category</span>
             <input class="panel-field" list="log-time-categories" value={category()} placeholder="Research" onInput={(ev) => setCategory(ev.currentTarget.value)} />
             <datalist id="log-time-categories">
-              <For each={categorySuggestions(p.categories)}>{(c) => <option value={c} />}</For>
+              <For each={categorySuggestions(categories())}>{(c) => <option value={c} />}</For>
             </datalist>
           </label>
           <label>
@@ -167,7 +200,7 @@ export function LogTimeDialog(p: {
               class="text-btn"
               title="Start a timer for this now (it stops any other timer)"
               disabled={busy() || !filled()}
-              onClick={() => void run(() => startFreeTimer(p.projectId, what()))}
+              onClick={() => void run(() => startFreeTimer(project(), what()))}
             >
               Start timer
             </button>

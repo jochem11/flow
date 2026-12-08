@@ -623,3 +623,9 @@
     font-size: 0;
   }
 }
+.sum-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}

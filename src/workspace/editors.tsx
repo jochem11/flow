@@ -208,6 +208,11 @@ export function ProjectView(p: { projectId: string }) {
             />
           </Show>
 
+          {/* The time spent in the project: only for projects on the server */}
+          <Show when={proj().role}>
+            <ProjectTime projectId={p.projectId} />
+          </Show>
+
           {/* The project's look: only for projects on the server */}
           <Show when={proj().role}>
             <h3 class="section-title">Look</h3>
@@ -216,11 +221,6 @@ export function ProjectView(p: { projectId: string }) {
 
           <h3 class="section-title">Wiki</h3>
           <WikiSettings project={proj()} editable={editable()} />
-
-          {/* Time spent on the kanban boards: only for projects on the server */}
-          <Show when={proj().role}>
-            <ProjectTime projectId={p.projectId} />
-          </Show>
 
           <h3 class="section-title">New in this project</h3>
           <div class="new-doc-grid">

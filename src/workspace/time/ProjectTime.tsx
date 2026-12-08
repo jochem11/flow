@@ -1,5 +1,6 @@
 // On a project's page: the time spent this week and last week, the way to its
-// time report (TimeReport.tsx), and logging time that is not on a card.
+// quick overview (TimeReport.tsx) and to a new report board, and logging time
+// that is not on a card.
 
 import { createResource, createSignal, onCleanup, Show } from "solid-js";
 import { roleCanEdit } from "../../core/roles";
@@ -10,6 +11,7 @@ import type { TimeReport } from "../../core/types";
 import { formatHours } from "../../boards/kanban/kanban";
 import { openTimeReport, projectById } from "../workspace";
 import { HOUR, pieces, presetPeriod, totalMs } from "./sums";
+import { newTimeReport } from "./TimeNav";
 
 export function ProjectTime(p: { projectId: string }) {
   const [weeks, { refetch }] = createResource(
@@ -52,8 +54,13 @@ export function ProjectTime(p: { projectId: string }) {
             Log time
           </button>
         </Show>
-        <button class="text-btn" onClick={() => void openTimeReport(p.projectId)}>
-          Open the time report
+        <Show when={roleCanEdit(projectById(p.projectId)?.role)}>
+          <button class="text-btn" title="A report board of the project's time, to keep and add to" onClick={() => void newTimeReport(p.projectId)}>
+            New report
+          </button>
+        </Show>
+        <button class="text-btn primary" title="Every session, by person, card or category, per day or week" onClick={() => void openTimeReport(p.projectId)}>
+          Open
         </button>
       </div>
       <Show when={logging()}>

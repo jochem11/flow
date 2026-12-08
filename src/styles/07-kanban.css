@@ -1125,3 +1125,31 @@ textarea.kd-input {
 .timer-indicator-stop:hover {
   background: color-mix(in srgb, var(--accent) 85%, black);
 }
+
+/* "Track time" at the bottom of the sidebar, where the running timer shows */
+.track-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 8px 0;
+  padding: 7px 10px;
+  border: 1px dashed var(--panel-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.track-time:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.track-time svg {
+  width: 15px;
+  height: 15px;
+}
+.kd-time-all {
+  display: block;
+  margin-top: 8px;
+}

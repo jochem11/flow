@@ -39,6 +39,7 @@ import { AccountMenu } from "../account/AccountMenu";
 import { NewBoardDialog } from "./BoardDialogs";
 import { boardTypeOf } from "./boardTypes";
 import { PagesNode } from "../wiki/PageTree";
+import { TimeNode, TrackTimeButton } from "./time/TimeNav";
 import { InboxButton } from "./comments/InboxButton";
 
 // ---------- sidebar UI state (local only, not saved to the backend) ----------
@@ -520,6 +521,7 @@ export function Sidebar() {
         </Show>
       </nav>
       <TimerIndicator />
+      <TrackTimeButton />
       <AccountMenu />
     </aside>
   );
@@ -529,7 +531,8 @@ function ProjectNode(p: { project: Project }) {
   const id = () => p.project.id;
   const active = () => {
     const v = view();
-    return (v.type === "project" || v.type === "time") && v.projectId === id();
+    // The time overview is its own row, unless that row is folded away
+    return (v.type === "project" || (v.type === "time" && !isOpen(id()))) && v.projectId === id();
   };
   return (
     <div class="tree-group">
@@ -560,6 +563,10 @@ function ProjectNode(p: { project: Project }) {
       <Show when={isOpen(id())}>
         <Show when={p.project.wiki?.enabled}>
           <PagesNode project={p.project} depth={1} />
+        </Show>
+        {/* Time is kept on the server */}
+        <Show when={p.project.role && !filtering()}>
+          <TimeNode project={p.project} depth={1} />
         </Show>
         <Level project={p.project} parentId={null} depth={1} />
       </Show>
