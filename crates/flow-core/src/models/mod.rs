@@ -21,6 +21,7 @@ mod kanban;
 mod personal;
 mod project;
 mod text;
+mod time;
 mod wiki;
 
 pub use access::*;
@@ -35,6 +36,7 @@ pub use kanban::*;
 pub use personal::*;
 pub use project::*;
 pub use text::*;
+pub use time::*;
 pub use wiki::*;
 
 #[cfg(test)]
