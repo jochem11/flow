@@ -5,7 +5,7 @@ import { colorClass, tintVars } from "../../core/colors";
 import { ColorPicker } from "../../ui/ColorPicker";
 import { canComment, canEdit } from "../../core/access";
 import { startThread } from "../../workspace/comments/commentStore";
-import { openDoc } from "../../workspace/workspace";
+import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { createSignal, For, Show, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import {
@@ -40,6 +40,7 @@ import {
   updateLabel,
   updateTimeEntry,
   addTimeEntry,
+  setOpenCardId,
   isMine,
   timeByPerson,
   toggleAssignee,
@@ -669,6 +670,19 @@ function TimeLog(p: { card: KanbanCard }) {
         <div class="kd-time-log">
           <For each={entries()}>{(e) => <TimeEntryRow cardId={p.card.id} entry={e} />}</For>
         </div>
+      </Show>
+      {/* Time is kept on the server: the time of the whole project, this card's among it */}
+      <Show when={projectById(openDoc()?.projectId ?? "")?.role}>
+        <button
+          class="kd-link kd-time-all"
+          onClick={() => {
+            const id = openDoc()!.projectId;
+            setOpenCardId(null);
+            void openTimeReport(id);
+          }}
+        >
+          All time in the project →
+        </button>
       </Show>
     </section>
   );
