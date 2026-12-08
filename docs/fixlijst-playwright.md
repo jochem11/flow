@@ -5,11 +5,12 @@ Drie echte bugs en tien kleinere punten, gevonden met Playwright (headless Chrom
 netwerkrequests; de enige 4xx-responses kwamen van foutpaden die bewust zijn opgezocht (fout
 wachtwoord, ongeldige links).
 
-Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de repo.
+Vink elk punt af zodra het gefixt is. Stand 8 december: alles gefixt behalve de kleine dingen in
+de diagrammen (zie hieronder). Paden zijn relatief aan de root van de repo.
 
 ## Bugs
 
-- [ ] **Owner-paneel (wie mag wat op dit board) is onzichtbaar, op elk board**
+- [x] **Owner-paneel (wie mag wat op dit board) is onzichtbaar, op elk board**
 
   Klik op "Owner" in de topbalk: het paneel `.access-panel` opent wel (380×252 px, met inhoud),
   maar je ziet alleen een dunne lijn onder de topbalk. Oorzaak: `.doc-header { overflow: hidden }`
@@ -22,7 +23,10 @@ Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de rep
   Fixrichting: render het paneel via een `Portal` (zoals [src/ui/Dialog.tsx](../src/ui/Dialog.tsx))
   met `position: fixed`, of zet de overflow alleen op de onderdelen die inklappen.
 
-- [ ] **Velden met class `panel-field` missen hun opmaak, en worden rood zodra je erin klikt**
+  Gefixt met [src/ui/Popover.tsx](../src/ui/Popover.tsx); het Checks-paneel van diagrammen in de
+  topbalk had hetzelfde probleem en gebruikt die nu ook.
+
+- [x] **Velden met class `panel-field` missen hun opmaak, en worden rood zodra je erin klikt**
 
   Commit `d84c519` ("Lite: no code features…") verwijderde de basisregel voor
   `.lang-select, .vis-select, .panel-field, .type-input` (hoogte 28px, padding 0 7px, rand 1px
@@ -37,7 +41,7 @@ Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de rep
   Fixrichting: zet de basisregel terug (zonder `.lang-select`) en maak `:focus` weer
   `border-color: var(--accent)`, los van `.invalid`.
 
-- [ ] **Cmd+K in een document plakt de URL achter de selectie in plaats van de selectie te linken**
+- [x] **Cmd+K in een document plakt de URL achter de selectie in plaats van de selectie te linken**
 
   Selecteer tekst, druk Cmd+K, plak een URL en druk Enter: het resultaat is
   `woord<a>https://…</a>`. Met de linkknop in de toolbar wordt de selectie wel correct gelinkt.
@@ -47,54 +51,57 @@ Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de rep
 
   Eerst handmatig nagaan in een echte browser: dit is alleen headless gezien.
 
+  **Geen bug** (8 december): Playwright drukte Cmd+K in dezelfde milliseconde als de selectie werd
+  gemaakt, voordat de editor die had overgenomen. Met een normale pauze wordt de selectie gelinkt.
+
 ## Layout en kleinere punten
 
-- [ ] **Kanban-kaartdialoog: sluitknop staat midden bovenin**
+- [x] **Kanban-kaartdialoog: sluitknop staat midden bovenin**
 
   In een dialoog van x=250 tot 1190 staat × op x=732: rechts van de linkerkolom in plaats van
   rechtsboven. Ook op mobiel. Component:
   [src/boards/kanban/KanbanCardDialog.tsx](../src/boards/kanban/KanbanCardDialog.tsx) (`.kd-top`).
 
-- [ ] **Kanban-kaartdialoog: datumveld "Due" steekt buiten de rechterkolom**
+- [x] **Kanban-kaartdialoog: datumveld "Due" steekt buiten de rechterkolom**
 
   Het veld eindigt op x=1187, 3px van de rand van de dialoog; de andere velden stoppen op 1165.
 
-- [ ] **`[[`-suggesties in de wiki noemen elk diagram "Flowchart"**
+- [x] **`[[`-suggesties in de wiki noemen elk diagram "Flowchart"**
 
   Activity diagram, Class diagram en Mind map krijgen het label Flowchart. Oorzaak:
   `KIND_LABEL[d.kind]` in [src/wiki/editor/docLink.tsx:34](../src/wiki/editor/docLink.tsx#L34);
   elk diagram heeft kind `flow`. Gebruik het diagramtype, zoals de sidebar al doet.
 
-- [ ] **Sjabloonkiezer heet "New eer diagram"**
+- [x] **Sjabloonkiezer heet "New eer diagram"**
 
   Door `.toLowerCase()` in [src/workspace/BoardDialogs.tsx:100](../src/workspace/BoardDialogs.tsx#L100).
 
-- [ ] **Cmd+K-zoekresultaten tonen ruwe markdown en HTML**
+- [x] **Cmd+K-zoekresultaten tonen ruwe markdown en HTML**
 
   Zoek op tekst in een tabelcel: het fragment toont `--- | --- | <br>celtekst<br> | cel2<br>`.
   Strip markdown-syntax en tags uit het fragment.
 
-- [ ] **Naamveld van een board is een paar pixels te smal**
+- [x] **Naamveld van een board is een paar pixels te smal**
 
   "PW Document" wordt "PW Documen": `scrollWidth` 112 tegen `clientWidth` 109 in
   `input[aria-label="Document name"]`. Ook in de gastweergave, waar ruimte genoeg is.
 
-- [ ] **Commentaarformulier: label "On the board" overlapt de rand van het tekstvak**
+- [x] **Commentaarformulier: label "On the board" overlapt de rand van het tekstvak**
 
   Zichtbaar na Comments → New comment. Label-tekst:
   [src/workspace/comments/Comments.tsx:56](../src/workspace/comments/Comments.tsx#L56).
 
-- [ ] **Te kort nieuw wachtwoord: knop wordt alleen uitgeschakeld**
+- [x] **Te kort nieuw wachtwoord: knop wordt alleen uitgeschakeld**
 
   In Account settings geeft "Change password" geen uitleg. Toon bijvoorbeeld "Minimaal 8 tekens"
   (de server-regel in `check_password`, [server/src/auth.rs:257](../server/src/auth.rs#L257)).
 
-- [ ] **Na uitloggen kom je op "Open this board in the Flow app?"**
+- [x] **Na uitloggen kom je op "Open this board in the Flow app?"**
 
   De URL blijft `/d/<board>`, dus je krijgt de app-keuze in plaats van het inlogscherm. Ga na
   uitloggen naar `/`.
 
-- [ ] **Melding voor een ongeldige uitnodiging is krom**
+- [x] **Melding voor een ongeldige uitnodiging is krom**
 
   Er staat "This invitation (it may have expired or been answered) not found", omdat
   `AppError::not_found` er " not found" achter plakt. Plekken:
@@ -112,7 +119,7 @@ Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de rep
 
 ## Toegankelijkheid
 
-- [ ] **Dialogen missen `role="dialog"` en `aria-modal`**
+- [x] **Dialogen missen `role="dialog"` en `aria-modal`**
 
   Het gaat om [src/ui/Dialog.tsx](../src/ui/Dialog.tsx) (gebruikt door Share, Account, Version
   history, de sjabloonkiezer en meer), [src/ui/PreviewDialog.tsx](../src/ui/PreviewDialog.tsx),
@@ -121,7 +128,7 @@ Vink elk punt af zodra het gefixt is. Paden zijn relatief aan de root van de rep
   [src/account/UploadDialog.tsx](../src/account/UploadDialog.tsx). De kanban-kaartdialoog heeft
   het wel. Focus-trapping is niet getest.
 
-- [ ] **Uitklappijltjes in de sidebar hebben geen toegankelijke naam**
+- [x] **Uitklappijltjes in de sidebar hebben geen toegankelijke naam**
 
   `button.twisty` naast projecten heeft geen tekst, `title` of `aria-label`. Geef ze bijvoorbeeld
   `aria-label="Uitklappen"` met `aria-expanded`.
