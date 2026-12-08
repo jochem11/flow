@@ -10,7 +10,7 @@ import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
 import { IconChart, IconClock, IconText } from "../../ui/icons";
 import { GROUP_NAMES, HOUR, pieces, startOfWeek, summarize, totalMs, type Filters } from "../../workspace/time/sums";
 import { Detailed, FilterSelect, filterOptions, GROUPS, hrs, openCardOf, pct, Summary, TimeChart, Totals, Weekly } from "../../workspace/time/views";
-import { PeriodPicker, periodRange } from "./period";
+import { PeriodPicker, periodRange, PRESETS } from "./period";
 import { report, uid, updateBlock } from "./store";
 import { effectivePeriod, useNow, useTimeData } from "./timeData";
 import { budgetState } from "./budget";
@@ -235,6 +235,13 @@ function TimeBlockSettings(p: BlockProps<"time">) {
 
 // ---------- budget ----------
 
+/** Over what a budget counts, in words */
+function periodLabel(p: ReportPeriod | null | undefined): string {
+  if (!p || p.kind === "all") return "Counted over all time";
+  if (p.kind === "preset") return `Counted over ${PRESETS.find((x) => x.id === p.preset)?.label.toLowerCase() ?? p.preset}`;
+  return `Counted from ${new Date(p.from).toLocaleDateString()} to ${new Date(p.to - 1).toLocaleDateString()}`;
+}
+
 function BudgetBlockView(p: BlockProps<"budget">) {
   // A budget counts all time, unless it has a period of its own
   const t = useBlockTime({ projectId: p.projectId, period: () => p.block.period ?? { kind: "all" }, filters: () => p.block.filters ?? {} });
@@ -259,6 +266,7 @@ function BudgetBlockView(p: BlockProps<"budget">) {
             <strong>{budget() ? formatHours(state().rest) : "–"}</strong>
             <span>{over() ? "over budget" : "left"}</span>
           </div>
+          <span class="report-budget-period">{periodLabel(p.block.period)}</span>
         </div>
         <Show when={budget() > 0} fallback={<p class="import-note">Set a budget of hours in its settings.</p>}>
           <div class="sum-meter" classList={{ over: over() }}>

@@ -44,6 +44,7 @@ import { TopBar } from "../workspace/TopBar";
 import { TOOL_KEYS, toolOffered } from "../boards/flow/Toolbar";
 import { CommandPalette, openPalette } from "../workspace/CommandPalette";
 import { redoChart, undoChart } from "../boards/chart/store";
+import { redoReport, undoReport } from "../boards/report/store";
 import { openShortcuts, ShortcutSheet } from "./Shortcuts";
 import "../styles/index.css";
 // Editing together: joins the room of every board opened from the server
@@ -130,6 +131,18 @@ export default function App() {
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
         redoChart();
+      }
+      return;
+    }
+    // A report board: undo and redo of its blocks (not while typing in one)
+    if (openDoc()?.kind === "report") {
+      if (edit && mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redoReport();
+        else undoReport();
+      } else if (edit && mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redoReport();
       }
       return;
     }

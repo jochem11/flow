@@ -271,3 +271,9 @@
 .time-group-name {
   font-weight: 600;
 }
+.report-budget-period {
+  align-self: flex-end;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}

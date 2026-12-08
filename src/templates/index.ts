@@ -310,9 +310,57 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "bugs", kind: "kanban", name: "Bug tracker", description: "From new to closed, labelled by severity", make: bugs },
   { id: "revenue", kind: "chart", name: "Monthly revenue", description: "Two years side by side, month by month", make: revenueChart },
   { id: "visitors", kind: "chart", name: "Where visitors come from", description: "One whole split into its parts", make: visitorsChart },
+  { id: "time-report", kind: "report", name: "Time report", description: "Totals, a chart per day, per person and category, each session", make: timeReport },
+  { id: "timesheet", kind: "report", name: "Weekly timesheet", description: "The week per person and per card", make: timesheet },
+  { id: "budget", kind: "report", name: "Budget", description: "Hours against a budget, by category and person", make: budgetReport },
   { id: "meeting", kind: "text", name: "Meeting notes", description: "Agenda, notes, decisions, action items", make: () => text(MEETING) },
   { id: "spec", kind: "text", name: "Feature spec", description: "Problem, goal, proposal, open questions", make: () => text(SPEC) },
 ];
+
+// ---------- reports ----------
+
+function timeReport(): DocContent {
+  return {
+    kind: "report",
+    data: {
+      period: { kind: "preset", preset: "thisWeek" },
+      blocks: [
+        { type: "time", id: uid(), title: "", view: "totals", groupBy: "person", filters: {} },
+        { type: "time", id: uid(), title: "", view: "chart", groupBy: "person", filters: {} },
+        { type: "time", id: uid(), title: "", view: "summary", groupBy: "person", subBy: "category", filters: {} },
+        { type: "time", id: uid(), title: "", view: "summary", groupBy: "category", subBy: "person", filters: {} },
+        { type: "time", id: uid(), title: "", view: "detailed", groupBy: "person", filters: {} },
+      ],
+    },
+  };
+}
+
+function timesheet(): DocContent {
+  return {
+    kind: "report",
+    data: {
+      period: { kind: "preset", preset: "thisWeek" },
+      blocks: [
+        { type: "time", id: uid(), title: "", view: "weekly", groupBy: "person", filters: {} },
+        { type: "time", id: uid(), title: "Week per card or activity", view: "weekly", groupBy: "card", filters: {} },
+      ],
+    },
+  };
+}
+
+function budgetReport(): DocContent {
+  return {
+    kind: "report",
+    data: {
+      period: { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: "# Budget\n\nWhat this budget is for, and who keeps an eye on it." },
+        { type: "budget", id: uid(), title: "Hours in all", hours: 80, filters: {}, splitBy: "category" },
+        { type: "time", id: uid(), title: "This month per person", view: "summary", groupBy: "person", subBy: "category", filters: {} },
+      ],
+    },
+  };
+}
 
 // ---------- charts ----------
 
