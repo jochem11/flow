@@ -1,0 +1,383 @@
+/* ---------- time report (src/workspace/time/) ---------- */
+
+.time-view {
+  flex: 1;
+  overflow: auto;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 28px 32px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.time-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.time-head h1 {
+  margin: 0 0 0 4px;
+  font-size: 26px;
+  font-weight: 700;
+}
+.time-head .crumb {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.time-head .crumb:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.time-view .spacer {
+  flex: 1;
+}
+.time-view .muted {
+  color: var(--text-muted);
+}
+
+/* A row of controls: the period, the filters, the view */
+.time-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.time-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.time-dates input,
+.filter-select,
+.time-group select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.filter-select.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.filter-chip {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.filter-chip.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.time-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.time-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.time-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.time-empty {
+  padding: 28px;
+  text-align: center;
+  box-shadow: none;
+}
+.time-empty p {
+  margin: 6px auto 0;
+  max-width: 460px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* The chart: the drawing from boards/chart/render.ts, with its tooltip */
+.time-chart {
+  padding: 8px;
+}
+.time-chart-area {
+  position: relative;
+}
+
+/* The tables */
+.time-table td {
+  vertical-align: middle;
+}
+.time-table tfoot td {
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 0;
+  font-weight: 600;
+}
+/* What a cell holds side by side (the cell itself stays a table cell, for its border) */
+.time-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.time-group-row .twisty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.time-group-row .twisty svg {
+  transition: transform 0.15s;
+}
+.time-group-row .twisty.open svg {
+  transform: rotate(90deg);
+}
+.time-drill {
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+}
+.time-drill:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.time-sub-row td {
+  color: var(--text-muted);
+}
+.time-sub-row td:first-child {
+  padding-left: 46px;
+}
+/* The share of the total, as a thin bar behind the number */
+.time-share {
+  position: relative;
+  min-width: 90px;
+}
+.time-share-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 4px;
+  height: 3px;
+  max-width: calc(100% - 20px);
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.55;
+}
+.time-table .sum-meter {
+  min-width: 160px;
+}
+.time-week th.today {
+  color: var(--accent);
+}
+.time-week .muted {
+  color: var(--text-muted);
+}
+.time-week-bar {
+  margin-bottom: 4px;
+}
+.time-week-name {
+  max-width: 240px;
+}
+.time-week-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.time-clock {
+  font-variant-numeric: tabular-nums;
+}
+.time-running {
+  color: var(--accent);
+  font-weight: 600;
+}
+.time-card-cell .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  overflow: hidden;
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.time-card-cell .link-btn:hover {
+  color: var(--accent);
+}
+.time-note {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+/* On the project's page */
+.project-time {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+.project-time > div {
+  display: flex;
+  flex-direction: column;
+}
+.project-time strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.project-time span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.project-time .spacer {
+  flex: 1;
+}
+
+/* Room for the menu button, where it shows (as the project page) */
+@media (max-width: 900px), (max-height: 500px) {
+  .time-view {
+    padding-top: 64px;
+  }
+}
+
+@media (max-width: 700px) {
+  .time-view {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  /* The periods in one row that scrolls, not wrapped words */
+  .time-bar > .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .time-bar > .segmented button {
+    white-space: nowrap;
+  }
+  .time-group {
+    margin-left: 0;
+  }
+  .project-time {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
+/* ---------- time not on a card (LogTime.tsx) ---------- */
+
+.log-time {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, calc(100vw - 48px));
+}
+.log-time-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+.log-time label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.log-time .panel-field {
+  width: 100%;
+  height: 32px;
+  font-size: 13px;
+}
+.log-time-row {
+  display: flex;
+  gap: 10px;
+}
+.log-time-when {
+  align-items: flex-end;
+}
+.log-time-when label:first-child {
+  flex: 1.4;
+}
+.log-time-hours {
+  flex: none;
+  padding-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.log-time-running {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1.6;
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.log-time-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.log-time-actions .spacer {
+  flex: 1;
+}
+@media (max-width: 520px) {
+  .log-time-row {
+    flex-wrap: wrap;
+  }
+  /* The date on a line of its own, from and to beside each other under it */
+  .log-time-when label:first-child {
+    flex: 1 1 100%;
+  }
+  .log-time-when label {
+    flex: 1 1 35%;
+  }
+  .log-time-row > label {
+    min-width: 140px;
+  }
+}
+
+/* In the Detailed list: a category as a chip, then what was done */
+.time-free {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.time-category {
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--hover);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}

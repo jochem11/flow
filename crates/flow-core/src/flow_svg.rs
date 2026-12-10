@@ -134,7 +134,7 @@ pub fn to_svg(flow: &FlowDoc) -> String {
 /// The drawing in the project's look.
 pub fn to_svg_with(flow: &FlowDoc, brand: Option<&Brand>) -> String {
     let look = Look::new(flow, brand);
-    // Bounding box of all nodes (a package tab sticks out above) and free line ends, plus padding.
+    // The bounds: all nodes (a package tab sticks out above), free line ends and labels, plus padding
     let boxes = flow.nodes.iter().map(|n| {
         let top = if n.kind == NodeKind::Package { n.y - 28.0 } else { n.y };
         (n.x, top, n.x + n.w, n.y + n.h)
@@ -145,34 +145,10 @@ pub fn to_svg_with(flow: &FlowDoc, brand: Option<&Brand>) -> String {
         .flat_map(|e| [e.from_point, e.to_point])
         .flatten()
         .map(|p| (p.x, p.y, p.x, p.y));
-    let (min_x, min_y, max_x, max_y) = boxes.chain(points).fold(
-        (
-            f64::INFINITY,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::NEG_INFINITY,
-        ),
-        |(a, b, c, d), (x0, y0, x1, y1)| (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
-    );
-    let (min_x, min_y, w, h) = if min_x.is_infinite() {
-        (0.0, 0.0, 200.0, 100.0)
-    } else {
-        (
-            min_x - PAD,
-            min_y - PAD,
-            max_x - min_x + 2.0 * PAD,
-            max_y - min_y + 2.0 * PAD,
-        )
-    };
-
-    let mut s = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{min_x} {min_y} {w} {h}" font-family="{FONT}" font-size="{FONT_SIZE}">
-<rect x="{min_x}" y="{min_y}" width="{w}" height="{h}" fill="{BG}"/>
-"##
-    );
-    if look.sketch {
-        s.push_str(&rough_defs(min_x, min_y, w, h));
-    }
+    // The drawing first: its labels count for the bounds too (one beside a
+    // self-message's loop can stick out past the lifelines)
+    let mut s = String::new();
+    let mut label_boxes: Vec<(f64, f64, f64, f64)> = Vec::new();
 
     // Frames at the back, the largest first so nested ones stay visible
     let mut frames: Vec<&Node> = flow.nodes.iter().filter(|n| is_frame(n.kind)).collect();
@@ -225,6 +201,9 @@ pub fn to_svg_with(flow: &FlowDoc, brand: Option<&Brand>) -> String {
             s.push_str(&svg)
         }
         labels.push_str(&edge_labels_svg(edge, &geom));
+        if let Some((cx, cy, lw, _)) = label_place(edge, &geom) {
+            label_boxes.push((cx - lw / 2.0, cy - 10.0, cx + lw / 2.0, cy + 10.0));
+        }
     }
 
     for n in flow.nodes.iter().filter(|n| !is_frame(n.kind)) {
@@ -233,6 +212,38 @@ pub fn to_svg_with(flow: &FlowDoc, brand: Option<&Brand>) -> String {
     s.push_str(&messages);
     s.push_str(&labels);
     s.push_str("</svg>\n");
+
+    let (min_x, min_y, max_x, max_y) = boxes.chain(points).chain(label_boxes).fold(
+        (
+            f64::INFINITY,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NEG_INFINITY,
+        ),
+        |(a, b, c, d), (x0, y0, x1, y1)| (a.min(x0), b.min(y0), c.max(x1), d.max(y1)),
+    );
+    let (min_x, min_y, w, h) = if min_x.is_infinite() {
+        (0.0, 0.0, 200.0, 100.0)
+    } else {
+        (
+            min_x - PAD,
+            min_y - PAD,
+            max_x - min_x + 2.0 * PAD,
+            max_y - min_y + 2.0 * PAD,
+        )
+    };
+
+    let mut svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{min_x} {min_y} {w} {h}" font-family="{FONT}" font-size="{FONT_SIZE}">
+<rect x="{min_x}" y="{min_y}" width="{w}" height="{h}" fill="{BG}"/>
+"##
+    );
+    if look.sketch {
+        svg.push_str(&rough_defs(min_x, min_y, w, h));
+    }
+    svg.push_str(&s);
+    let s = svg;
+
     // The typeface of the project (or a sketch's handwriting) for all text
     if look.font != FONT { s.replace(FONT, look.font) } else { s }
 }
@@ -1005,22 +1016,31 @@ fn cap_svg(cap: EdgeCap, points: &[Pt], at_start: bool, stroke: &str) -> String 
     )
 }
 
+/// Where a line's label goes: its center, its width, and whether it has a
+/// background (on the line, or a self-message's beside its loop). None without a label.
+fn label_place(edge: &Edge, g: &Geom) -> Option<(f64, f64, f64, bool)> {
+    let label = edge.label.as_deref().filter(|l| !l.trim().is_empty())?;
+    let (p, horizontal) = point_along(&g.points, edge.label_pos.unwrap_or(0.5));
+    let lw = text_width(label, 12.5) + 16.0;
+    // A message to itself has it beside its loop (labelSideOf in Edges.tsx)
+    let self_message = edge.message_y.is_some() && edge.from == edge.to;
+    let side = edge.label_side.unwrap_or(if self_message { LabelSide::Below } else { LabelSide::On });
+    // Center of the label, moved off the line like `sideOffset` in Edges.tsx
+    let (cx, cy) = match (side, horizontal) {
+        (LabelSide::On, _) => (p.x, p.y),
+        (LabelSide::Above, true) => (p.x, p.y - 14.0),
+        (LabelSide::Below, true) => (p.x, p.y + 14.0),
+        (LabelSide::Above, false) => (p.x - 6.0 - lw / 2.0, p.y),
+        (LabelSide::Below, false) => (p.x + 6.0 + lw / 2.0, p.y),
+    };
+    Some((cx, cy, lw, side == LabelSide::On || self_message))
+}
+
 /// The label (on, above or below the line) and the texts at both ends.
 fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
     let mut s = String::new();
-    if let Some(label) = edge.label.as_deref().filter(|l| !l.trim().is_empty()) {
-        let (p, horizontal) = point_along(&g.points, edge.label_pos.unwrap_or(0.5));
-        let lw = text_width(label, 12.5) + 16.0;
-        let side = edge.label_side.unwrap_or(LabelSide::On);
-        // Center of the label, moved off the line like `sideOffset` in Edges.tsx
-        let (cx, cy) = match (side, horizontal) {
-            (LabelSide::On, _) => (p.x, p.y),
-            (LabelSide::Above, true) => (p.x, p.y - 14.0),
-            (LabelSide::Below, true) => (p.x, p.y + 14.0),
-            (LabelSide::Above, false) => (p.x - 6.0 - lw / 2.0, p.y),
-            (LabelSide::Below, false) => (p.x + 6.0 + lw / 2.0, p.y),
-        };
-        if side == LabelSide::On {
+    if let (Some((cx, cy, lw, background)), Some(label)) = (label_place(edge, g), edge.label.as_deref()) {
+        if background {
             s.push_str(&format!(
                 r#"<rect x="{}" y="{}" width="{lw}" height="20" rx="6" fill="{BG}"/>"#,
                 cx - lw / 2.0,
@@ -1717,5 +1737,28 @@ mod tests {
             assert!(w[0].x == w[1].x || w[0].y == w[1].y, "diagonal segment {w:?}");
         }
         assert_eq!(g.points.len(), 4); // a Z: out, down, in
+    }
+
+    /// A message to itself has its label beside the loop (on it, it crosses the
+    /// activation bar), on a background where it runs over the next lifeline.
+    #[test]
+    fn self_message_label_beside_its_loop() {
+        let flow: FlowDoc = serde_json::from_str(
+            r#"{ "camera": { "x": 0, "y": 0, "zoom": 1 },
+              "nodes": [ { "id": "a", "kind": "lifeline", "x": 0, "y": 0, "w": 140, "h": 300, "text": "A", "color": "white" } ],
+              "edges": [ { "id": "m", "from": "a", "to": "a", "messageY": 100, "label": "check the password" } ] }"#,
+        )
+        .unwrap();
+        let svg = to_svg(&flow);
+        let at = svg.find(">check the password<").expect("label drawn");
+        let tag = &svg[svg[..at].rfind("<text").unwrap()..at];
+        let x: f64 = tag.split("x=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+        // The lifeline's middle is 70; its loop goes 30 out from the bar: the label's
+        // middle is past the loop by more than half its own width
+        assert!(x > 70.0 + 7.0 + 30.0 + text_width("check the password", 12.5) / 2.0, "label at {x}");
+        assert!(svg[..at].rfind("<rect").is_some_and(|r| r > svg[..at].rfind("</g>").unwrap_or(0)), "no background");
+        // The drawing is wide enough for it: it sticks out past the lifeline
+        let view: Vec<f64> = svg.split("viewBox=\"").nth(1).unwrap().split('"').next().unwrap().split(' ').map(|v| v.parse().unwrap()).collect();
+        assert!(view[0] + view[2] >= x + (text_width("check the password", 12.5) + 16.0) / 2.0, "cut off: {view:?}");
     }
 }

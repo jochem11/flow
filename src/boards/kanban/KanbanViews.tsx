@@ -8,7 +8,7 @@ import { me } from "../../core/auth";
 import { canEdit } from "../../core/access";
 import { allCards, boardKey, cardKey, findCard, formatHours, isArchived, kanban, labelById, labels, plannedSprints, setBoardKey, setOpenCardId, sprintById, sprintOf, sprints } from "./kanban";
 import { filter, scope, setFilter, setScope, setView, updateFilter, view, visible, type KanbanView } from "./kanbanView";
-import { stateOf } from "./tickets";
+import { formatPoints, stateOf } from "./tickets";
 import { toast } from "../../core/toast";
 import { openSprintDialog, sprintDates, sprintLeft } from "./KanbanBacklog";
 import { personById } from "../../core/people";
@@ -175,7 +175,7 @@ function TicketKey() {
   );
 }
 
-type SortKey = "id" | "status" | "sprint" | "title" | "assignees" | "priority" | "due" | "labels" | "time";
+type SortKey = "id" | "status" | "sprint" | "title" | "assignees" | "priority" | "due" | "labels" | "points" | "time";
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "id", label: "ID" },
   { key: "title", label: "Title" },
@@ -185,6 +185,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "priority", label: "Priority" },
   { key: "due", label: "Due" },
   { key: "labels", label: "Labels" },
+  { key: "points", label: "Points" },
   { key: "time", label: "Time" },
 ];
 
@@ -215,6 +216,8 @@ export function KanbanList() {
         return c.dueDate ?? "9999";
       case "labels":
         return (c.labelIds ?? []).map((id) => labelById(id)?.name ?? "").join(", ").toLowerCase() || "￿";
+      case "points":
+        return c.points ?? -1;
       case "time":
         return c.spentHours ?? 0;
     }
@@ -299,6 +302,7 @@ export function KanbanList() {
                       )}
                     </For>
                   </td>
+                  <td class="kanban-list-time">{c.points != null ? formatPoints(c.points) : ""}</td>
                   <td class="kanban-list-time">
                     <Show when={c.spentHours || c.expectedHours}>
                       {formatHours(c.spentHours ?? 0)}

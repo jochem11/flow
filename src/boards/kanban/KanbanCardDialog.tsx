@@ -5,7 +5,7 @@ import { colorClass, tintVars } from "../../core/colors";
 import { ColorPicker } from "../../ui/ColorPicker";
 import { canComment, canEdit } from "../../core/access";
 import { startThread } from "../../workspace/comments/commentStore";
-import { openDoc } from "../../workspace/workspace";
+import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { createSignal, For, Show, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import {
@@ -40,6 +40,7 @@ import {
   updateLabel,
   updateTimeEntry,
   addTimeEntry,
+  setOpenCardId,
   isMine,
   timeByPerson,
   toggleAssignee,
@@ -175,6 +176,7 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                     </Field>
                     <Labels card={card()} />
                     <Links card={card()} />
+                    <Points card={card()} />
                     <Effort card={card()} />
                   </aside>
                 </div>
@@ -550,6 +552,36 @@ export function IconPicker(p: { value: string | null; onChange: (icon: (typeof K
   );
 }
 
+/** The usual sizes to pick from (any number can be typed) */
+const POINT_SIZES = [1, 2, 3, 5, 8, 13, 21];
+
+function Points(p: { card: KanbanCard }) {
+  return (
+    <div class="kd-field">
+      <div class="kd-label">Story points</div>
+      <div class="kd-points">
+        <input
+          class="kd-input kd-number"
+          type="number"
+          min="0"
+          step="0.5"
+          aria-label="Story points"
+          placeholder="–"
+          value={p.card.points ?? ""}
+          onChange={(e) => updateCard(p.card.id, { points: parseHours(e.currentTarget.value) })}
+        />
+        <For each={POINT_SIZES}>
+          {(n) => (
+            <button class="kd-point" classList={{ on: p.card.points === n }} title={`${n} ${n === 1 ? "point" : "points"}`} onClick={() => updateCard(p.card.id, { points: p.card.points === n ? undefined : n })}>
+              {n}
+            </button>
+          )}
+        </For>
+      </div>
+    </div>
+  );
+}
+
 function Effort(p: { card: KanbanCard }) {
   const expected = () => p.card.expectedHours;
   const spent = () => p.card.spentHours ?? 0;
@@ -669,6 +701,19 @@ function TimeLog(p: { card: KanbanCard }) {
         <div class="kd-time-log">
           <For each={entries()}>{(e) => <TimeEntryRow cardId={p.card.id} entry={e} />}</For>
         </div>
+      </Show>
+      {/* Time is kept on the server: the time of the whole project, this card's among it */}
+      <Show when={projectById(openDoc()?.projectId ?? "")?.role}>
+        <button
+          class="kd-link kd-time-all"
+          onClick={() => {
+            const id = openDoc()!.projectId;
+            setOpenCardId(null);
+            void openTimeReport(id);
+          }}
+        >
+          All time in the project →
+        </button>
       </Show>
     </section>
   );

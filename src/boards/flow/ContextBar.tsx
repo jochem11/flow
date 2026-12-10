@@ -31,7 +31,7 @@ import {
 } from "./store";
 import { AlignMenu } from "./AlignMenu";
 import { deleteSelectionTidy } from "./diagrams/mindmap";
-import { labelPoint } from "./Edges";
+import { labelPoint, labelSideOf } from "./Edges";
 import { Menu } from "../../ui/Menu";
 import { classKind, classParts, ROW_NAMES, withClassKind, type ClassKind } from "./uml/umlClass";
 import { isLinkable } from "../kanban/links";
@@ -81,6 +81,9 @@ export function ContextBar() {
     }
     return grow(bounds(rects)!, 26);
   });
+
+  /** What the line's bar should not hide: the blocks (not the sections and lanes around them) */
+  const blocks = createMemo((): Rect[] => (ui.selectedEdge ? board.nodes.filter((n) => !FRAMES.includes(n.kind)) : []));
 
   /** The selected group (section, swimlane, ...), if that is the only thing selected: cards can link to it. */
   const group = () => {
@@ -287,7 +290,7 @@ export function ContextBar() {
 
       <Show when={!hidden() && !ui.editingEdge && edgeBox()}>
         {(box) => (
-          <FloatingBar box={box()}>
+          <FloatingBar box={box()} avoid={blocks()}>
             <For each={STYLES}>
               {(s) => (
                 <button
@@ -383,12 +386,12 @@ export function ContextBar() {
             <Show when={selectedEdge()?.label}>
               <button
                 class="icon-btn"
-                title={`Label ${SIDE_NAMES[selectedEdge()!.labelSide ?? "on"]} (click to change)`}
+                title={`Label ${SIDE_NAMES[labelSideOf(selectedEdge()!)]} (click to change)`}
                 onClick={() =>
-                  setEdgeProps(ui.selectedEdge!, { labelSide: NEXT_SIDE[selectedEdge()!.labelSide ?? "on"] })
+                  setEdgeProps(ui.selectedEdge!, { labelSide: NEXT_SIDE[labelSideOf(selectedEdge()!)] })
                 }
               >
-                <IconLabelSide side={selectedEdge()!.labelSide ?? "on"} />
+                <IconLabelSide side={labelSideOf(selectedEdge()!)} />
               </button>
             </Show>
             <button class="icon-btn" title="Edit label" onClick={() => setUi("editingEdge", ui.selectedEdge)}>

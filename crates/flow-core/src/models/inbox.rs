@@ -11,6 +11,10 @@ pub enum NotificationKind {
     Mention,
     /// Someone answered in a thread you wrote in
     Reply,
+    /// Someone @mentioned you in the text of a wiki page
+    PageMention,
+    /// A wiki page you watch was changed
+    PageChanged,
 }
 
 /// One notice in someone's inbox.

@@ -383,6 +383,28 @@ export const IconSummary = () => (
     <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
   </Svg>
 );
+export const IconWiki = () => (
+  <Svg size={16}>
+    <path d="M4 5.5A1.5 1.5 0 015.5 4H10a2 2 0 012 2v14a1.5 1.5 0 00-1.5-1.5h-5A1.5 1.5 0 014 17z" />
+    <path d="M20 5.5A1.5 1.5 0 0018.5 4H14a2 2 0 00-2 2v14a1.5 1.5 0 011.5-1.5h5a1.5 1.5 0 001.5-1.5z" />
+  </Svg>
+);
+export const IconPage = () => (
+  <Svg size={16}>
+    <path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </Svg>
+);
+export const IconFilter = () => (
+  <Svg size={14}>
+    <path d="M4 5h16l-6 7.5V19l-4 2v-8.5z" />
+  </Svg>
+);
+export const IconHome = () => (
+  <Svg size={16}>
+    <path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5" />
+  </Svg>
+);
 export const IconTimeline = () => (
   <Svg size={16}>
     <path d="M4 4v16M8 7h7M11 12h8M7 17h6" />
@@ -826,4 +848,21 @@ export const IconStop = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
     <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" />
   </svg>
+);
+/** A report board: a page with a heading and bars */
+export const IconReport = () => (
+  <Svg size={16}>
+    <rect x="4" y="3" width="16" height="18" rx="2" />
+    <path d="M8 8h8M8 17v-3M12 17v-5M16 17v-2" />
+  </Svg>
+);
+export const IconArrowUp = () => (
+  <Svg size={16}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </Svg>
+);
+export const IconArrowDown = () => (
+  <Svg size={16}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </Svg>
 );

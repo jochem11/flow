@@ -77,6 +77,10 @@
   font-size: 12px;
   font-weight: 600;
 }
+/* A new thread: what it is about, over the text box */
+.comment-anchor + .comment-composer {
+  margin-top: 6px;
+}
 .comment-head {
   display: flex;
   align-items: center;

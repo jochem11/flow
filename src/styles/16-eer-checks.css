@@ -27,6 +27,11 @@
   display: flex;
   flex-direction: column;
 }
+/* A flow board's checks, from the top bar: placed by Popover (ui/Popover.tsx) */
+.eer-checks.header-checks {
+  position: fixed;
+  z-index: 60;
+}
 .eer-check {
   display: flex;
   gap: 8px;

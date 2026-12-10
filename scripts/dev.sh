@@ -6,8 +6,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if ! command -v docker >/dev/null 2>&1; then
+  echo "The docker command is not on this terminal's PATH (Docker Desktop puts it in /usr/local/bin)." >&2
+  exit 1
+fi
 if ! docker info >/dev/null 2>&1; then
-  echo "Docker is not running: start Docker Desktop first." >&2
+  echo "Docker is not running: start Docker Desktop first. (docker info says:)" >&2
+  docker info 2>&1 | grep -iE "error|cannot" | head -3 >&2
   exit 1
 fi
 

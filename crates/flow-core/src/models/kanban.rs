@@ -129,6 +129,10 @@ pub struct KanbanCard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub expected_hours: Option<f64>,
+    /// Story points: the size of the work, in the team's own measure (burn charts count them)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub points: Option<f64>,
     /// Time actually spent so far, in hours
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]

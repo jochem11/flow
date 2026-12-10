@@ -11,6 +11,7 @@
 // instead of `crate::models::project::Project`.
 mod access;
 mod account;
+mod burn;
 mod chart;
 mod document;
 mod eer;
@@ -20,10 +21,14 @@ mod inbox;
 mod kanban;
 mod personal;
 mod project;
+mod report;
 mod text;
+mod time;
+mod wiki;
 
 pub use access::*;
 pub use account::*;
+pub use burn::*;
 pub use chart::*;
 pub use document::*;
 pub use eer::*;
@@ -33,7 +38,10 @@ pub use inbox::*;
 pub use kanban::*;
 pub use personal::*;
 pub use project::*;
+pub use report::*;
 pub use text::*;
+pub use time::*;
+pub use wiki::*;
 
 #[cfg(test)]
 mod tests {

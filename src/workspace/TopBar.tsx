@@ -1,6 +1,7 @@
 // Header above an open document: breadcrumb (project / folders / document),
 // editable name, save status, and actions for the document kind.
 
+import { ReportActions } from "../boards/report/ReportActions";
 import { createEffect, createSignal, For, on, onCleanup, Show } from "solid-js";
 import { diagramImport, setBarFold, setDiagramImport, setSqlImport, sqlImport } from "../app/topActions";
 import { canRedoEer, canUndoEer, redoEer, undoEer } from "../boards/eer/eer";
@@ -232,7 +233,8 @@ export function TopBar() {
                 value={doc().name}
                 aria-label="Document name"
                 readOnly={!canEdit()}
-                size={Math.max(6, doc().name.length)}
+                // Characters, not pixels: one more, or the last letter is cut off in a proportional font
+                size={Math.max(6, doc().name.length + 1)}
                 onChange={(e) => renameDocument(doc().projectId, doc().id, e.currentTarget.value)}
                 onKeyDown={(e) => {
                   e.stopPropagation();
@@ -260,6 +262,10 @@ export function TopBar() {
             <ShareActions />
             <Show when={doc().kind === "eer"}>
               <EerActions />
+            </Show>
+            {/* A report: undo, its time as CSV, log time */}
+            <Show when={doc().kind === "report"}>
+              <ReportActions />
             </Show>
             {/* A chart: its drawing as an image */}
             <Show when={doc().kind === "chart"}>

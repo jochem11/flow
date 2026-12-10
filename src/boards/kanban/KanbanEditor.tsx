@@ -39,6 +39,7 @@ import {
   subtaskProgress,
   taskProgress,
 } from "./kanban";
+import { formatPoints } from "./tickets";
 import { activeTimer, now, startTimer, stopTimer, syncTimerWithBoard } from "./timer";
 import type { KanbanCard, KanbanColumn } from "../../core/types";
 import { openDoc, versionMark } from "../../workspace/workspace";
@@ -504,6 +505,11 @@ function Card(p: { card: KanbanCard; columnId: string; index: number; indicator:
           <Show when={checklist().total}>
             <span class="badge" classList={{ complete: checklist().done === checklist().total }} title="Checklist">
               <IconChecklist /> {checklist().done}/{checklist().total}
+            </span>
+          </Show>
+          <Show when={p.card.points != null}>
+            <span class="badge points-badge" title="Story points">
+              {formatPoints(p.card.points!)} pt
             </span>
           </Show>
           <Show when={hasHours()}>

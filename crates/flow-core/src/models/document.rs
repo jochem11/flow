@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{Camera, ChartDoc, EerDoc, FlowDoc, KanbanDoc, TextDoc};
+use super::{Camera, ChartDoc, EerDoc, FlowDoc, KanbanDoc, ReportDoc, TextDoc};
 
 /// A document, stored as `projects/<project_id>/docs/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -18,6 +18,10 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional, type = Option<f64>)]
     pub updated_at: Option<u64>,
+    /// A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub page: Option<super::PageMeta>,
 }
 
 /// The content of a document; each kind has its own data.
@@ -34,6 +38,7 @@ pub enum DocContent {
     Kanban(KanbanDoc),
     Eer(EerDoc),
     Chart(ChartDoc),
+    Report(ReportDoc),
 }
 
 /// Just the kind of a document, without its data.
@@ -45,6 +50,7 @@ pub enum DocumentKind {
     Kanban,
     Eer,
     Chart,
+    Report,
 }
 
 impl DocContent {
@@ -55,6 +61,7 @@ impl DocContent {
             Self::Kanban(_) => DocumentKind::Kanban,
             Self::Eer(_) => DocumentKind::Eer,
             Self::Chart(_) => DocumentKind::Chart,
+            Self::Report(_) => DocumentKind::Report,
         }
     }
 
@@ -71,6 +78,7 @@ impl DocContent {
             DocumentKind::Kanban => Self::Kanban(KanbanDoc::default()),
             DocumentKind::Eer => Self::Eer(EerDoc::default()),
             DocumentKind::Chart => Self::Chart(ChartDoc::default()),
+            DocumentKind::Report => Self::Report(ReportDoc::default()),
         }
     }
 }
@@ -95,6 +103,10 @@ pub struct DocumentMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub diagram: Option<super::DiagramType>,
+    /// A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub page: Option<super::PageMeta>,
 }
 
 impl Document {
@@ -117,6 +129,7 @@ impl Document {
             updated_at: self.updated_at.unwrap_or(0),
             role: None,
             diagram,
+            page: self.page,
         }
     }
 }

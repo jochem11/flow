@@ -227,6 +227,11 @@
   background: none;
   padding: 0 2px;
 }
+/* Beside its loop, a message to itself may cross the next lifeline: kept readable over it */
+.edge-label.off-line.self-message {
+  background: var(--bg);
+  padding: 0 4px;
+}
 
 .label-input {
   font: inherit;

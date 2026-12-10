@@ -1,0 +1,339 @@
+/* ---------- report boards (src/boards/report/) ---------- */
+
+/* Fills the editor (which does not scroll) and scrolls itself, its content at most 1100px wide */
+.report-view {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 24px max(32px, calc((100% - 1100px) / 2)) 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.report-period {
+  position: sticky;
+  top: -24px;
+  z-index: 3;
+  margin: -24px -8px 0;
+  padding: 16px 8px 8px;
+  background: var(--bg);
+}
+
+/* A block: its head (title, and tools for who may change it), then what it shows */
+.report-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report-block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.report-block-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.report-block-head .spacer {
+  flex: 1;
+}
+.report-block-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.report-block:hover .report-block-tools,
+.report-block:focus-within .report-block-tools,
+.report-block-tools:has(.pressed) {
+  opacity: 1;
+}
+/* On a touch screen there is no hover: always there */
+@media (hover: none) {
+  .report-block-tools {
+    opacity: 1;
+  }
+}
+/* A text block has no title: its tools float over its top right */
+.report-block-text > .report-block-head:not(:has(h2)) {
+  position: absolute;
+  right: 0;
+  top: -6px;
+  min-height: 0;
+  z-index: 2;
+}
+.report-block-text {
+  position: relative;
+}
+.report-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.report-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.report-settings .panel-field {
+  height: 30px;
+  font-size: 12.5px;
+}
+
+/* Text */
+.report-text {
+  padding: 2px 0;
+  line-height: 1.55;
+}
+.report-text.editable {
+  cursor: text;
+  border-radius: 8px;
+}
+.report-text.editable:hover {
+  background: var(--hover);
+}
+.report-text > :first-child > :first-child {
+  margin-top: 0;
+}
+.report-text-input {
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+/* Adding a block */
+.report-add {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px dashed var(--panel-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.report-add:hover,
+.report-add.pressed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.report-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+  box-shadow: none;
+}
+.report-empty p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.report-empty .report-add {
+  align-self: center;
+}
+
+@media (max-width: 900px), (max-height: 500px) {
+  .report-view {
+    padding-top: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .report-view {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .report-period {
+    margin-right: -4px;
+    margin-left: -4px;
+  }
+  .report-period > .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .report-period > .segmented button {
+    white-space: nowrap;
+  }
+}
+
+/* Settings of time and budget blocks */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.report-own-period {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.report-own-period .report-period,
+.report-settings .report-period {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.report-hours {
+  width: 100px;
+}
+
+/* A budget */
+.report-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+.report-budget-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+.report-budget-numbers > div {
+  display: flex;
+  flex-direction: column;
+}
+.report-budget-numbers strong {
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.report-budget-numbers span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.report-budget.over .report-budget-numbers > div:last-child strong,
+.report-budget.over .report-budget-numbers > div:last-child span {
+  color: var(--danger);
+}
+.report-budget-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.report-budget-part {
+  display: grid;
+  grid-template-columns: minmax(80px, 200px) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.report-budget-part > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.report-budget-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.report-budget-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.report-budget-part strong {
+  font-variant-numeric: tabular-nums;
+}
+/* A group name in a Summary that cannot be clicked */
+.time-group-name {
+  font-weight: 600;
+}
+.report-budget-period {
+  align-self: flex-end;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* A burn chart (BurnChart.tsx): a legend, the drawing, a line of numbers under it */
+.report-burn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.burn-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.burn-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.burn-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.burn-legend i {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+}
+.burn-legend i.dashed {
+  height: 0;
+  border-top: 2px dashed;
+  background: none;
+}
+.burn-area {
+  position: relative;
+  min-width: 0;
+}
+.burn-area svg {
+  display: block;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.report-burn-line {
+  margin: 0;
+  font-size: 13px;
+}
+.report-burn-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+/* A checkbox in the settings: beside its text, not above it */
+.report-settings label.time-check {
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  font-weight: 500;
+}

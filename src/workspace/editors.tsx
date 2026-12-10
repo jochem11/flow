@@ -12,10 +12,14 @@ import {
   updateProject,
 } from "./workspace";
 import { setText, text, textHtml } from "../boards/text/store";
+import { PageFoot, PageHead, setPageEditor } from "../wiki/PageView";
+import { pageOf } from "../wiki/wikiStore";
+import { appLoaders, wikiExtensions } from "../wiki/editor";
 import { Canvas } from "../boards/flow/Canvas";
 import { EerEditor } from "../boards/eer/EerEditor";
 import { KanbanEditor } from "../boards/kanban/KanbanEditor";
 import { ChartEditor } from "../boards/chart/ChartEditor";
+import { ReportEditor } from "../boards/report/ReportEditor";
 import { BoardIcon, KIND_LABEL, KindIcon, TypeIcon } from "./kinds";
 import { BOARD_TYPES, boardTypeOf, type BoardType, type BoardTypeId } from "./boardTypes";
 import { NewBoardDialog } from "./BoardDialogs";
@@ -31,7 +35,9 @@ import { ZoomControls } from "../boards/flow/ZoomControls";
 import { ClassPanel } from "../boards/flow/uml/ClassPanel";
 import { FindBar, Minimap } from "../boards/flow/FindAndMap";
 import { ProjectLook } from "./ProjectLook";
+import { WikiSettings } from "../wiki/WikiSettings";
 import { ProjectActivity } from "./ProjectActivity";
+import { ProjectTime } from "./time/ProjectTime";
 
 export function FlowEditor() {
   return (
@@ -53,15 +59,24 @@ export function FlowEditor() {
  * every document gets a fresh editor with its own undo history.
  */
 export function TextEditor() {
+  const page = () => {
+    const d = openDoc();
+    return d ? pageOf(d.projectId, d.id) : undefined;
+  };
   return (
     <div class="text-editor">
       {/* Again for each document, and when editing together starts or stops */}
-      <Show when={`${openDoc()?.id}|${textDoc() ? "live" : "local"}`} keyed>
+      <Show when={`${openDoc()?.id}|${textDoc() ? "live" : "local"}|${page() ? "page" : "doc"}`} keyed>
         <RichTextEditor
           variant="page"
           value={text()}
           word
           html={textHtml()}
+          // A wiki page: where it is above it, the pages under it below it
+          before={page() ? <PageHead page={page()!} /> : undefined}
+          after={page() ? <PageFoot page={page()!} /> : undefined}
+          onEditor={setPageEditor}
+          extensions={page() ? wikiExtensions({ docs: () => docsOf(openDoc()!.projectId), open: (id) => void openDocument(openDoc()!.projectId, id), current: () => openDoc()?.id, projectId: () => openDoc()?.projectId, mentions: !!openDoc()?.role && !openDoc()?.share, ...appLoaders }) : undefined}
           placeholder="Start writing… Type # for a heading, - for a list or [ ] for a checklist."
           onChange={setText}
           readOnly={!canEdit()}
@@ -193,11 +208,19 @@ export function ProjectView(p: { projectId: string }) {
             />
           </Show>
 
+          {/* The time spent in the project: only for projects on the server */}
+          <Show when={proj().role}>
+            <ProjectTime projectId={p.projectId} />
+          </Show>
+
           {/* The project's look: only for projects on the server */}
           <Show when={proj().role}>
             <h3 class="section-title">Look</h3>
             <ProjectLook project={proj()} editable={editable()} />
           </Show>
+
+          <h3 class="section-title">Wiki</h3>
+          <WikiSettings project={proj()} editable={editable()} />
 
           <h3 class="section-title">New in this project</h3>
           <div class="new-doc-grid">
@@ -256,6 +279,9 @@ export function DocumentEditor() {
           </Show>
           <Show when={doc().kind === "chart"}>
             <ChartEditor />
+          </Show>
+          <Show when={doc().kind === "report"}>
+            <ReportEditor />
           </Show>
           <Show when={doc().kind === "eer"}>
             <EerEditor />

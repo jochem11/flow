@@ -26,6 +26,10 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub brand: Option<Brand>,
+    /// The project's wiki, once switched on (see wiki.rs)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub wiki: Option<super::Wiki>,
 }
 
 /// A project's own look: an accent color (focal blocks, callouts) and a typeface.

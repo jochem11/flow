@@ -22,6 +22,7 @@ import { docsOf, openDoc, projectById } from "../workspace";
 import { Avatar } from "../../account/AccountMenu";
 import { CommentsButton } from "../comments/Comments";
 import { Dialog } from "../../ui/Dialog";
+import { Popover } from "../../ui/Popover";
 import { BoardIcon } from "../kinds";
 import { PresenceAvatars } from "../../collab/Presence";
 import { IconPeople } from "../../ui/icons";
@@ -306,17 +307,7 @@ function AccessButton() {
     () => (accessOpen() ? doc()?.id : undefined),
     (id) => get<BoardAccess>(`/documents/${id}/access`),
   );
-  const onDoc = (e: PointerEvent) => {
-    if (accessOpen() && !wrap.contains(e.target as Node)) setAccessOpen(false);
-  };
-  const onKey = (e: KeyboardEvent) => e.key === "Escape" && accessOpen() && setAccessOpen(false);
-  document.addEventListener("pointerdown", onDoc);
-  window.addEventListener("keydown", onKey);
-  onCleanup(() => {
-    document.removeEventListener("pointerdown", onDoc);
-    window.removeEventListener("keydown", onKey);
-    setAccessOpen(false);
-  });
+  onCleanup(() => setAccessOpen(false));
   const myRole = () => doc()?.role ?? "viewer";
   return (
     <span class="access-wrap" ref={wrap}>
@@ -332,17 +323,19 @@ function AccessButton() {
       </button>
       <Show when={accessOpen() && doc()}>
         {(d) => (
-          <AccessPanel
-            documentId={d().id}
-            projectId={d().projectId}
-            access={access()}
-            error={access.error ? errMsg(access.error) : null}
-            onChange={() => void refetch()}
-            onShare={() => {
-              setAccessOpen(false);
-              setShareOpen(true);
-            }}
-          />
+          <Popover anchor={wrap} onClose={() => setAccessOpen(false)} class="access-panel" label="Who can do what on this board">
+            <AccessPanel
+              documentId={d().id}
+              projectId={d().projectId}
+              access={access()}
+              error={access.error ? errMsg(access.error) : null}
+              onChange={() => void refetch()}
+              onShare={() => {
+                setAccessOpen(false);
+                setShareOpen(true);
+              }}
+            />
+          </Popover>
         )}
       </Show>
     </span>
@@ -359,7 +352,7 @@ function AccessPanel(p: { documentId: string; projectId: string; access: BoardAc
     p.onChange();
   };
   return (
-    <div class="access-panel panel" role="dialog" aria-label="Who can do what on this board">
+    <>
       <div class="access-head">
         <strong>Who can do what here</strong>
         <span class="spacer" />
@@ -411,7 +404,7 @@ function AccessPanel(p: { documentId: string; projectId: string; access: BoardAc
           </>
         )}
       </Show>
-    </div>
+    </>
   );
 }
 

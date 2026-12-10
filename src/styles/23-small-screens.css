@@ -134,12 +134,12 @@
 }
 
 @media (max-width: 700px) {
-  /* Under the top bar, the width of the window */
+  /* Under the top bar, the width of the window (over Popover's own placement) */
   .access-panel {
     position: fixed;
-    top: 56px;
+    top: 56px !important;
     left: 8px;
-    right: 8px;
+    right: 8px !important;
     width: auto;
   }
   .member-main,

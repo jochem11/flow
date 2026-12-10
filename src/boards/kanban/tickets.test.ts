@@ -83,8 +83,8 @@ describe("sprints", () => {
     expect(openSprints(list).map((s) => s.id)).toEqual(["a", "p1", "p2"]);
   });
   it("counts progress", () => {
-    const cards = [card("a", { expectedHours: 4, spentHours: 1 }), card("b", { expectedHours: 2, spentHours: 3 }), card("c")];
-    expect(progressOf(cards, (c) => c.id === "b")).toEqual({ total: 3, done: 1, expected: 6, spent: 4, expectedDone: 2 });
+    const cards = [card("a", { expectedHours: 4, spentHours: 1, points: 5 }), card("b", { expectedHours: 2, spentHours: 3, points: 2 }), card("c")];
+    expect(progressOf(cards, (c) => c.id === "b")).toEqual({ total: 3, done: 1, expected: 6, spent: 4, expectedDone: 2, points: 7, pointsDone: 2 });
   });
   it("counts a sprint's days", () => {
     const s = sprint("a", { startDate: "2026-03-02", endDate: "2026-03-15" });

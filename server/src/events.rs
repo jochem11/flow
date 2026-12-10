@@ -5,6 +5,8 @@
 //!                                       load the sidebar again
 //!   {"type":"access","projectId":…}    your own access changed: check the open board
 //!                                       (closed when gone, read-only when lowered)
+//!   {"type":"document","projectId":…,"id":…}  a board's content was saved: a page
+//!                                       embedding it draws it again
 //!   {"type":"inbox"}                    your inbox changed: load it again
 //!   {"type":"session"}                  this device may have been logged out
 //!                                       elsewhere: check (the login screen if so)
@@ -77,6 +79,15 @@ impl Events {
 pub async fn project_changed(state: &AppState, project_id: &str) {
     let members: Vec<(String,)> = sqlx::query_as("SELECT user_id FROM project_members WHERE project_id = $1").bind(project_id).fetch_all(&state.db).await.unwrap_or_default();
     let msg = json!({ "type": "project", "projectId": project_id }).to_string();
+    for (user,) in members {
+        state.events.send_user(&user, &msg);
+    }
+}
+
+/// A board's content was saved: what shows it elsewhere (a page embedding it) loads it again.
+pub async fn document_saved(state: &AppState, project_id: &str, document_id: &str) {
+    let members: Vec<(String,)> = sqlx::query_as("SELECT user_id FROM project_members WHERE project_id = $1").bind(project_id).fetch_all(&state.db).await.unwrap_or_default();
+    let msg = json!({ "type": "document", "projectId": project_id, "id": document_id }).to_string();
     for (user,) in members {
         state.events.send_user(&user, &msg);
     }

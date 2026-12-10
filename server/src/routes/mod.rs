@@ -12,6 +12,8 @@
 
 pub mod account;
 pub mod activity;
+pub mod burn;
+pub mod wiki;
 pub mod comments;
 pub mod documents;
 pub mod files;
@@ -22,6 +24,7 @@ pub mod personal;
 pub mod projects;
 pub mod sharing;
 pub mod templates;
+pub mod time;
 pub mod tools;
 pub mod trash;
 
@@ -62,12 +65,15 @@ pub fn api() -> Router<AppState> {
         .merge(comments::routes())
         .merge(files::routes())
         .merge(history::routes())
+        .merge(burn::routes())
         .merge(templates::routes())
         .merge(tools::routes())
         .merge(trash::routes())
         .merge(personal::routes())
         .merge(inbox::routes())
         .merge(activity::routes())
+        .merge(wiki::routes())
+        .merge(time::routes())
         .merge(account::routes())
         .merge(crate::collab::routes())
         .merge(crate::events::routes())
