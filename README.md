@@ -1,9 +1,10 @@
 # Flow
 
-Flow is one place for the drawings and notes around a project: flowcharts and UML diagrams,
-database designs, kanban boards, charts and text documents, kept together in projects and
-folders. You run it on your own computer or server, and use it in the browser or as a desktop
-app for Windows and Mac. Several people can work on the same board at the same time.
+Flow is one place for the drawings, notes and planning around a project: flowcharts and UML
+diagrams, database designs, kanban boards with sprints, charts, text documents, a wiki, and
+reports of the time spent and the work done, kept together in projects and folders. You run it
+on your own computer or server, and use it in the browser or as a desktop app for Windows and
+Mac. Several people can work on the same board at the same time.
 
 ![An order process drawn as a swimlane flowchart in Flow](docs/images/flowchart.png)
 
@@ -13,8 +14,11 @@ The pictures here are one example project, a web shop, with a board of each kind
 
 **Diagrams.** Flowcharts, swimlanes, mind maps, whiteboards, and UML: class, sequence, state,
 activity and use case diagrams. Lines route themselves around blocks, smart guides help you
-line things up, and *Arrange* lays out a messy diagram for you. Export as SVG, PNG or Mermaid;
-paste Mermaid, or import draw.io and Excalidraw files.
+line things up, and *Arrange* lays out a messy diagram for you. Mark the block that matters as
+the *focus*, add callouts, or give a board a hand-drawn sketch look. Design checks point out
+loose ends (a decision with only one way out, a block joined to nothing, a step that can't be
+reached from the start). Export as SVG, PNG, PDF or Mermaid; paste Mermaid, or import draw.io and
+Excalidraw files.
 
 ![A sequence diagram of logging in](docs/images/sequence.png)
 
@@ -29,23 +33,69 @@ problems in the schema.
 
 ![A database design with four tables](docs/images/eer.png)
 
-**Kanban boards.** Columns and cards with labels, priorities, dates, subtasks, estimates and a
-timer. Look at the same cards as a board, a list or a timeline, and link a card to the diagram or
-table it is about.
+**Kanban boards.** Columns and cards with ticket ids (`WEB-12`), labels, priorities, people,
+dates, subtasks, blockers, story points, estimates and a timer. Plan sprints from a backlog,
+look at the same cards as a board, a list or a timeline, and see the state of things in a
+summary: what is done, late or blocked, the workload per person, and the active sprint's
+burn-down. Link a card to the diagram or table it is about.
 
-![A sprint board with cards in four columns](docs/images/kanban.png)
+![A sprint board: cards with ticket ids, story points, time and who works on them](docs/images/kanban.png)
 
-**Documents.** Text documents with headings, lists and checklists, stored as Markdown.
+![A kanban board's summary: the active sprint's progress and burn-down, and the cards by status, priority and person](docs/images/kanban-summary.png)
+
+**Documents.** Text documents edited like in Word, with headings, lists, tables and checklists,
+stored as Markdown.
 
 ![Meeting notes with decisions and action items](docs/images/document.png)
 
+**A wiki.** Switch it on per project: pages in a tree of their own, with breadcrumbs, contents
+and page templates. Link to boards and other pages (each page shows what links to it), show a
+board inside a page as it is now, and name kanban tickets. Pages have a status, labels and an
+owner; people can watch a page and be mentioned in it. Publish the wiki as a read-only site that
+anyone with its link can read, without an account.
+
+![A wiki page with mentions, kanban tickets and their status, and a flowchart shown in the page](docs/images/wiki.png)
+
 **Charts.** Columns, bars, lines, areas, scatter and share charts from a small table of numbers;
-paste the cells straight from a spreadsheet.
+paste the cells straight from a spreadsheet, and show a chart on other boards.
 
 ![A line chart of monthly revenue, next to its numbers](docs/images/chart.png)
 
+**Reports.** A board made of blocks under each other: text, the time spent (totals, per day, per
+person, card or category, a weekly timesheet, every session), a budget of hours, and burn-down
+or burn-up charts of a sprint or a whole kanban board. See [Time and progress](#time-and-progress).
+
+![A report of the hours in December: a budget of 120 hours by kind of work, and the time per category](docs/images/report.png)
+
 **Templates.** Start from an org chart, customer journey, fishbone, retrospective, scrum board,
-bug tracker, web shop schema, meeting notes and more, or save your own.
+bug tracker, web shop schema, meeting notes, a time report, a weekly timesheet, a budget, a
+sprint report and more, or save your own.
+
+## Time and progress
+
+- **Time on a card.** Start the timer on a card, or add time you already spent; a card shows
+  its time against its estimate.
+- **Time not on a card.** Log research, meetings or reviews on the project, with a category and
+  optionally the board it was about, or time it: *Track time* at the bottom of the sidebar works
+  in any project you may change.
+- **The time of a project.** The *Time* row under a project (and the project page) opens an
+  overview of all of it: totals, a chart per day, a summary by person, card, category, board,
+  label or sprint, a weekly timesheet and every session, with filters. Download it as CSV for a
+  spreadsheet, or *Save as report* to keep that view.
+
+  ![The time of a project this week: the total, a chart per day and person, and a summary per person](docs/images/time.png)
+- **Report boards.** Combine text, time blocks, hours budgets and burn charts on one board, each
+  block with its own filters and period if you want. They update by themselves.
+- **Burn-down and burn-up.** In story points, estimated hours or cards, of a sprint (against
+  an ideal line) or of a whole board over a period, with the work added along the way. The
+  server keeps the board's progress each time it is saved; for a board from before that, it
+  works out the past from the board's saved versions.
+
+  ![A sprint report: the burn-down of sprint 14 against the ideal line, with today marked](docs/images/burn.png)
+
+Everyone with access to a project sees its hours, of the boards they may see. Time and burn
+charts are kept by the server, so they are there for projects on a server, not for projects
+the desktop app keeps on disk.
 
 ## Working together
 
@@ -53,9 +103,24 @@ bug tracker, web shop schema, meeting notes and more, or save your own.
   board through a link that also works for guests without an account.
 - **Edit at the same time.** Everyone on a board sees each other's cursors and changes as they
   happen. Undo only undoes your own changes.
-- **Comment** on a board, a block, a table, a card or a spot; reply and resolve.
+- **Comment** on a board, a block, a table, a card, a spot or a passage of text; reply and
+  resolve. Comments written offline wait for the connection.
+- **Mentions and an inbox.** `@name` someone in a comment or a wiki page and they find it in
+  their inbox; the project page shows what happened lately in the project.
 - **Version history.** Look at an older version of a board and what changed since.
 - **Present.** Sections of a board become slides.
+
+## Finding your way
+
+- **Quick open** (Cmd/Ctrl+K): jump to any board, page or project, or run a command; it also
+  finds words inside boards. **Find on a board** with Cmd/Ctrl+F, and press `?` for every shortcut.
+
+  ![Quick open: typing "che" finds the Checkout page, and the boards that mention it](docs/images/quick-open.png)
+- The sidebar has **Recent** and **Starred**, a filter by kind of board, and a **Trash** that keeps
+  deleted boards and projects for 30 days.
+- **A project's look:** an accent colour, a typeface, and how the focus of a board stands out,
+  for every board in it and their exports. Light and dark mode follow your system, or your choice.
+- Works on a phone or tablet too: a sidebar drawer, tools along the bottom, full-screen dialogs.
 
 ## Getting Flow
 
@@ -106,7 +171,8 @@ npm install
 createdb flow
 cp server/.env.example server/.env       # set DATABASE_URL; mail goes to server/outbox
 (cd server && cargo run)                 # the server, on http://localhost:8080
-npm run dev                              # the web version on http://localhost:1420 (talks to the server)
+npm run dev                              # the web version on http://localhost:1420 (talks to the server
+                                         # through Vite's proxy; FLOW_SERVER=<url> for another one)
 npm run app:dev                          # the desktop app, Flow Dev (talks to http://localhost:8080)
 ```
 
@@ -123,12 +189,14 @@ All from environment variables or `server/.env` (see `server/src/config.rs`):
 |---|---|
 | `DATABASE_URL` | `postgres://…` (required); tables are created and updated on start |
 | `PUBLIC_URL` | where people reach the server; used in mails and links (default `http://localhost:8080`) |
+| `BIND` | the address to listen on (default `0.0.0.0:8080`) |
 | `WEB_DIR` | the web build to serve (`npm run build` → `dist`) |
 | `ALLOWED_ORIGINS` | other origins that may call the API (the desktop app, the Vite dev server) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (off when not set) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | sending mail |
 | `MAIL_OUTBOX` | write mails to this folder instead (development) |
 | `TRUST_PROXY` | `1` behind a proxy that sets `X-Forwarded-For` (Caddy, a tunnel): rate limits per client address |
+| `DESKTOP_SCHEME` | the desktop app's link scheme, for links from mails and Google sign-in (default `flowapp`; Flow Dev uses `flowapp-dev`) |
 
 ### Google sign-in
 
@@ -255,7 +323,9 @@ desktop commands (`src-tauri/src/commands/`) by tauri-specta: `npm run bindings`
 
 ```
 crates/flow-core/src/
-  models/            project, document, flow, text, kanban, eer, access (roles, comments)
+  models/            project, document, flow, text, kanban, eer, chart, wiki, report (blocks),
+                     time (sessions, the time report), burn (work over time), access (roles,
+                     comments), inbox, history, personal
   uml/               UML class rows (Mermaid and SVG read them)
   eer.rs             EER → SQL                 sql_import.rs  SQL → EER
   dbml.rs            EER ↔ DBML (dbdiagram.io)
@@ -265,10 +335,13 @@ server/src/
   auth.rs            sessions, password, Google, mail links
   access.rs          who may do what
   collab.rs          rooms for editing together
+  events.rs          live notices to the app (a project changed, a new mention)
   routes/            projects, documents, members (invites), sharing (links, guests),
-                     comments, history (versions), templates, files (images),
-                     tools (flow-core for the web version)
-  migrations/        the database tables
+                     comments, inbox (mentions), activity, history (versions), templates,
+                     files (images), trash, personal (stars, recent), wiki (pages, the
+                     published site), time (the time report, time not on a card),
+                     burn (a kanban board's work over time), tools (flow-core for the web version)
+  migrations/        the database tables, applied on start
 src/
   app/               the shell: App (keys, copy/paste), Gate (login, link pages), routes
   core/              services and data: api.ts and server.ts (the server, or the desktop
@@ -276,7 +349,10 @@ src/
                      geometry and snapping, colors, files (images on boards)
   ui/                building blocks: Menu, Dialog, ColorPicker, icons, markdown, code views
   workspace/         projects, the open board and autosave (workspace.ts), Sidebar, TopBar,
-                     the board menu, history/ (versions), comments/, sharing/, present/
+                     the board menu, quick open (CommandPalette), the project's look and
+                     activity, history/ (versions), comments/ (and the inbox), sharing/,
+                     present/, time/ (the time overview, logging time, the sidebar's Time row)
+  wiki/              the page tree, a page with its links and embeds, the published site
   account/           account settings and menu
   collab/            editing together (Yjs), and the people on the board
   boards/
@@ -284,9 +360,12 @@ src/
                      copied and pasted (add a kind here, not as a switch elsewhere)
     flow/            flowcharts and diagrams: Canvas, blocks, lines, store/ (the editor's
                      state), uml/ (class diagrams, design checks), diagrams/ (sequence, mind map)
-    kanban/          columns, backlog and sprints, summary, timeline, ticket ids, planning
+    kanban/          columns, backlog and sprints, summary, timeline, ticket ids, planning,
+                     the timer
     eer/             EER diagrams, SQL and DBML     text/   documents (Word-like editor)
     chart/           charts
+    report/          report boards: the blocks (blocks.tsx is the registry of kinds),
+                     time and burn data, the burn chart
   styles/            the styles, one file per part, in the order they apply (index.css)
   templates/         the built-in templates
 ```
