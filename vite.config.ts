@@ -31,7 +31,9 @@ export default defineConfig(() => ({
     // 4. the web version talks to the Flow server on its own origin, as when the
     //    server serves the build (`cd server && cargo run`, on port 8080 by default)
     proxy: {
-      "/api": { target: process.env.FLOW_SERVER ?? "http://localhost:8080", changeOrigin: false, ws: true },
+      // 127.0.0.1, not localhost: Node tries ::1 first, and something else may listen
+      // there on 8080 (a PHP dev server does), while Docker listens on every address
+      "/api": { target: process.env.FLOW_SERVER ?? "http://127.0.0.1:8080", changeOrigin: false, ws: true },
     },
   },
 }));
