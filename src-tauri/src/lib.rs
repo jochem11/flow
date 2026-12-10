@@ -21,6 +21,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             projects::list_projects,
             projects::create_project,
             projects::update_project,
+            projects::set_wiki,
             projects::delete_project,
             folders::create_folder,
             folders::rename_folder,
@@ -33,6 +34,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             documents::rename_document,
             documents::move_document,
             documents::delete_document,
+            documents::set_page,
             tools::auto_layout,
             tools::export_document,
             tools::eer_sql,
@@ -48,6 +50,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
         ])
         // Types of the server's API (accounts, sharing, comments), not used by a command here
         .typ::<models::Me>()
+        .typ::<models::Backlink>()
+        .typ::<models::PublicWiki>()
+        .typ::<models::TicketRef>()
         .typ::<models::Member>()
         .typ::<models::BoardAccess>()
         .typ::<models::SharedBoard>()
@@ -60,6 +65,11 @@ fn specta_builder() -> Builder<tauri::Wry> {
         .typ::<models::SearchHit>()
         .typ::<models::Inbox>()
         .typ::<models::Activity>()
+        .typ::<models::TimeReport>()
+        .typ::<models::ReportDoc>()
+        .typ::<models::BurnData>()
+        .typ::<models::FreeTime>()
+        .typ::<models::FreeTimeInput>()
         .typ::<models::AccountSession>()
         // One TS type per struct instead of separate `X_Serialize` / `X_Deserialize` types.
         .disable_serde_phases()

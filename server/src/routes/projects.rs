@@ -7,7 +7,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use flow_core::folders;
-use flow_core::models::{Brand, Folder, Project, Role};
+use flow_core::models::{Brand, Folder, Project, Role, Wiki};
 use serde::Deserialize;
 use sqlx::types::Json as Db;
 
@@ -41,6 +41,7 @@ struct ProjectRow {
     role: String,
     sidebar_order: f64,
     brand: Option<Db<Brand>>,
+    wiki: Option<Db<Wiki>>,
 }
 
 impl ProjectRow {
@@ -54,13 +55,14 @@ impl ProjectRow {
             updated_at: Some(ms(self.updated_at) as u64),
             role: Role::parse(&self.role),
             brand: self.brand.map(|b| b.0),
+            wiki: self.wiki.map(|w| w.0),
         }
     }
 }
 
 macro_rules! project_columns {
     () => {
-        "p.id, p.name, p.description, p.folders, p.updated_at, pm.role, pm.sidebar_order, p.brand"
+        "p.id, p.name, p.description, p.folders, p.updated_at, pm.role, pm.sidebar_order, p.brand, p.wiki"
     };
 }
 

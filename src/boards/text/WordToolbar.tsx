@@ -45,6 +45,7 @@ import TableCellsMerge from "lucide/dist/esm/icons/table-cells-merge.mjs";
 import TableCellsSplit from "lucide/dist/esm/icons/table-cells-split.mjs";
 import Trash2 from "lucide/dist/esm/icons/trash.mjs";
 import Underline from "lucide/dist/esm/icons/underline.mjs";
+import EmbedIcon from "lucide/dist/esm/icons/layout-dashboard.mjs";
 import { createSignal, For, type JSX, Show } from "solid-js";
 import { IconDrawing, type IconParts } from "../../ui/IconPanel";
 import { ColorWheel } from "../../ui/ColorPicker";
@@ -223,6 +224,10 @@ export function WordToolbar(p: {
       <Btn icon={Code} title="Code (Cmd+E)" active={e().isActive("code")} onClick={() => run((c) => c.toggleCode())} />
       <Btn icon={SquareCode} title="Code block" active={e().isActive("codeBlock")} onClick={() => run((c) => c.toggleCodeBlock())} />
       <Btn icon={Minus} title="Divider" onClick={() => run((c) => c.setHorizontalRule())} />
+      {/* A wiki page: a board can be shown in it */}
+      <Show when={p.editor.extensionManager.extensions.some((x) => x.name === "boardEmbed")}>
+        <EmbedMenu editor={p.editor} />
+      </Show>
 
       {/* In a table: its own tools */}
       <Show when={inTable()}>
@@ -378,6 +383,60 @@ function TableMenu(p: { editor: Editor }) {
               )}
             </For>
           </div>
+        </div>
+      )}
+    </Menu>
+  );
+}
+
+/** "Embed a board": the project's boards to pick from (a wiki page only) */
+function EmbedMenu(p: { editor: Editor }) {
+  const [q, setQ] = createSignal("");
+  const ctx = () =>
+    p.editor.extensionManager.extensions.find((x) => x.name === "boardEmbed")?.options.ctx as
+      | { docs: () => { id: string; name: string; kind: string; page?: unknown }[]; current?: () => string | undefined }
+      | undefined;
+  const boards = () => {
+    const c = ctx();
+    const query = q().trim().toLowerCase();
+    return (c?.docs() ?? []).filter((d) => d.id !== c?.current?.() && (!query || d.name.toLowerCase().includes(query))).slice(0, 30);
+  };
+  return (
+    <Menu
+      align="right"
+      button={(toggle, open) => (
+        <button
+          class="fmt-btn word-btn"
+          classList={{ active: open() }}
+          title="Embed a board"
+          aria-label="Embed a board"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setQ("");
+            toggle();
+          }}
+        >
+          <IconDrawing parts={EmbedIcon as unknown as IconParts} />
+        </button>
+      )}
+    >
+      {(close) => (
+        <div class="embed-picker">
+          <input class="kd-input" placeholder="Board or page to show here…" value={q()} onInput={(e) => setQ(e.currentTarget.value)} ref={(el) => queueMicrotask(() => el.focus())} />
+          <For each={boards()} fallback={<p class="wiki-foot-empty">No board with that name</p>}>
+            {(d) => (
+              <button
+                class="menu-item"
+                onClick={() => {
+                  close();
+                  p.editor.chain().focus().insertBoardEmbed(d.id, d.name).run();
+                }}
+              >
+                <span>{d.name}</span>
+                <small>{d.page ? "page" : d.kind}</small>
+              </button>
+            )}
+          </For>
         </div>
       )}
     </Menu>

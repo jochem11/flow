@@ -44,6 +44,7 @@ pub fn create_project(app: AppHandle, name: String) -> CmdResult<Project> {
         updated_at: None,
         role: None,
         brand: None,
+        wiki: None,
     };
     save_project(&app, &mut project)?;
     Ok(project)
@@ -61,6 +62,20 @@ pub fn update_project(
     project.name = name;
     project.description = description;
     save_project(&app, &mut project)
+}
+
+/// Switches the project's wiki on (the first time with a home page) or off (the pages stay).
+#[tauri::command]
+#[specta::specta]
+pub fn set_wiki(app: AppHandle, id: String, enabled: bool) -> CmdResult<Project> {
+    let mut project = load_project(&app, &id)?;
+    let wiki = project.wiki.take().unwrap_or_default();
+    project.wiki = Some(crate::models::Wiki { enabled, ..wiki });
+    save_project(&app, &mut project)?;
+    if enabled {
+        super::documents::create_home_page(&app, &id)?;
+    }
+    Ok(project)
 }
 
 /// Deletes a project including all of its documents.

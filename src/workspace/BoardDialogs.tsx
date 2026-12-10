@@ -1,6 +1,8 @@
 // Starting a board from a template, the version history of a board, saving a
 // board as a template, and the board menu (top right) that opens them.
 
+import { BacklinksDialog } from "../wiki/Backlinks";
+import { makePage, pageOf, wikiOn } from "../wiki/wikiStore";
 import { isCanvas } from "../boards/registry";
 import { createResource, createSignal, For, Show } from "solid-js";
 import { canEdit } from "../core/access";
@@ -11,7 +13,7 @@ import { startPresenting } from "./present/present";
 import { del, get, post } from "../core/server";
 import { toast } from "../core/toast";
 import type { DocContent, Template, TemplateMeta } from "../core/types";
-import { changeBoardType, createDocument, leavePreview, openDoc, preview, runAutoLayout, saveNow, viewVersion } from "./workspace";
+import { changeBoardType, createDocument, docsOf, leavePreview, openDoc, preview, runAutoLayout, saveNow, viewVersion } from "./workspace";
 import { roleCanEdit } from "../core/roles";
 import { whenLive } from "../collab";
 import { barFold, setDiagramImport, setSqlImport } from "../app/topActions";
@@ -95,7 +97,7 @@ export function TemplatePicker(p: { projectId: string; folderId: string | null; 
     }
   };
   return (
-    <Dialog title={`New ${p.type.label.toLowerCase()}`} onClose={() => p.onClose(null)}>
+    <Dialog title={`New ${p.type.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`} onClose={() => p.onClose(null)}>
       <Show when={p.onBack}>
         <button class="text-btn back-btn" onClick={() => p.onBack?.()}>
           ← Other board types
@@ -302,8 +304,14 @@ function HistoryDialog(p: { docId: string; onClose: () => void }) {
 
 /** The "…" menu of the open board: version history, save as template, present. */
 export function BoardMenu() {
-  const [dialog, setDialog] = createSignal<"history" | "template" | null>(null);
+  const [dialog, setDialog] = createSignal<"history" | "template" | "links" | null>(null);
   const doc = () => openDoc();
+  // The project's wiki is on: what links here, and (a document) in or out of the wiki
+  const wiki = () => wikiOn(doc()?.projectId);
+  const asPage = () => {
+    const d = doc();
+    return d ? pageOf(d.projectId, d.id) : undefined;
+  };
   const canPresent = () => isCanvas(doc()?.kind);
   return (
     <Show when={doc()?.role}>
@@ -423,6 +431,32 @@ export function BoardMenu() {
                 Save as template…
               </button>
             </Show>
+            <Show when={wiki()}>
+              <div class="menu-sep" />
+              <div class="menu-title">Wiki</div>
+              <button
+                class="menu-item"
+                onClick={() => {
+                  close();
+                  setDialog("links");
+                }}
+              >
+                Linked from…
+              </button>
+              <Show when={doc()?.kind === "text" && canEdit() && !asPage()?.page.home}>
+                <button
+                  class="menu-item"
+                  onClick={() => {
+                    close();
+                    const d = docsOf(doc()!.projectId).find((x) => x.id === doc()!.id);
+                    if (d) void makePage(d, !asPage());
+                  }}
+                >
+                  <span>{asPage() ? "Take out of the wiki" : "Move into the wiki"}</span>
+                  <small>{asPage() ? "a document again" : "as a page"}</small>
+                </button>
+              </Show>
+            </Show>
             {/* How a flow board is drawn: clean, or as a sketch */}
             <Show when={doc()?.kind === "flow" && canEdit()}>
               <div class="menu-sep" />
@@ -473,6 +507,9 @@ export function BoardMenu() {
       <Show when={dialog() === "history" && doc()}>{(d) => <HistoryDialog docId={d().id} onClose={() => setDialog(null)} />}</Show>
       <Show when={dialog() === "template"}>
         <SaveTemplateDialog onClose={() => setDialog(null)} />
+      </Show>
+      <Show when={dialog() === "links" && doc()}>
+        {(d) => <BacklinksDialog projectId={d().projectId} id={d().id} name={d().name} onClose={() => setDialog(null)} />}
       </Show>
     </Show>
   );

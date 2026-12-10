@@ -1,6 +1,7 @@
 // The inbox in the sidebar's head: a bell with the number unread, and the list
 // of mentions and answers. Picking one opens its board with the thread.
 
+import type { NotificationKind } from "../../core/types";
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import { inbox, markRead, openNotification } from "./inbox";
 import { me } from "../../core/auth";
@@ -12,6 +13,14 @@ const ago = (ms: number) => {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return new Date(ms).toLocaleDateString([], { day: "numeric", month: "short" });
+};
+
+/** What happened, before the board's name */
+const VERB: Record<NotificationKind, string> = {
+  mention: "mentioned you on",
+  reply: "answered on",
+  pageMention: "mentioned you in the page",
+  pageChanged: "changed the page",
 };
 
 export function InboxButton() {
@@ -48,7 +57,7 @@ export function InboxButton() {
               </Show>
             </div>
             <div class="inbox-list">
-              <For each={inbox().items} fallback={<p class="inbox-empty">Nothing yet. When someone mentions you (@) or answers in your threads, it shows here.</p>}>
+              <For each={inbox().items} fallback={<p class="inbox-empty">Nothing yet. When someone mentions you (@), answers in your threads or changes a page you watch, it shows here.</p>}>
                 {(n) => (
                   <button
                     class="inbox-item"
@@ -59,7 +68,7 @@ export function InboxButton() {
                     }}
                   >
                     <span class="inbox-line">
-                      <strong>{n.actor}</strong> {n.kind === "mention" ? "mentioned you" : "answered"} on <strong>{n.documentName}</strong>
+                      <strong>{n.actor}</strong> {VERB[n.kind]} <strong>{n.documentName}</strong>
                     </span>
                     <span class="inbox-excerpt">{n.excerpt}</span>
                     <small>

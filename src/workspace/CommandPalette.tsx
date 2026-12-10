@@ -59,7 +59,7 @@ function currentProjectId(): string | null {
   const doc = openDoc();
   if (doc) return doc.projectId;
   const v = view();
-  if (v.type === "project") return v.projectId;
+  if (v.type === "project" || v.type === "time") return v.projectId;
   return (projects().find((p) => !p.role || p.role === "owner") ?? projects()[0])?.id ?? null;
 }
 
@@ -157,7 +157,7 @@ export function CommandPalette() {
           key: `h:${h.documentId}`,
           group: "Inside boards",
           label: h.name,
-          sub: h.snippet,
+          sub: h.page ? `Page · ${h.snippet}` : h.snippet,
           icon: <BoardIcon kind={h.kind} diagram={h.diagram} />,
           score: 0,
           run: () => void openDocument(h.projectId, h.documentId),

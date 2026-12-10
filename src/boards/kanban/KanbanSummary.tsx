@@ -10,9 +10,12 @@ import { allCards, blockersOf, boardKey, cardKey, cardsIn, formatHours, isDone, 
 import { setScope, setView } from "./kanbanView";
 import { personById } from "../../core/people";
 import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
-import { progressOf, stateOf } from "./tickets";
+import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
+import { SprintBurn } from "./SprintBurn";
 import type { KanbanCard, Sprint } from "../../core/types";
-import { openDoc } from "../../workspace/workspace";
+import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
+import { roleCanEdit } from "../../core/roles";
+import { newTimeReport } from "../../workspace/time/TimeNav";
 import { openSprintDialog, sprintDates, sprintLeft } from "./KanbanBacklog";
 import { DueChip, PriorityIcon } from "./PlanningFields";
 
@@ -24,6 +27,7 @@ export function KanbanSummary() {
   const done = (c: KanbanCard) => isDone(c.id);
   const open = createMemo(() => cards().filter((c) => !done(c)));
   const total = createMemo(() => progressOf(cards(), done));
+  const project = () => projectById(openDoc()?.projectId ?? "");
   const overdue = createMemo(() => open().filter((c) => isOverdue(c, false)));
   const blocked = createMemo(() => open().filter((c) => blockersOf(c.id).length));
   const active = () => sprints().filter((s) => stateOf(s) === "active");
@@ -121,7 +125,7 @@ export function KanbanSummary() {
           <Bars rows={byLabel()} unit={["card", "cards"]} />
         </Panel>
       </Show>
-      <Show when={total().expected || total().spent}>
+      <Show when={total().expected || total().spent || project()?.role}>
         <Panel title="Time" note="Hours on all cards">
           <div class="sum-time">
             <div>
@@ -139,6 +143,19 @@ export function KanbanSummary() {
           </div>
           <Show when={total().expected}>
             <Meter part={total().spent} whole={total().expected} label={`${pct(total().spent, total().expected)}% of the estimate spent`} />
+          </Show>
+          {/* Time is kept on the server: all of the project's time, and reports of it */}
+          <Show when={project()?.role}>
+            <div class="sum-links">
+              <button class="text-btn" title="Every session in the project, on cards and not: by person, card or category" onClick={() => void openTimeReport(project()!.id)}>
+                Open the project's time
+              </button>
+              <Show when={roleCanEdit(project()!.role)}>
+                <button class="text-btn" title="A report board of the project's time, to keep and add to" onClick={() => void newTimeReport(project()!.id)}>
+                  New report
+                </button>
+              </Show>
+            </div>
           </Show>
         </Panel>
       </Show>
@@ -303,10 +320,14 @@ function ActiveSprint(p: { sprint: Sprint; onBoard: () => void }) {
       </Show>
       <div class="sum-sprint-meters">
         <Meter part={progress().done} whole={progress().total} label={`${progress().done} of ${plural(progress().total, "card", "cards")} done`} />
+        <Show when={progress().points}>
+          <Meter part={progress().pointsDone} whole={progress().points} label={`${formatPoints(progress().pointsDone)} of ${pointsText(progress().points)} done`} />
+        </Show>
         <Show when={progress().expected}>
           <Meter part={progress().spent} whole={progress().expected} label={`${formatHours(progress().spent)} spent of ${formatHours(progress().expected)} estimated`} />
         </Show>
       </div>
+      <SprintBurn sprint={p.sprint} />
     </section>
   );
 }

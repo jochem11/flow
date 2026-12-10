@@ -37,6 +37,8 @@ function listen(): () => void {
       try {
         const msg = JSON.parse(String(e.data)) as { type: string };
         if (msg.type === "inbox") void loadInbox();
+        // A board was saved: what shows it elsewhere (an embed in a page) draws it again
+        else if (msg.type === "document") boardSaved((msg as { id?: string }).id ?? "");
         // Logged out from another device? A request that is refused shows the login screen
         else if (msg.type === "session") void get("/auth/me").catch(() => {});
         else projectsChanged(msg.type === "access");
@@ -56,6 +58,19 @@ function listen(): () => void {
     clearTimeout(retry);
     ws?.close();
   };
+}
+
+// ---------- boards saved (by anyone, also us) ----------
+
+const savedListeners = new Set<(id: string) => void>();
+function boardSaved(id: string) {
+  for (const fn of savedListeners) fn(id);
+}
+
+/** Called with a board's id each time its content is saved (anyone's change); returns how to stop */
+export function onBoardSaved(fn: (id: string) => void): () => void {
+  savedListeners.add(fn);
+  return () => savedListeners.delete(fn);
 }
 
 // Logged in: listen; logged out: stop

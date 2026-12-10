@@ -38,6 +38,8 @@ import { TimerIndicator } from "../boards/kanban/TimerIndicator";
 import { AccountMenu } from "../account/AccountMenu";
 import { NewBoardDialog } from "./BoardDialogs";
 import { boardTypeOf } from "./boardTypes";
+import { PagesNode } from "../wiki/PageTree";
+import { TimeNode, TrackTimeButton } from "./time/TimeNav";
 import { InboxButton } from "./comments/InboxButton";
 
 // ---------- sidebar UI state (local only, not saved to the backend) ----------
@@ -54,7 +56,7 @@ function loadCollapsed(): Set<string> {
 
 const [collapsed, setCollapsed] = createSignal(loadCollapsed());
 /** Open unless closed; while filtering everything is open, so what matches shows. */
-const isOpen = (id: string) => filtering() || !collapsed().has(id);
+export const isOpen = (id: string) => filtering() || !collapsed().has(id);
 
 function saveCollapsed(next: Set<string>) {
   setCollapsed(next);
@@ -65,7 +67,7 @@ function saveCollapsed(next: Set<string>) {
   }
 }
 
-function toggle(id: string, open?: boolean) {
+export function toggle(id: string, open?: boolean) {
   const next = new Set(collapsed());
   const shouldOpen = open ?? next.has(id);
   if (shouldOpen) next.delete(id);
@@ -78,9 +80,9 @@ function toggle(id: string, open?: boolean) {
 const [query, setQuery] = createSignal("");
 /** Only boards of this kind (null: all) */
 const [kindFilter, setKindFilter] = createSignal<DocumentKind | null>(null);
-const filtering = () => !!query().trim() || kindFilter() !== null;
+export const filtering = () => !!query().trim() || kindFilter() !== null;
 const nameHit = (name: string) => name.toLowerCase().includes(query().trim().toLowerCase());
-const docHit = (d: DocumentMeta) => (kindFilter() === null || d.kind === kindFilter()) && nameHit(d.name);
+export const docHit = (d: DocumentMeta) => (kindFilter() === null || d.kind === kindFilter()) && nameHit(d.name);
 /** A project or folder whose own name matches shows all it holds (no kind chip on) */
 const containerHit = (name: string) => kindFilter() === null && !!query().trim() && nameHit(name);
 
@@ -100,6 +102,7 @@ const KIND_CHIPS: { kind: DocumentKind; label: string }[] = [
   { kind: "kanban", label: "Kanban" },
   { kind: "eer", label: "EER" },
   { kind: "chart", label: "Charts" },
+  { kind: "report", label: "Reports" },
 ];
 
 function FilterBar() {
@@ -182,7 +185,7 @@ function Section(p: { id: string; title: string; count?: number; defaultOpen?: b
 }
 
 /** The star of a project or board (in its row's actions; always shown when starred). */
-function StarButton(p: { id: string; kind: ItemKind }) {
+export function StarButton(p: { id: string; kind: ItemKind }) {
   return (
     <button
       class="icon-btn small star-btn"
@@ -332,6 +335,7 @@ function TrashList() {
 
 /** Id of the item being renamed (project, folder or document). */
 const [renaming, setRenaming] = createSignal<string | null>(null);
+export { setRenaming };
 /** Id of the item whose delete button was clicked once and awaits confirmation. */
 const [confirming, setConfirming] = createSignal<string | null>(null);
 let confirmTimer: ReturnType<typeof setTimeout> | undefined;
@@ -350,8 +354,9 @@ let dragging: DragItem | null = null;
  * Where the dragged item would land, for the highlight.
  * `into` = inside a project/folder, `before`/`after` = above or below a document.
  */
-type DropPos = "into" | "before" | "after";
+export type DropPos = "into" | "before" | "after";
 const [dropTarget, setDropTarget] = createSignal<{ key: string; pos: DropPos } | null>(null);
+export { dropTarget, setDropTarget };
 
 /** Is `folderId` the same as `ancestorId`, or nested inside it at any depth? */
 function isInside(project: Project, folderId: string | null, ancestorId: string): boolean {
@@ -516,6 +521,7 @@ export function Sidebar() {
         </Show>
       </nav>
       <TimerIndicator />
+      <TrackTimeButton />
       <AccountMenu />
     </aside>
   );
@@ -525,7 +531,8 @@ function ProjectNode(p: { project: Project }) {
   const id = () => p.project.id;
   const active = () => {
     const v = view();
-    return v.type === "project" && v.projectId === id();
+    // The time overview is its own row, unless that row is folded away
+    return (v.type === "project" || (v.type === "time" && !isOpen(id()))) && v.projectId === id();
   };
   return (
     <div class="tree-group">
@@ -554,6 +561,13 @@ function ProjectNode(p: { project: Project }) {
         }
       />
       <Show when={isOpen(id())}>
+        <Show when={p.project.wiki?.enabled}>
+          <PagesNode project={p.project} depth={1} />
+        </Show>
+        {/* Time is kept on the server */}
+        <Show when={p.project.role && !filtering()}>
+          <TimeNode project={p.project} depth={1} />
+        </Show>
         <Level project={p.project} parentId={null} depth={1} />
       </Show>
     </div>
@@ -573,7 +587,8 @@ function Level(p: { project: Project; parentId: string | null; depth: number; al
       .sort((a, b) => a.order - b.order);
   const docs = () =>
     docsOf(p.project.id)
-      .filter((d) => d.folderId === p.parentId && (show() || docHit(d)))
+      // Wiki pages are in their own tree (wiki/PageTree.tsx)
+      .filter((d) => d.folderId === p.parentId && !d.page && (show() || docHit(d)))
       .sort((a, b) => a.order - b.order);
   return (
     <>
@@ -657,7 +672,7 @@ function DocNode(p: { doc: DocumentMeta; depth: number }) {
 }
 
 /** One row in the tree. */
-function Row(p: {
+export function Row(p: {
   key: string;
   depth: number;
   name: string;
@@ -673,8 +688,8 @@ function Row(p: {
   /** None: cannot be renamed (viewing only) */
   onRename?: (name: string) => void;
   actions?: JSX.Element;
-  drag?: ReturnType<typeof dragProps>;
-  drop?: ReturnType<typeof dropProps>;
+  drag?: Partial<ReturnType<typeof dragProps>>;
+  drop?: Partial<ReturnType<typeof dropProps>>;
 }) {
   const editing = () => renaming() === p.key;
   return (
@@ -703,6 +718,8 @@ function Row(p: {
           class="twisty"
           classList={{ open: p.open }}
           tabIndex={-1}
+          aria-label={p.open ? "Collapse" : "Expand"}
+          aria-expanded={!!p.open}
           onClick={(e) => {
             e.stopPropagation();
             p.onToggle?.();
@@ -830,7 +847,7 @@ function AddMenu(p: { projectId: string; folderId: string | null }) {
 }
 
 /** Delete button that asks for a second click to confirm (window.confirm does not work in Tauri). */
-function DeleteButton(p: { id: string; title: string; onConfirm: () => void }) {
+export function DeleteButton(p: { id: string; title: string; onConfirm: () => void }) {
   return (
     <Show
       when={confirming() === p.id}

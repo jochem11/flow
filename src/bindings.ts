@@ -11,6 +11,8 @@ export const commands = {
 	/**  Creates an empty project at the end of the list. */
 	createProject: (name: string) => typedError<Project, string>(__TAURI_INVOKE("create_project", { name })),
 	updateProject: (id: string, name: string, description: string) => typedError<null, string>(__TAURI_INVOKE("update_project", { id, name, description })),
+	/**  Switches the project's wiki on (the first time with a home page) or off (the pages stay). */
+	setWiki: (id: string, enabled: boolean) => typedError<Project, string>(__TAURI_INVOKE("set_wiki", { id, enabled })),
 	/**  Deletes a project including all of its documents. */
 	deleteProject: (id: string) => typedError<null, string>(__TAURI_INVOKE("delete_project", { id })),
 	/**  Creates a folder at the end of its parent (`None` = project root). */
@@ -24,8 +26,11 @@ export const commands = {
 	listDocuments: (projectId: string) => typedError<DocumentMeta[], string>(__TAURI_INVOKE("list_documents", { projectId })),
 	loadDocument: (projectId: string, id: string) => typedError<Document, string>(__TAURI_INVOKE("load_document", { projectId, id })),
 	/**  Creates an empty document of the given kind at the end of its folder. */
-	createDocument: (projectId: string, folderId: string | null, name: string, kind: DocumentKind) => typedError<Document, string>(__TAURI_INVOKE("create_document", { projectId, folderId, name, kind })),
-	/**  Called by the frontend's autosave, shortly after every change. */
+	createDocument: (projectId: string, folderId: string | null, name: string, kind: DocumentKind, page: PageMeta | null) => typedError<Document, string>(__TAURI_INVOKE("create_document", { projectId, folderId, name, kind, page })),
+	/**
+	 *  Called by the frontend's autosave, shortly after every change. A page's
+	 *  place in the wiki is kept as it is on disk (`set_page` changes it), as on the server.
+	 */
 	saveDocument: (doc: Document) => typedError<null, string>(__TAURI_INVOKE("save_document", { doc })),
 	/**  Renames a document without the frontend having to send its content. */
 	renameDocument: (projectId: string, id: string, name: string) => typedError<null, string>(__TAURI_INVOKE("rename_document", { projectId, id, name })),
@@ -33,6 +38,8 @@ export const commands = {
 	moveDocument: (projectId: string, id: string, folderId: string | null, order: number) => typedError<null, string>(__TAURI_INVOKE("move_document", { projectId, id, folderId, order })),
 	/**  Deletes a document. A document that is already gone counts as success. */
 	deleteDocument: (projectId: string, id: string) => typedError<null, string>(__TAURI_INVOKE("delete_document", { projectId, id })),
+	/**  A page's place in the wiki, status and labels; or a document into (`page`) or out of (none) the wiki. */
+	setPage: (projectId: string, id: string, page: PageMeta | null, order: number | null) => typedError<null, string>(__TAURI_INVOKE("set_page", { projectId, id, page, order })),
 	autoLayout: (nodes: Node[], edges: Edge[]) => typedError<Arranged, string>(__TAURI_INVOKE("auto_layout", { nodes, edges })),
 	/**
 	 *  Writes the export to the Downloads folder: one file, or several (Java) in a
@@ -119,6 +126,15 @@ export type Attribute = {
 	defaultValue?: string | null,
 };
 
+/**  A page (or card) that links to a board or page. */
+export type Backlink = {
+	documentId: string,
+	name: string,
+	kind: DocumentKind,
+	/**  A wiki page (else a board) */
+	page: boolean,
+};
+
 /**  Who has access to a board, for its Share dialog. */
 export type BoardAccess = {
 	members: BoardMember[],
@@ -151,6 +167,71 @@ export type Brand = {
 };
 
 export type BrandFont = "sans" | "serif" | "mono" | "rounded";
+
+/**  A budget of hours: what was spent (with the filters) against it. */
+export type BudgetBlock = {
+	id: string,
+	title?: string,
+	hours?: number,
+	filters?: TimeFilters,
+	/**  What it shows the spent hours by, under the bar; none: only the total */
+	splitBy?: TimeGroup | null,
+	/**  Its own period; none: all time */
+	period?: ReportPeriod | null,
+};
+
+/**  A burn-down or burn-up of a kanban board: of a sprint, or of the whole board over a period. */
+export type BurnBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  A sprint's id; none: the active sprint; "range": the whole board over the period */
+	sprint?: string | null,
+	/**  None: story points when the cards have them, else hours, else cards */
+	unit?: BurnUnit | null,
+	chart?: BurnKind,
+	/**  Its own period (for the whole board); none: the report's */
+	period?: ReportPeriod | null,
+};
+
+/**  A board's sprints, and how its work changed (oldest first). */
+export type BurnData = {
+	sprints: BurnSprint[],
+	events: BurnEvent[],
+};
+
+/**  From `at` on, a sprint (none: the whole board) had `total` work, `done` of it done. */
+export type BurnEvent = {
+	sprintId?: string | null,
+	/**  Milliseconds since 1970 */
+	at: number,
+	total: BurnTotals,
+	done: BurnTotals,
+};
+
+/**  Down: the work left, against an ideal line to nothing. Up: the work done, against all of it. */
+export type BurnKind = "down" | "up";
+
+/**  A sprint as a burn chart needs it. */
+export type BurnSprint = {
+	id: string,
+	name: string,
+	startDate?: string | null,
+	endDate?: string | null,
+	state: SprintState,
+	completedOn?: string | null,
+};
+
+/**  Work counted three ways: cards, story points and estimated hours. */
+export type BurnTotals = {
+	cards: number,
+	points: number,
+	hours: number,
+};
+
+/**  What a burn chart counts. */
+export type BurnUnit = "points" | "hours" | "cards";
 
 /**  The visible part of a canvas. Also used by EER diagrams. */
 export type Camera = {
@@ -324,7 +405,7 @@ export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usec
  *    { "kind": "text", "data": { "markdown": "..." } }
  *  In TypeScript this becomes a discriminated union on `kind`.
  */
-export type DocContent = { kind: "flow"; data: FlowDoc } | { kind: "text"; data: TextDoc } | { kind: "kanban"; data: KanbanDoc } | { kind: "eer"; data: EerDoc } | { kind: "chart"; data: ChartDoc };
+export type DocContent = { kind: "flow"; data: FlowDoc } | { kind: "text"; data: TextDoc } | { kind: "kanban"; data: KanbanDoc } | { kind: "eer"; data: EerDoc } | { kind: "chart"; data: ChartDoc } | { kind: "report"; data: ReportDoc };
 
 /**  A document, stored as `projects/<project_id>/docs/<id>.json`. */
 export type Document = {
@@ -337,10 +418,12 @@ export type Document = {
 	name: string,
 	content: DocContent,
 	updatedAt?: number | null,
+	/**  A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board */
+	page?: PageMeta | null,
 };
 
 /**  Just the kind of a document, without its data. */
-export type DocumentKind = "flow" | "text" | "kanban" | "eer" | "chart";
+export type DocumentKind = "flow" | "text" | "kanban" | "eer" | "chart" | "report";
 
 /**  What `list_documents` returns: everything the sidebar needs, without the content. */
 export type DocumentMeta = {
@@ -355,6 +438,8 @@ export type DocumentMeta = {
 	role?: Role | null,
 	/**  For a flow board: its type (missing: a whiteboard), for its icon in the list */
 	diagram?: DiagramType | null,
+	/**  A wiki page: its place in the page tree, status and labels (see wiki.rs); none: a board */
+	page?: PageMeta | null,
 };
 
 export type Edge = {
@@ -523,6 +608,31 @@ export type Folder = {
 	order: number,
 };
 
+/**  Time spent on a project, not on a card. */
+export type FreeTime = {
+	id: string,
+	projectId: string,
+	userId: string | null,
+	userName: string,
+	startedAt: number,
+	/**  None: the timer is still running */
+	endedAt: number | null,
+	activity: string,
+	category: string,
+	/**  A board it was about */
+	documentId: string | null,
+};
+
+/**  What a new session not on a card (or a change to one) says. */
+export type FreeTimeInput = {
+	startedAt: number,
+	/**  None: start a timer */
+	endedAt?: number | null,
+	activity?: string,
+	category?: string,
+	documentId?: string | null,
+};
+
 /**  Where an imported diagram came from. */
 export type ImportFormat = "mermaid" | "drawio" | "excalidraw";
 
@@ -558,6 +668,8 @@ export type KanbanCard = {
 	description: string,
 	/**  Original estimate, in hours */
 	expectedHours?: number | null,
+	/**  Story points: the size of the work, in the team's own measure (burn charts count them) */
+	points?: number | null,
 	/**  Time actually spent so far, in hours */
 	spentHours?: number | null,
 	/**  The parent card when this card is a subtask */
@@ -805,7 +917,28 @@ export type NotificationKind =
 /**  Someone @mentioned you in a comment */
 "mention" | 
 /**  Someone answered in a thread you wrote in */
-"reply";
+"reply" | 
+/**  Someone @mentioned you in the text of a wiki page */
+"pageMention" | 
+/**  A wiki page you watch was changed */
+"pageChanged";
+
+/**  What makes a text document a wiki page, and where it is in the page tree. */
+export type PageMeta = {
+	/**  The page it is under; none: at the top of the wiki */
+	parentId?: string | null,
+	status?: PageStatus,
+	/**  Who looks after it (a user id) */
+	ownerId?: string | null,
+	labels?: string[],
+	/**  The wiki's home page (one per project) */
+	home?: boolean,
+};
+
+export type PageStatus = "draft" | "inReview" | "published";
+
+/**  A period that moves along with the calendar. */
+export type PeriodPreset = "today" | "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth";
 
 /**  A point on the canvas, in world coordinates. */
 export type Point = {
@@ -848,6 +981,32 @@ export type Project = {
 	role?: Role | null,
 	/**  The project's look, for all its boards and their exports */
 	brand?: Brand | null,
+	/**  The project's wiki, once switched on (see wiki.rs) */
+	wiki?: Wiki | null,
+};
+
+export type PublicBoard = {
+	id: string,
+	name: string,
+	kind: DocumentKind,
+};
+
+export type PublicPage = {
+	id: string,
+	name: string,
+	parentId?: string | null,
+	order: number,
+	home?: boolean,
+};
+
+/**  A project's wiki as its public site shows it (`/w/<token>`): only its published pages. */
+export type PublicWiki = {
+	projectName: string,
+	pages: PublicPage[],
+	/**  The boards shown in those pages (only those can be read through the link) */
+	boards?: PublicBoard[],
+	/**  The project's look (accent, font) */
+	brand?: Brand | null,
 };
 
 /**  A board someone opened lately (newest first). */
@@ -888,6 +1047,33 @@ export type Relation = {
 	onUpdate?: RefAction,
 };
 
+/**  One block of a report. */
+export type ReportBlock = {
+	type: "text",
+} & TextBlock | {
+	type: "time",
+} & TimeBlock | {
+	type: "budget",
+} & BudgetBlock | {
+	type: "burn",
+} & BurnBlock;
+
+/**  A report board. */
+export type ReportDoc = {
+	/**  The period the blocks show, unless a block has its own */
+	period?: ReportPeriod,
+	blocks?: ReportBlock[],
+};
+
+/**  What period a report (or one of its blocks) shows. */
+export type ReportPeriod = 
+/**  Today, this week, last month: moves along */
+{ kind: "preset"; preset: PeriodPreset } | 
+/**  Two fixed moments (ms), from inclusive to exclusive */
+{ kind: "range"; from: number; to: number } | 
+/**  Everything there is */
+{ kind: "all" };
+
 /**
  *  What someone may do with a project or a board. Each role can do everything
  *  the ones before it can (`Role::Editor >= Role::Commenter`).
@@ -914,6 +1100,8 @@ export type SearchHit = {
 	diagram?: DiagramType | null,
 	/**  The matching text (a block, a card, a table), shortened around the match */
 	snippet: string,
+	/**  A wiki page */
+	page?: boolean,
 };
 
 /**  A board's public link. */
@@ -998,11 +1186,135 @@ export type TemplateMeta = {
 	createdAt: number,
 };
 
+/**  Text: a heading, what the report is for, notes for whoever reads it. */
+export type TextBlock = {
+	id: string,
+	markdown?: string,
+};
+
 export type TextDoc = {
 	markdown: string,
 	/**  The document with all its formatting, as HTML (the editor's own); missing: only `markdown` */
 	html?: string | null,
 };
+
+/**  A kanban card, by its ticket id (`SB-12`), as a page shows it. */
+export type TicketRef = {
+	key: string,
+	boardId: string,
+	cardId: string,
+	title: string,
+	/**  The column it is in */
+	status: string,
+	done: boolean,
+};
+
+/**  The time spent, as one view of the time report. */
+export type TimeBlock = {
+	id: string,
+	title?: string,
+	view?: TimeView,
+	groupBy?: TimeGroup,
+	/**  Subgroups in the Summary; none: no subgroups */
+	subBy?: TimeGroup | null,
+	filters?: TimeFilters,
+	/**  Its own period; none: the report's */
+	period?: ReportPeriod | null,
+};
+
+/**
+ *  A board of the project that the caller may see: a kanban board with cards that
+ *  have time, or any board that time not on a card is about.
+ */
+export type TimeBoard = {
+	id: string,
+	name: string,
+};
+
+/**  A card that time was spent on. */
+export type TimeCard = {
+	id: string,
+	boardId: string,
+	/**  Its ticket id (`SB-12`), when the board has a key */
+	ticket: string | null,
+	title: string,
+	/**  The column it is in now */
+	column: string,
+	/**  Whether that column counts as done */
+	done: boolean,
+	/**  The names of its labels */
+	labels: string[],
+	/**  The name of its sprint; none: the backlog */
+	sprint: string | null,
+	/**  Its estimate, in hours */
+	expectedHours: number | null,
+	/**  Its total as the board shows it, in hours (sessions plus what was typed in) */
+	spentHours: number,
+	/**
+	 *  Hours in its total that no session accounts for (typed in under "Completed"):
+	 *  they have no date, so no period has them
+	 */
+	undatedHours: number,
+};
+
+/**  One session of work: on a card, or not on a card (then with an activity and a category). */
+export type TimeEntryRow = {
+	id: string,
+	/**  The card it was on; none: time not on a card */
+	cardId: string | null,
+	/**  The card's board, or the board time not on a card is about (if any, and visible) */
+	boardId: string | null,
+	/**  Who spent it; none in the desktop app's own files */
+	userId: string | null,
+	userName: string | null,
+	startedAt: number,
+	/**  None: the timer is still running */
+	endedAt: number | null,
+	/**  On a card: the session's note */
+	note: string,
+	/**  Not on a card: what was done */
+	activity: string | null,
+	/**  Not on a card: what kind of work (Research, Meeting, ...) */
+	category: string | null,
+};
+
+/**  What a time block counts; an empty field: everything (see Filters in src/workspace/time/sums.ts). */
+export type TimeFilters = {
+	person?: string | null,
+	category?: string | null,
+	board?: string | null,
+	card?: string | null,
+	label?: string | null,
+	sprint?: string | null,
+};
+
+/**  What time is added up by. */
+export type TimeGroup = "person" | "category" | "board" | "card" | "label" | "sprint" | "day";
+
+/**
+ *  The time report of a project for a period: its sessions that overlap it, the
+ *  cards they are on, and the cards with undated hours.
+ */
+export type TimeReport = {
+	boards: TimeBoard[],
+	cards: TimeCard[],
+	entries: TimeEntryRow[],
+	/**  The categories used in the project so far (for time not on a card), most used first */
+	categories: string[],
+};
+
+/**  How a time block shows the time. */
+export type TimeView = 
+/**  Spent, cards, their estimate */
+"totals" | 
+/**  A bar per day */
+"chart" | 
+/**  Per group, with subgroups */
+"summary" | 
+/**  A week as a grid */
+"weekly" | 
+/**  Each session */
+"detailed";
 
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {
@@ -1041,6 +1353,14 @@ export type VersionMeta = {
 	createdBy?: string | null,
 	/**  Milliseconds since 1970 */
 	createdAt: number,
+};
+
+/**  A project's wiki. */
+export type Wiki = {
+	/**  Switched on: the project shows its pages */
+	enabled: boolean,
+	/**  Published as a read-only site at `/w/<token>` (server only) */
+	publishedToken?: string | null,
 };
 
 /* Tauri Specta runtime */

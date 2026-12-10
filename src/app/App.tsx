@@ -18,6 +18,7 @@ import {
   quickAdd,
 } from "../boards/flow/store";
 import { DocumentEditor, ProjectView } from "../workspace/editors";
+import { TimeReport } from "../workspace/time/TimeReport";
 import {
   deleteEerSelection,
   eerSelected,
@@ -43,6 +44,7 @@ import { TopBar } from "../workspace/TopBar";
 import { TOOL_KEYS, toolOffered } from "../boards/flow/Toolbar";
 import { CommandPalette, openPalette } from "../workspace/CommandPalette";
 import { redoChart, undoChart } from "../boards/chart/store";
+import { redoReport, undoReport } from "../boards/report/store";
 import { openShortcuts, ShortcutSheet } from "./Shortcuts";
 import "../styles/index.css";
 // Editing together: joins the room of every board opened from the server
@@ -129,6 +131,18 @@ export default function App() {
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
         redoChart();
+      }
+      return;
+    }
+    // A report board: undo and redo of its blocks (not while typing in one)
+    if (openDoc()?.kind === "report") {
+      if (edit && mod && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redoReport();
+        else undoReport();
+      } else if (edit && mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redoReport();
       }
       return;
     }
@@ -304,6 +318,9 @@ export default function App() {
       </Match>
       <Match when={(() => { const v = view(); return v.type === "project" ? v.projectId : null; })()}>
         {(projectId) => <ProjectView projectId={projectId()} />}
+      </Match>
+      <Match when={(() => { const v = view(); return v.type === "time" ? v.projectId : null; })()}>
+        {(projectId) => <TimeReport projectId={projectId()} />}
       </Match>
       <Match when={true}>
         <div class="main-empty">Choose or create a project in the sidebar.</div>

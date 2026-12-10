@@ -13,7 +13,7 @@ export function Dialog(p: { title: string; onClose: () => void; children: JSX.El
   return (
     <Portal>
       <div class="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
-        <div class="share-dialog panel">
+        <div class="share-dialog panel" role="dialog" aria-modal="true" aria-label={p.title}>
           <div class="sql-dialog-head">
             <strong>{p.title}</strong>
             <span class="spacer" />

@@ -40,7 +40,7 @@ export function PreviewDialog<T extends string | number>(p: {
   return (
     <Portal>
       <div class="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && p.onClose()}>
-        <div class="sql-dialog panel">
+        <div class="sql-dialog panel" role="dialog" aria-modal="true" aria-label={p.title}>
           <div class="sql-dialog-head">
             <strong>{p.title}</strong>
             <div class="sql-tabs">

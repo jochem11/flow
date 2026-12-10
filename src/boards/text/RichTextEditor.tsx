@@ -10,7 +10,7 @@
 // gives the document as HTML, and opens from that when there is one.
 
 import { setTextReplacer } from "./store";
-import { Editor } from "@tiptap/core";
+import { type AnyExtension, Editor } from "@tiptap/core";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
@@ -19,7 +19,7 @@ import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type { WebsocketProvider } from "y-websocket";
 import type * as Y from "yjs";
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { handleLinkClick } from "../../ui/markdown/renderMarkdown";
 import { selectionAnchor, TextComments, textCommentsKey, type TextMark } from "./textComments";
 import { wordExtensions, WordToolbar } from "./WordToolbar";
@@ -64,6 +64,13 @@ export function RichTextEditor(p: {
   word?: boolean;
   /** With `word`: the document as HTML, to open instead of `value` when there is one */
   html?: string | null;
+  /** Above and below the page, in its scrolling area (a wiki page's breadcrumbs, child pages) */
+  before?: JSX.Element;
+  after?: JSX.Element;
+  /** More of the editor's own nodes and marks (a wiki page's links, embeds, tickets) */
+  extensions?: AnyExtension[];
+  /** The editor, once made (null: gone) */
+  onEditor?: (editor: Editor | null) => void;
   placeholder?: string;
   class?: string;
   /** "page" fills the whole editor area, for text documents */
@@ -122,6 +129,7 @@ export function RichTextEditor(p: {
         Markdown,
         ...(p.comments ? [TextComments.configure({ onOpen: p.comments.onOpen })] : []),
         ...(p.word ? wordExtensions() : []),
+        ...(p.extensions ?? []),
       ],
       content: p.collab ? undefined : opening().content,
       contentType: opening().type,
@@ -136,6 +144,7 @@ export function RichTextEditor(p: {
       onBlur: () => setTimeout(() => setCommentAt(null), 150),
     });
     setEditorReady(true);
+    p.onEditor?.(editor);
   });
 
   /** Over a selection of words: the "Comment" button, just above its end */
@@ -202,7 +211,10 @@ export function RichTextEditor(p: {
 
   createEffect(on(() => p.readOnly, (ro) => editor?.setEditable(!ro), { defer: true }));
 
-  onCleanup(() => editor?.destroy());
+  onCleanup(() => {
+    p.onEditor?.(null);
+    editor?.destroy();
+  });
 
   const isActive = (a: Action) => {
     tick();
@@ -294,9 +306,11 @@ export function RichTextEditor(p: {
         />
       </Show>
 
+      <div class="rich-text-body">
+      {p.before}
       <div
         ref={host}
-        class="rich-text-body"
+        class="rich-text-host"
         onClick={(e) => {
           // Cmd/Ctrl+click opens a link in the browser; a normal click just places the cursor
           if ((e.metaKey || e.ctrlKey) && (e.target as HTMLElement).closest("a")) handleLinkClick(e);
@@ -309,6 +323,8 @@ export function RichTextEditor(p: {
           }
         }}
       />
+      {p.after}
+      </div>
     </div>
   );
 }
