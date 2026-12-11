@@ -313,6 +313,7 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "time-report", kind: "report", name: "Time report", description: "Totals, a chart per day, per person and category, each session", make: timeReport },
   { id: "timesheet", kind: "report", name: "Weekly timesheet", description: "The week per person and per card", make: timesheet },
   { id: "sprint-report", kind: "report", name: "Sprint report", description: "Burn-down and burn-up of the active sprint, and the time per person", make: () => sprintReport() },
+  { id: "sprint-review", kind: "report", name: "Sprint review", description: "The Increment, what goes back to the backlog, the burn-up", make: () => sprintReview() },
   { id: "budget", kind: "report", name: "Budget", description: "Hours against a budget, by category and person", make: budgetReport },
   { id: "meeting", kind: "text", name: "Meeting notes", description: "Agenda, notes, decisions, action items", make: () => text(MEETING) },
   { id: "spec", kind: "text", name: "Feature spec", description: "Problem, goal, proposal, open questions", make: () => text(SPEC) },
@@ -382,6 +383,33 @@ export function sprintReport(of?: { board: string; sprint: { id: string; name: s
         { type: "text", id: uid(), markdown: `# ${s ? s.name : "Sprint report"}\n\nThe sprint's goal, and what stood out.` },
         { type: "burn", id: uid(), title: "", chart: "down", board: of?.board ?? null, sprint: s?.id ?? null },
         { type: "burn", id: uid(), title: "", chart: "up", board: of?.board ?? null, sprint: s?.id ?? null },
+        { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
+      ],
+    },
+  };
+}
+
+/**
+ * A Sprint Review: what the sprint was for, the Increment (the cards done), what goes
+ * back to the backlog, the burn-up and the time spent. Of a given sprint (from the
+ * kanban board), else of the active one.
+ */
+export function sprintReview(of?: { board: string; sprint: { id: string; name: string; goal?: string; startDate?: string; endDate?: string } }): DocContent {
+  const s = of?.sprint;
+  const day = (d: string, after = 0) => {
+    const [y, m, n] = d.split("-").map(Number);
+    return new Date(y, m - 1, n + after).getTime();
+  };
+  const at = { board: of?.board ?? null, sprint: s?.id ?? null };
+  return {
+    kind: "report",
+    data: {
+      period: s?.startDate && s.endDate ? { kind: "range", from: day(s.startDate), to: day(s.endDate, 1) } : { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: `# ${s ? `${s.name} review` : "Sprint review"}\n\n**Sprint Goal:** ${s?.goal || "…"}\n\nWhat the stakeholders said, and what it means for the Product Backlog.` },
+        { type: "cards", id: uid(), title: "The Increment: done", show: "done", ...at },
+        { type: "cards", id: uid(), title: "Not done: back to the backlog", show: "notDone", ...at },
+        { type: "burn", id: uid(), title: "", chart: "up", ...at },
         { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
       ],
     },

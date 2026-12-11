@@ -764,6 +764,65 @@ export function reopenSprint(id: string) {
   touch();
 }
 
+// ---------- Sprint Planning and the Retrospective ----------
+
+/** The hours someone has for a sprint (none: not filled in) */
+export function setCapacity(sprintId: string, userId: string, hours: number | null) {
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      const rest = (sprint.capacity ?? []).filter((c) => c.userId !== userId);
+      sprint.capacity = hours != null && hours >= 0 ? [...rest, { userId, hours }] : rest;
+    }),
+  );
+  touch();
+}
+
+export type RetroList = "wentWell" | "toImprove" | "actions";
+
+/** Something the retrospective brought up, in one of its lists */
+export function addRetroItem(sprintId: string, list: RetroList, text: string) {
+  const t = text.trim();
+  if (!t) return;
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      const retro = sprint.retro ?? { wentWell: [], toImprove: [], actions: [] };
+      retro[list] = [...(retro[list] ?? []), { id: uid(), text: t, author: me()?.user.name }];
+      sprint.retro = retro;
+    }),
+  );
+  touch();
+}
+
+export function removeRetroItem(sprintId: string, list: RetroList, itemId: string) {
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      if (sprint.retro) sprint.retro[list] = (sprint.retro[list] ?? []).filter((i) => i.id !== itemId);
+    }),
+  );
+  touch();
+}
+
+/** An action of a retrospective as a card in the backlog, labelled "Retro"; its card's id back */
+export function retroActionToCard(sprintId: string, itemId: string): string | null {
+  const item = sprintById(sprintId)?.retro?.actions?.find((i) => i.id === itemId);
+  const first = kanban.columns[0];
+  if (!item || !first) return null;
+  if (item.cardId && cardById(item.cardId)) return item.cardId;
+  const label = labels().find((l) => l.name.toLowerCase() === "retro")?.id ?? addLabel("Retro");
+  const cardId = addCard(first.id, item.text, undefined, null);
+  if (!cardId) return null;
+  if (label) toggleCardLabel(cardId, label);
+  setKanban("sprints", (s) => s.id === sprintId, "retro", "actions", (i) => i.id === itemId, "cardId", cardId);
+  touch();
+  return cardId;
+}
+
 /** Deletes a sprint; its cards go back to the backlog. */
 export function deleteSprint(id: string) {
   setKanban(

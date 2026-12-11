@@ -732,3 +732,281 @@
   width: 64px;
   margin-left: auto;
 }
+
+/* Sprint Planning (KanbanPlanning.tsx): the backlog beside the sprint */
+.kanban-planning,
+.kanban-daily {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plan-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+.plan-list,
+.plan-retro,
+.daily-head,
+.daily-person {
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.plan-list header,
+.plan-retro header,
+.daily-head header,
+.daily-person header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.plan-list h3,
+.plan-retro h3,
+.daily-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.plan-list h4 {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+.plan-retro header .kd-link {
+  margin-left: auto;
+}
+.plan-retro-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13.5px;
+}
+.plan-pick {
+  max-width: 220px;
+}
+.plan-rows {
+  display: flex;
+  flex-direction: column;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 13.5px;
+}
+.plan-row:last-child {
+  border-bottom: none;
+}
+.plan-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 550;
+}
+.plan-title:hover {
+  color: var(--accent);
+}
+.plan-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.plan-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.plan-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.plan-meter-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.plan-meter-bar > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.plan-meter.over .plan-meter-bar > div {
+  background: var(--danger);
+}
+.plan-meter.over span {
+  color: var(--danger);
+}
+.plan-capacity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.plan-person-name {
+  flex: 1;
+}
+.plan-person .kd-number {
+  width: 70px;
+}
+.plan-velocity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.plan-velocity strong {
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .plan-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Daily Scrum (KanbanDaily.tsx) */
+.daily-head header strong.over {
+  color: var(--danger);
+}
+.daily-goal {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.daily-since {
+  margin: 0;
+  font-size: 12.5px;
+}
+.daily-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.daily-part h4 {
+  margin: 10px 0 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.daily-part.stuck h4 {
+  color: var(--danger);
+}
+.daily-card {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13.5px;
+}
+.daily-card:hover {
+  background: var(--hover);
+}
+.daily-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.daily-card small {
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+/* The Sprint Retrospective (RetroDialog.tsx) */
+.retro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+/* The dialog it is in: wide enough for three lists */
+.share-dialog:has(.retro) {
+  width: min(900px, 100%);
+}
+.retro-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--hover);
+}
+.retro-col h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.retro-wentWell h3 {
+  color: #1baf7a;
+}
+.retro-toImprove h3 {
+  color: #eb6834;
+}
+.retro-actions h3 {
+  color: var(--accent);
+}
+.retro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13.5px;
+}
+.retro-item-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.retro-empty {
+  margin: 0;
+  font-size: 12.5px;
+}
+.sprint-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .retro {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Product Goal over the whole width of the summary's grid */
+.kanban-summary > .product-goal {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}

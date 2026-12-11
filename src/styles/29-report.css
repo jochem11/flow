@@ -337,3 +337,14 @@
   gap: 6px;
   font-weight: 500;
 }
+
+/* The cards of a sprint (cardsBlock.tsx) */
+.report-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-cards-key {
+  width: 1%;
+  white-space: nowrap;
+}

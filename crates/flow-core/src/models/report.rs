@@ -196,6 +196,37 @@ pub struct BurnBlock {
     pub period: Option<ReportPeriod>,
 }
 
+/// Which of a sprint's cards a Cards block lists.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CardsShow {
+    /// The Increment: what got done
+    #[default]
+    Done,
+    /// What was not done (for a completed sprint: what went on to another sprint or the backlog)
+    NotDone,
+    All,
+}
+
+/// The cards of a sprint, as a list with their points: the Increment at a Sprint Review.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CardsBlock {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    /// The kanban board; none: the project's first
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub board: Option<String>,
+    /// A sprint's id; none: the active sprint, else the last completed one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub sprint: Option<String>,
+    #[serde(default)]
+    pub show: CardsShow,
+}
+
 /// One block of a report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -204,6 +235,7 @@ pub enum ReportBlock {
     Time(TimeBlock),
     Budget(BudgetBlock),
     Burn(BurnBlock),
+    Cards(CardsBlock),
 }
 
 /// A report board.
@@ -227,7 +259,8 @@ mod tests {
             { "type": "text", "id": "t", "markdown": "Hours for **Acme**" },
             { "type": "time", "id": "a", "view": "weekly", "groupBy": "category", "filters": { "person": "u1" } },
             { "type": "budget", "id": "b", "title": "Research", "hours": 40, "filters": { "category": "Research" }, "splitBy": "person" },
-            { "type": "burn", "id": "c", "chart": "up", "unit": "hours" } ] }"#;
+            { "type": "burn", "id": "c", "chart": "up", "unit": "hours" },
+            { "type": "cards", "id": "d", "show": "notDone" } ] }"#;
         let r: ReportDoc = serde_json::from_str(json).unwrap();
         assert_eq!(r.period, ReportPeriod::Range { from: 1, to: 2 });
         match &r.blocks[1] {
@@ -238,6 +271,10 @@ mod tests {
         }
         match &r.blocks[3] {
             ReportBlock::Burn(b) => assert_eq!((b.chart, b.unit, b.board.as_deref(), b.sprint.as_deref()), (BurnKind::Up, Some(BurnUnit::Hours), None, None)),
+            b => panic!("{b:?}"),
+        }
+        match &r.blocks[4] {
+            ReportBlock::Cards(c) => assert_eq!((c.show, c.sprint.as_deref()), (CardsShow::NotDone, None)),
             b => panic!("{b:?}"),
         }
         // Written back the same way

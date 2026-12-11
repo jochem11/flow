@@ -105,12 +105,13 @@ async fn from_versions(state: &AppState, document_id: &str) -> ApiResult<Option<
     Ok(last)
 }
 
-/// The changes as rows; `at` none: now
+/// The changes as rows, all at one moment; `at` none: now
 async fn insert(state: &AppState, document_id: &str, user_id: Option<&str>, changes: &[CardChange], at: Option<DateTime<Utc>>) -> ApiResult<()> {
+    let at = at.unwrap_or_else(Utc::now);
     for c in changes {
         sqlx::query(
             "INSERT INTO card_events (document_id, card_id, at, kind, from_value, to_value, user_id)
-             VALUES ($1, $2, coalesce($3, now()), $4, $5, $6, (SELECT id FROM users WHERE id = $7))",
+             VALUES ($1, $2, $3, $4, $5, $6, (SELECT id FROM users WHERE id = $7))",
         )
         .bind(document_id)
         .bind(&c.card_id)

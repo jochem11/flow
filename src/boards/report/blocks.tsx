@@ -7,7 +7,7 @@ import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "so
 import type { ReportBlock, ReportPeriod, TimeFilters, TimeGroup, TimeView } from "../../core/types";
 import { formatHours } from "../kanban/kanban";
 import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
-import { IconChart, IconClock, IconSummary, IconText } from "../../ui/icons";
+import { IconChart, IconClock, IconKanban, IconSummary, IconText } from "../../ui/icons";
 import { GROUP_NAMES, HOUR, pieces, startOfWeek, summarize, totalMs, type Filters } from "../../workspace/time/sums";
 import { Detailed, FilterSelect, filterOptions, GROUPS, hrs, openCardOf, pct, Summary, TimeChart, Totals, Weekly } from "../../workspace/time/views";
 import { PeriodPicker, periodRange, PRESETS } from "./period";
@@ -15,6 +15,7 @@ import { report, uid, updateBlock } from "./store";
 import { effectivePeriod, useNow, useTimeData } from "./timeData";
 import { budgetState } from "./budget";
 import { BurnBlockSettings, BurnBlockView, burnTitle } from "./burnBlock";
+import { CardsBlockSettings, CardsBlockView, cardsTitle } from "./cardsBlock";
 
 export type BlockType = ReportBlock["type"];
 export type BlockOf<T extends BlockType> = Extract<ReportBlock, { type: T }>;
@@ -369,6 +370,15 @@ export const BLOCKS: { [T in BlockType]?: BlockKind<T> } = {
     title: burnTitle,
     View: BurnBlockView,
     Settings: BurnBlockSettings,
+  },
+  cards: {
+    label: "Cards",
+    description: "The cards of a sprint: what got done (the Increment), what did not",
+    icon: IconKanban,
+    make: () => ({ type: "cards", id: uid(), title: "", show: "done" }),
+    title: cardsTitle,
+    View: CardsBlockView,
+    Settings: CardsBlockSettings,
   },
 };
 

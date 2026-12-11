@@ -68,6 +68,49 @@ pub struct Sprint {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub carried_over: Option<u32>,
+    /// Sprint Planning: the hours each person has for it
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub capacity: Vec<SprintCapacity>,
+    /// Sprint Retrospective: what went well, what to improve, and what to do about it
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub retro: Option<SprintRetro>,
+}
+
+/// The hours someone has for a sprint (after days off and other work)
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SprintCapacity {
+    pub user_id: String,
+    pub hours: f64,
+}
+
+/// What a sprint's retrospective brought up
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SprintRetro {
+    #[serde(default)]
+    pub went_well: Vec<RetroItem>,
+    #[serde(default)]
+    pub to_improve: Vec<RetroItem>,
+    #[serde(default)]
+    pub actions: Vec<RetroItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RetroItem {
+    pub id: String,
+    pub text: String,
+    /// Who wrote it (their name then)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub author: Option<String>,
+    /// An action that became a card on the board
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub card_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]

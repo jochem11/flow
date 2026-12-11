@@ -14,6 +14,9 @@ import { KanbanList, KanbanToolbar } from "./KanbanViews";
 import { KanbanTimeline } from "./KanbanTimeline";
 import { KanbanBacklog, SprintDialogs } from "./KanbanBacklog";
 import { KanbanSummary } from "./KanbanSummary";
+import { KanbanPlanning } from "./KanbanPlanning";
+import { KanbanDaily } from "./KanbanDaily";
+import { RetroDialog } from "./RetroDialog";
 import {
   addCard,
   addColumn,
@@ -172,6 +175,12 @@ export function KanbanEditor() {
           <Match when={view() === "backlog"}>
             <KanbanBacklog />
           </Match>
+          <Match when={view() === "planning"}>
+            <KanbanPlanning />
+          </Match>
+          <Match when={view() === "daily"}>
+            <KanbanDaily />
+          </Match>
           <Match when={view() === "list"}>
             <KanbanList />
           </Match>
@@ -195,6 +204,7 @@ export function KanbanEditor() {
       </Show>
       <SprintDialogs />
       <DodDialog />
+      <RetroDialog />
     </div>
   );
 }
