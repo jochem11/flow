@@ -8,8 +8,8 @@ import { matches, NO_FILTER, type CardFilter } from "./planning";
 import { stateOf } from "./tickets";
 import type { KanbanCard } from "../../core/types";
 
-export type KanbanView = "summary" | "backlog" | "board" | "list" | "timeline";
-const VIEWS: KanbanView[] = ["summary", "backlog", "board", "list", "timeline"];
+export type KanbanView = "summary" | "backlog" | "planning" | "board" | "daily" | "list" | "timeline";
+const VIEWS: KanbanView[] = ["summary", "backlog", "planning", "board", "daily", "list", "timeline"];
 
 const [view, setViewSignal] = createSignal<KanbanView>("board");
 export { view };

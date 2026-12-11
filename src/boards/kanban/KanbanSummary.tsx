@@ -13,6 +13,8 @@ import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
 import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
 import { SprintBurn } from "./SprintBurn";
 import { ProductGoal } from "./ScrumParts";
+import { openRetro } from "./RetroDialog";
+import { newSprintReview } from "./review";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { roleCanEdit } from "../../core/roles";
@@ -214,6 +216,16 @@ export function KanbanSummary() {
                         <td class="num">{state() === "done" ? (s.carriedOver ?? 0) : ""}</td>
                         <td class="num">{p().spent ? formatHours(p().spent) : ""}</td>
                         <td class="sum-row-action">
+                          <Show when={state() !== "planned" && project()?.role && canEdit()}>
+                            <button class="kd-link" title="A report of this sprint for the Sprint Review: the Increment, what goes back, the burn-up" onClick={() => newSprintReview(s)}>
+                              Review
+                            </button>
+                          </Show>
+                          <Show when={state() !== "planned"}>
+                            <button class="kd-link" title="What went well, what to improve, and the actions" onClick={() => openRetro(s.id)}>
+                              Retro{s.retro ? ` (${(s.retro.wentWell?.length ?? 0) + (s.retro.toImprove?.length ?? 0) + (s.retro.actions?.length ?? 0)})` : ""}
+                            </button>
+                          </Show>
                           <Show when={canEdit() && state() === "done"}>
                             <button class="kd-link" title="Run this sprint again, with its cards back on the board" onClick={() => reopenSprint(s.id)}>
                               Reopen
@@ -310,6 +322,9 @@ function ActiveSprint(p: { sprint: Sprint; onBoard: () => void }) {
         <span class="spacer" />
         <button class="text-btn small" onClick={p.onBoard}>
           Open the board
+        </button>
+        <button class="text-btn small" title="The Sprint Retrospective: what went well, what to improve, the actions" onClick={() => openRetro(p.sprint.id)}>
+          Retro
         </button>
         <Show when={canEdit()}>
           <button class="text-btn small" onClick={() => openSprintDialog("complete", p.sprint.id)}>

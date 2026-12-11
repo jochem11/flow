@@ -286,6 +286,24 @@ export type Cardinality =
 /**  1 or more */
 "oneOrMany";
 
+/**  The cards of a sprint, as a list with their points: the Increment at a Sprint Review. */
+export type CardsBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  A sprint's id; none: the active sprint, else the last completed one */
+	sprint?: string | null,
+	show?: CardsShow,
+};
+
+/**  Which of a sprint's cards a Cards block lists. */
+export type CardsShow = 
+/**  The Increment: what got done */
+"done" | 
+/**  What was not done (for a completed sprint: what went on to another sprint or the backlog) */
+"notDone" | "all";
+
 /**  A chart board on another board. */
 export type ChartBlock = {
 	documentId: string,
@@ -1091,7 +1109,9 @@ export type ReportBlock = {
 	type: "budget",
 } & BudgetBlock | {
 	type: "burn",
-} & BurnBlock;
+} & BurnBlock | {
+	type: "cards",
+} & CardsBlock;
 
 /**  A report board. */
 export type ReportDoc = {
@@ -1108,6 +1128,15 @@ export type ReportPeriod =
 { kind: "range"; from: number; to: number } | 
 /**  Everything there is */
 { kind: "all" };
+
+export type RetroItem = {
+	id: string,
+	text: string,
+	/**  Who wrote it (their name then) */
+	author?: string | null,
+	/**  An action that became a card on the board */
+	cardId?: string | null,
+};
 
 /**
  *  What someone may do with a project or a board. Each role can do everything
@@ -1169,6 +1198,23 @@ export type Sprint = {
 	completedOn?: string | null,
 	/**  How many cards were not done when it was completed (they moved on) */
 	carriedOver?: number | null,
+	/**  Sprint Planning: the hours each person has for it */
+	capacity?: SprintCapacity[],
+	/**  Sprint Retrospective: what went well, what to improve, and what to do about it */
+	retro?: SprintRetro | null,
+};
+
+/**  The hours someone has for a sprint (after days off and other work) */
+export type SprintCapacity = {
+	userId: string,
+	hours: number,
+};
+
+/**  What a sprint's retrospective brought up */
+export type SprintRetro = {
+	wentWell?: RetroItem[],
+	toImprove?: RetroItem[],
+	actions?: RetroItem[],
 };
 
 export type SprintState = 

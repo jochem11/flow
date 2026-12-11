@@ -4,6 +4,8 @@
 // and dates (also to start it), and completing it.
 
 import { ProductGoal } from "./ScrumParts";
+import { openRetro } from "./RetroDialog";
+import { newSprintReview } from "./review";
 import { colorClass, tintVars } from "../../core/colors";
 import { createSignal, For, Show } from "solid-js";
 import { canEdit } from "../../core/access";
@@ -194,13 +196,24 @@ function CompleteDialog(p: { sprint: Sprint; onClose: () => void }) {
   const others = () => plannedSprints().filter((s) => s.id !== p.sprint.id);
   // As in Jira: on to the next sprint when there is one
   const [moveTo, setMoveTo] = createSignal<string>(others()[0]?.id ?? "backlog");
+  const [retro, setRetro] = createSignal(true);
+  // A report of it, for the Sprint Review (on the server only: it reads the board there)
+  const [review, setReview] = createSignal(false);
+  const onServer = () => !!openDoc()?.role;
   const complete = () => {
     const target = moveTo();
+    const id = p.sprint.id;
+    const holdRetro = retro();
+    const makeReview = review() && onServer();
+    const sprint = { ...p.sprint };
     const name = p.sprint.name;
     const where = target === "backlog" ? "the backlog" : target === "new" ? "a new sprint" : (sprintById(target)?.name ?? "the backlog");
     const moved = completeSprint(p.sprint.id, target === "backlog" ? null : target);
     toast(moved ? `${name} completed: ${moved} ${moved === 1 ? "card" : "cards"} moved to ${where}` : `${name} completed`);
     p.onClose();
+    // The report opens in its own place; the retrospective is then in the Summary
+    if (makeReview) newSprintReview({ ...sprint, state: "done" });
+    else if (holdRetro) openRetro(id);
   };
   return (
     <Dialog title={`Complete ${p.sprint.name}`} onClose={p.onClose}>
@@ -228,6 +241,16 @@ function CompleteDialog(p: { sprint: Sprint; onClose: () => void }) {
             </select>
           </label>
         </Show>
+        <Show when={onServer()}>
+          <label class="sprint-check">
+            <input type="checkbox" checked={review()} onChange={(e) => setReview(e.currentTarget.checked)} />
+            <span>Make a Sprint Review report of it</span>
+          </label>
+        </Show>
+        <label class="sprint-check">
+          <input type="checkbox" checked={retro()} disabled={review()} onChange={(e) => setRetro(e.currentTarget.checked)} />
+          <span>Then hold the retrospective{review() ? " (from the Summary, after the review)" : ""}</span>
+        </label>
         <div class="sprint-form-actions">
           <button class="text-btn" onClick={p.onClose}>
             Cancel

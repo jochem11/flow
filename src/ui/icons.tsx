@@ -378,6 +378,21 @@ export const IconBacklog = () => (
     <path d="M4 13.5h16M4 18.5h10" />
   </Svg>
 );
+/** Sprint Planning: from the list into the sprint */
+export const IconPlanning = () => (
+  <Svg size={16}>
+    <path d="M3 6h7M3 11h7M3 16h5" />
+    <path d="M13 11h7M17 7.5l3.5 3.5-3.5 3.5" />
+  </Svg>
+);
+/** The Daily Scrum: a day on the calendar */
+export const IconDaily = () => (
+  <Svg size={16}>
+    <rect x="4" y="5" width="16" height="15" rx="2" />
+    <path d="M8 3v4M16 3v4M4 10h16" />
+    <circle cx="12" cy="15" r="1.6" />
+  </Svg>
+);
 export const IconSummary = () => (
   <Svg size={16}>
     <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
