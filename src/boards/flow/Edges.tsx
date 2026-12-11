@@ -81,7 +81,8 @@ export const CAP_PATHS: Record<EdgeCap, string> = {
 /** SVG layer in screen space; the camera is applied via the <g transform>. */
 export function EdgesLayer() {
   const connectingPath = createMemo(() => {
-    const c = ui.connecting;
+    // While the kind of a new block is picked, the line stays where it was released
+    const c = ui.connecting ?? (ui.extending && { ...ui.extending, target: null });
     if (!c) return null;
     const from = nodeById(c.from);
     if (!from) return null;
