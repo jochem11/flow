@@ -18,6 +18,7 @@ import { openDoc } from "../../workspace/workspace";
 import { Avatar } from "../../account/AccountMenu";
 import { IconBacklog, IconKanban, IconList, IconSummary, IconTimeline } from "../../ui/icons";
 import { LabelContent } from "./KanbanCardDialog";
+import { ScrumButton } from "./ScrumParts";
 import { BlockedChip, DueChip, PriorityIcon } from "./PlanningFields";
 
 const VIEWS: { view: KanbanView; label: string; icon: () => any }[] = [
@@ -86,6 +87,7 @@ export function KanbanToolbar() {
       </Show>
       </Show>
       <span class="spacer" />
+      <ScrumButton />
       <TicketKey />
     </div>
   );

@@ -38,8 +38,11 @@ import {
   setOpenCardId,
   subtaskProgress,
   taskProgress,
+  setWipLimit,
 } from "./kanban";
 import { formatPoints } from "./tickets";
+import { wip } from "./scrum";
+import { DodDialog } from "./ScrumParts";
 import { activeTimer, now, startTimer, stopTimer, syncTimerWithBoard } from "./timer";
 import type { KanbanCard, KanbanColumn } from "../../core/types";
 import { openDoc, versionMark } from "../../workspace/workspace";
@@ -191,6 +194,7 @@ export function KanbanEditor() {
         {(id) => <CardDialog cardId={id()} onOpen={setOpenCardId} onClose={() => setOpenCardId(null)} />}
       </Show>
       <SprintDialogs />
+      <DodDialog />
     </div>
   );
 }
@@ -296,6 +300,13 @@ function Column(p: { column: KanbanColumn; index: number }) {
         <span class="kanban-count">
           {isFiltering(filter()) ? `${shown().filter(visible).length}/${shown().length}` : shown().length}
         </span>
+        <Show when={wip(shown().length, p.column.wipLimit)}>
+          {(w) => (
+            <span class="kanban-wip" classList={{ over: w().over, full: w().full }} title={w().over ? "More work in progress than this column's limit" : "Work in progress against this column's limit"}>
+              max {p.column.wipLimit}
+            </span>
+          )}
+        </Show>
         <Show when={p.column.done}>
           <span class="kanban-done-mark" title="Cards in this column count as done">
             <IconCheck />
@@ -380,6 +391,20 @@ function ColumnMenu(p: { column: KanbanColumn }) {
               Cards here count as done
               <small>Used for subtask progress</small>
             </span>
+          </label>
+          <label class="kanban-menu-toggle kanban-menu-wip">
+            <span>
+              WIP limit
+              <small>Most cards in it at a time; empty: no limit</small>
+            </span>
+            <input
+              class="kd-input kd-number"
+              type="number"
+              min="1"
+              placeholder="–"
+              value={p.column.wipLimit ?? ""}
+              onChange={(e) => setWipLimit(p.column.id, e.currentTarget.value ? Number(e.currentTarget.value) : null)}
+            />
           </label>
           <div class="menu-sep" />
           <ConfirmButton
@@ -496,6 +521,11 @@ function Card(p: { card: KanbanCard; columnId: string; index: number; indicator:
             <span class="ticket-key">{cardKey(p.card)}</span>
           </Show>
           <BlockedChip card={p.card} />
+          <Show when={p.card.doneAnyway}>
+            <span class="badge dod-skipped" title="Moved to done without meeting the whole Definition of Done">
+              Not to DoD
+            </span>
+          </Show>
           <DueChip card={p.card} />
           <Show when={subtasks().total}>
             <span class="badge" classList={{ complete: subtasks().done === subtasks().total }} title="Subtasks done">

@@ -58,6 +58,8 @@ import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
 import { RichTextEditor } from "../text/RichTextEditor";
 import { Links } from "./CardLinks";
 import { PlanningFields } from "./PlanningFields";
+import { DodChecklist } from "./ScrumParts";
+import { openDod } from "./scrum";
 
 
 const formatDate = (ms: number) =>
@@ -147,7 +149,12 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                       <select
                         class="kd-select"
                         value={f().column.id}
-                        onChange={(e) => moveCardToColumn(p.cardId, e.currentTarget.value)}
+                        onChange={(e) => {
+                          const select = e.currentTarget;
+                          moveCardToColumn(p.cardId, select.value);
+                          // Not moved (yet): waiting for its Definition of Done, or cancelled
+                          select.value = findCard(p.cardId)?.column.id ?? select.value;
+                        }}
                       >
                         <For each={kanban.columns}>{(c) => <option value={c.id}>{c.title}</option>}</For>
                       </select>
@@ -178,6 +185,17 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                     <Links card={card()} />
                     <Points card={card()} />
                     <Effort card={card()} />
+                    <Show when={kanban.definitionOfDone?.length}>
+                      <div class="kd-field">
+                        <div class="kd-label">
+                          Definition of Done
+                          <span class="kd-label-count">
+                            {(kanban.definitionOfDone ?? []).length - openDod(card(), kanban.definitionOfDone).length}/{(kanban.definitionOfDone ?? []).length}
+                          </span>
+                        </div>
+                        <DodChecklist cardId={card().id} />
+                      </div>
+                    </Show>
                   </aside>
                 </div>
                 </fieldset>

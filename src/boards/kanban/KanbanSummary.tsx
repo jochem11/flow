@@ -12,6 +12,7 @@ import { personById } from "../../core/people";
 import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
 import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
 import { SprintBurn } from "./SprintBurn";
+import { ProductGoal } from "./ScrumParts";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
 import { roleCanEdit } from "../../core/roles";
@@ -74,6 +75,7 @@ export function KanbanSummary() {
 
   return (
     <div class="kanban-summary">
+      <ProductGoal />
       <div class="sum-tiles">
         <Tile label="Cards" value={total().total} note={`Ticket ids start with ${boardKey()}`} />
         <Tile label="Done" value={total().done} note={`${pct(total().done, total().total)}% of all cards`} />

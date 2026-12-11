@@ -714,6 +714,10 @@ export type KanbanCard = {
 	priority?: Priority | null,
 	/**  Cards on this board that must be done before this one can be */
 	blockedBy?: string[],
+	/**  The lines of the board's Definition of Done this card meets */
+	doneChecks?: string[],
+	/**  Moved to done without meeting the whole Definition of Done (someone chose to) */
+	doneAnyway?: boolean,
 };
 
 export type KanbanColumn = {
@@ -725,6 +729,8 @@ export type KanbanColumn = {
 	icon?: KanbanIcon | null,
 	/**  Cards in this column count as done (e.g. "Done", "Archived"). */
 	done?: boolean,
+	/**  At most this many cards in it at a time (work in progress); none: no limit */
+	wipLimit?: number | null,
 	cards: KanbanCard[],
 };
 
@@ -747,6 +753,10 @@ export type KanbanDoc = {
 	nextNumber?: number | null,
 	/**  Sprints, in the order they are planned. A card without a sprint is in the backlog. */
 	sprints?: Sprint[],
+	/**  Scrum: what the product is heading for, the commitment of the Product Backlog */
+	productGoal?: string | null,
+	/**  Scrum: what a card must meet to be done, the commitment of the Increment (one line each) */
+	definitionOfDone?: string[],
 };
 
 /**
