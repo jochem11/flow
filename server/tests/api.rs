@@ -862,3 +862,41 @@ async fn burn(pool: PgPool) {
     let dan = s.register("dan@example.com", "Dan").await;
     assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn card_events(pool: PgPool) {
+    let db = pool.clone();
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let id = s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Sprints", "kind": "kanban" }))).await["id"].as_str().unwrap().to_string();
+    let path = format!("/documents/{id}/card-events");
+    let kinds = |v: Value| v.as_array().unwrap().iter().map(|e| format!("{}:{}", e["cardId"].as_str().unwrap(), e["kind"].as_str().unwrap())).collect::<Vec<_>>();
+
+    // The first save: both cards added, B (in Done) also done; who saved it is kept
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "todo"))).await;
+    let first = s.ok(&ann, "GET", &path, None).await;
+    assert_eq!(kinds(first.clone()), ["a:added", "b:added", "b:done"]);
+    assert!(first[0]["userId"].is_string());
+
+    // A moves to Done; the same again changes nothing
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "done"))).await;
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "done"))).await;
+    let all = s.ok(&ann, "GET", &path, None).await;
+    assert_eq!(kinds(all.clone())[3..], ["a:moved", "a:done"]);
+    assert_eq!((all[3]["from"].as_str(), all[3]["to"].as_str()), (Some("todo"), Some("done")));
+
+    // From a time on
+    let later = s.ok(&ann, "GET", &format!("{path}?from={}", all[3]["at"].as_f64().unwrap() as u64), None).await;
+    assert_eq!(kinds(later), ["a:moved", "a:done"]);
+
+    // A board from before they were kept: its past from its versions
+    sqlx::query("DELETE FROM card_events").execute(&db).await.unwrap();
+    sqlx::query("UPDATE document_versions SET created_at = now() - interval '2 days'").execute(&db).await.unwrap();
+    assert_eq!(kinds(s.ok(&ann, "GET", &path, None).await), ["a:added", "b:added", "b:done", "a:moved", "a:done"]);
+
+    // Only of a kanban board, and only for who may see it
+    assert_eq!(s.status(&ann, "GET", &format!("/documents/{flow}/card-events"), None).await, StatusCode::BAD_REQUEST);
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
+}

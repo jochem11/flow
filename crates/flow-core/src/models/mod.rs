@@ -12,6 +12,7 @@
 mod access;
 mod account;
 mod burn;
+mod card_events;
 mod chart;
 mod document;
 mod eer;
@@ -29,6 +30,7 @@ mod wiki;
 pub use access::*;
 pub use account::*;
 pub use burn::*;
+pub use card_events::*;
 pub use chart::*;
 pub use document::*;
 pub use eer::*;
