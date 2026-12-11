@@ -240,6 +240,31 @@ export type Camera = {
 	zoom: number,
 };
 
+/**  A change to a card as the server kept it: when, and who saved it */
+export type CardEvent = {
+	cardId: string,
+	kind: CardEventKind,
+	from?: string | null,
+	to?: string | null,
+	/**  Milliseconds since 1970 */
+	at: number,
+	userId?: string | null,
+};
+
+export type CardEventKind = 
+/**  On the board for the first time (`to`: its column) */
+"added" | 
+/**  Into another column (`from`, `to`: the columns) */
+"moved" | 
+/**  Into another sprint (`from`, `to`: the sprints; none: the backlog) */
+"sprint" | 
+/**  Into a done column (also a `Moved`) */
+"done" | 
+/**  Out of a done column again (also a `Moved`) */
+"reopened" | 
+/**  Off the board (`from`: its column) */
+"removed";
+
 /**
  *  A link from a card to a document of the same project, or to a part of one:
  *  a group (section, swimlane, ...) in a flowchart, or a table in an EER diagram.

@@ -68,6 +68,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         .typ::<models::TimeReport>()
         .typ::<models::ReportDoc>()
         .typ::<models::BurnData>()
+        .typ::<models::CardEvent>()
         .typ::<models::FreeTime>()
         .typ::<models::FreeTimeInput>()
         .typ::<models::AccountSession>()
