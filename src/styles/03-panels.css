@@ -503,3 +503,27 @@ button.crumb:hover {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* The kind of a new block, where a line was released (boards/flow/ExtendPicker.tsx) */
+.extend-picker {
+  min-width: 190px;
+}
+.extend-picker .menu-item {
+  align-items: center;
+}
+.extend-picker .menu-item.active {
+  background: var(--hover);
+}
+.extend-picker .menu-item svg {
+  width: 16px;
+  height: 16px;
+}
+.extend-picker kbd {
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  color: var(--text-muted);
+  font: 500 11px/1.4 ui-monospace, monospace;
+  text-align: center;
+}
