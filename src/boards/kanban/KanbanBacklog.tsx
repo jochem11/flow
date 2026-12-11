@@ -3,6 +3,7 @@
 // dragged between them and into order. And the dialogs for a sprint: its name
 // and dates (also to start it), and completing it.
 
+import { ProductGoal } from "./ScrumParts";
 import { colorClass, tintVars } from "../../core/colors";
 import { createSignal, For, Show } from "solid-js";
 import { canEdit } from "../../core/access";
@@ -98,7 +99,7 @@ function SprintDialog(p: { sprint: Sprint; start: boolean; onClose: () => void }
   const count = () => cardsIn(p.sprint.id).length;
   const save = (e: Event) => {
     e.preventDefault();
-    if (!name().trim()) return;
+    if (!name().trim() || (p.start && !goal().trim())) return;
     updateSprint(p.sprint.id, { name: name(), goal: goal().trim(), startDate: from() || null, endDate: to() || null });
     if (p.start) {
       startSprint(p.sprint.id);
@@ -165,14 +166,19 @@ function SprintDialog(p: { sprint: Sprint; start: boolean; onClose: () => void }
           </label>
         </div>
         <label>
-          <span>Goal</span>
+          <span>Sprint Goal{p.start ? "" : " (needed to start it)"}</span>
           <textarea class="kd-input sprint-goal-input" rows={3} value={goal()} placeholder="What should be done when this sprint ends?" onInput={(e) => setGoal(e.currentTarget.value)} />
         </label>
         <div class="sprint-form-actions">
           <button type="button" class="text-btn" onClick={p.onClose}>
             Cancel
           </button>
-          <button type="submit" class="text-btn primary" disabled={!name().trim()}>
+          <button
+            type="submit"
+            class="text-btn primary"
+            disabled={!name().trim() || (p.start && !goal().trim())}
+            title={p.start && !goal().trim() ? "A sprint starts with a Sprint Goal: why this sprint is worth doing" : undefined}
+          >
             {p.start ? "Start sprint" : "Save"}
           </button>
         </div>
@@ -274,6 +280,7 @@ export function KanbanBacklog() {
   };
   return (
     <div class="kanban-backlog" onDragEnd={endDrag}>
+      <ProductGoal />
       <For each={plannedSprints()}>{(s) => <List sprint={s} folded={folded().has(s.id)} onToggle={() => toggle(s.id)} />}</For>
       <List sprint={null} folded={folded().has(BACKLOG)} onToggle={() => toggle(BACKLOG)} />
     </div>
@@ -549,7 +556,12 @@ function Row(p: { card: KanbanCard; dropBefore: boolean; onOver: (firstHalf: boo
         disabled={!canEdit()}
         draggable={false}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => moveCardToColumn(p.card.id, e.currentTarget.value)}
+        onChange={(e) => {
+          const select = e.currentTarget;
+          moveCardToColumn(p.card.id, select.value);
+          // Not moved (yet): waiting for its Definition of Done, or cancelled
+          select.value = findCard(p.card.id)?.column.id ?? select.value;
+        }}
       >
         <For each={kanban.columns}>{(c) => <option value={c.id}>{c.title}</option>}</For>
       </select>

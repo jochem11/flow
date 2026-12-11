@@ -14,6 +14,7 @@ import { me } from "../../core/auth";
 import { uid } from "../flow/store";
 import type { KanbanCard, KanbanColumn, KanbanDoc, KanbanIcon, KanbanLabel, KanbanTimeEntry, NodeColor, Priority, Sprint } from "../../core/types";
 import { makesLoop, openBlockers, today } from "./planning";
+import { needsDod } from "./scrum";
 import { byRank, cleanKey, keyFromName, lastRank, needsNumbers, nextNumber, nextSprintName, numberCards, openSprints, rankBetween, stateOf, ticketId } from "./tickets";
 
 export const [kanban, setKanban] = createStore<KanbanDoc>({ columns: [], labels: [] });
@@ -315,23 +316,70 @@ export const blockingOf = (cardId: string) => allCards().filter((c) => (c.blocke
  * Moves a card into `toColumnId`, before the card currently at `toIndex`
  * (`toIndex === cards.length` puts it at the bottom).
  */
-export function moveCard(cardId: string, toColumnId: string, toIndex: number) {
+export function moveCard(cardId: string, toColumnId: string, toIndex: number, opts: { anyway?: boolean } = {}) {
   const found = findCard(cardId);
   if (!found) return;
   const sameColumn = found.column.id === toColumnId;
   const to = sameColumn && found.index < toIndex ? toIndex - 1 : toIndex;
   if (sameColumn && to === found.index) return;
+  const target = kanban.columns.find((c) => c.id === toColumnId);
+  if (!target) return;
+  // Into done while the Definition of Done is not met: asked first (DodDialog.tsx)
+  if (opts.anyway === undefined && needsDod(found.column, target, found.card, kanban.definitionOfDone)) {
+    setDodGate({ cardId, toColumnId, toIndex });
+    return;
+  }
 
   setKanban(
     "columns",
     produce((cols) => {
       const source = cols.find((c) => c.id === found.column.id)!;
-      const target = cols.find((c) => c.id === toColumnId);
-      if (!target) return;
+      const into = cols.find((c) => c.id === toColumnId)!;
       const [card] = source.cards.splice(found.index, 1);
-      target.cards.splice(Math.min(to, target.cards.length), 0, card);
+      // Done without meeting all of it is kept; out of done again, it no longer is
+      if (into.done && !source.done) card.doneAnyway = opts.anyway || undefined;
+      if (!into.done) delete card.doneAnyway;
+      into.cards.splice(Math.min(to, into.cards.length), 0, card);
     }),
   );
+  touch();
+}
+
+/** A card on its way into done, waiting for its Definition of Done (DodDialog.tsx) */
+export const [dodGate, setDodGate] = createSignal<{ cardId: string; toColumnId: string; toIndex: number } | null>(null);
+
+/** The card waiting at the Definition of Done goes on: `anyway`, without meeting all of it */
+export function passDodGate(anyway: boolean) {
+  const g = dodGate();
+  setDodGate(null);
+  if (g) moveCard(g.cardId, g.toColumnId, g.toIndex, { anyway });
+}
+
+// ---------- Scrum's commitments ----------
+
+/** The Product Goal: what the product is heading for */
+export function setProductGoal(goal: string) {
+  setKanban("productGoal", goal.trim() || undefined);
+  touch();
+}
+
+/** The Definition of Done, one line each */
+export function setDefinitionOfDone(lines: string[]) {
+  setKanban("definitionOfDone", lines.length ? lines : undefined);
+  touch();
+}
+
+/** Checks or unchecks a line of the Definition of Done on a card */
+export function toggleDoneCheck(cardId: string, line: string) {
+  const card = cardById(cardId);
+  if (!card) return;
+  const checks = card.doneChecks ?? [];
+  updateCard(cardId, { doneChecks: checks.includes(line) ? checks.filter((l) => l !== line) : [...checks, line] });
+}
+
+/** At most this many cards in a column (none: no limit) */
+export function setWipLimit(columnId: string, limit: number | null) {
+  setKanban("columns", (c) => c.id === columnId, "wipLimit", limit && limit > 0 ? Math.round(limit) : undefined);
   touch();
 }
 

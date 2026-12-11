@@ -650,3 +650,85 @@
 .sum-burn-head .spacer {
   flex: 1;
 }
+
+/* Scrum's commitments (ScrumParts.tsx): the Product Goal above the backlog and the
+   summary, the Definition of Done to check off, a column's WIP limit */
+.product-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 14px;
+}
+.product-goal.empty {
+  border-left-color: var(--panel-border);
+}
+.product-goal-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.product-goal .kd-link {
+  margin-left: auto;
+}
+.scrum-settings small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.dod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dod-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.dod-line input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.dod-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(420px, 80vw);
+}
+.dod-gate p {
+  margin: 0;
+}
+.badge.dod-skipped {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+.kanban-wip {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.kanban-wip.full {
+  color: var(--text);
+  font-weight: 600;
+}
+.kanban-wip.over {
+  color: var(--danger);
+  font-weight: 650;
+}
+.kanban-menu-wip {
+  align-items: center;
+}
+.kanban-menu-wip .kd-number {
+  width: 64px;
+  margin-left: auto;
+}

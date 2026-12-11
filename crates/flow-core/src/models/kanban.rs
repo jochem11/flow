@@ -31,6 +31,14 @@ pub struct KanbanDoc {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub sprints: Vec<Sprint>,
+    /// Scrum: what the product is heading for, the commitment of the Product Backlog
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub product_goal: Option<String>,
+    /// Scrum: what a card must meet to be done, the commitment of the Increment (one line each)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub definition_of_done: Vec<String>,
 }
 
 /// A sprint: a few weeks of work, with the cards picked for it (`KanbanCard::sprint_id`).
@@ -91,6 +99,10 @@ pub struct KanbanColumn {
     /// Cards in this column count as done (e.g. "Done", "Archived").
     #[serde(default)]
     pub done: bool,
+    /// At most this many cards in it at a time (work in progress); none: no limit
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub wip_limit: Option<u32>,
     pub cards: Vec<KanbanCard>,
 }
 
@@ -171,6 +183,14 @@ pub struct KanbanCard {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub blocked_by: Vec<String>,
+    /// The lines of the board's Definition of Done this card meets
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub done_checks: Vec<String>,
+    /// Moved to done without meeting the whole Definition of Done (someone chose to)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub done_anyway: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
