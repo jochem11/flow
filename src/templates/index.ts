@@ -86,6 +86,57 @@ function loginSequence(): DocContent {
   );
 }
 
+// ---------- UML architecture ----------
+
+const provides = (from: FlowNode, to: FlowNode): FlowEdge => line(from, to, { pattern: "solid", startCap: "none", endCap: "none" });
+const requires = (from: FlowNode, to: FlowNode): FlowEdge => line(from, to, { pattern: "dashed", startCap: "none", endCap: "open", label: "«use»" });
+
+/** A component diagram: the web shop's parts, the interfaces they provide (balls) and use. */
+function shopComponents(): DocContent {
+  const comp = (x: number, y: number, text: string) => at("component", x, y, text, { w: 200, h: 80 });
+  const ui = comp(0, 0, "Shop front");
+  const catalog = comp(0, 280, "Catalog");
+  const orders = comp(480, 0, "Orders");
+  const payments = comp(480, 280, "Payments");
+  const iface = (x: number, y: number, text: string) => at("interface", x, y, text);
+  const orderApi = iface(300, 10, "OrderAPI");
+  const catalogApi = iface(60, 160, "CatalogAPI");
+  const paymentApi = iface(540, 160, "PaymentAPI");
+  const port = at("port", 672, 312, "");
+  return flow(
+    [ui, catalog, orders, payments, orderApi, catalogApi, paymentApi, port],
+    [provides(orders, orderApi), requires(ui, orderApi), provides(catalog, catalogApi), requires(ui, catalogApi), provides(payments, paymentApi), requires(orders, paymentApi)],
+  );
+}
+
+/** A deployment diagram: the web shop on a browser, a web server and a database server. */
+function shopDeployment(): DocContent {
+  const node = (x: number, y: number, w: number, h: number, text: string) => at("deploynode", x, y, text, { w, h });
+  const browser = node(0, 40, 280, 180, "Browser");
+  const web = node(400, 40, 300, 180, "Web server");
+  const db = node(400, 340, 300, 160, "Database server");
+  const ui = at("component", 40, 100, "Shop front", { parent: browser.id });
+  const api = at("artifact", 460, 100, "shop-api.jar", { parent: web.id });
+  const data = at("artifact", 460, 390, "PostgreSQL 16", { parent: db.id });
+  return flow(
+    [browser, web, db, ui, api, data],
+    [line(browser, web, { label: "HTTPS", pattern: "solid", startCap: "none", endCap: "none" }), line(web, db, { label: "TCP 5432", pattern: "solid", startCap: "none", endCap: "none" })],
+  );
+}
+
+/** A package diagram: the web shop's packages and how they import each other. */
+function shopPackages(): DocContent {
+  const pkg = (x: number, y: number, text: string) => at("package", x, y, text, { w: 260, h: 140 });
+  // What everything uses at the bottom, the rest in a row above it
+  const ui = pkg(0, 40, "shop.ui");
+  const orders = pkg(380, 40, "shop.orders");
+  const payments = pkg(760, 40, "shop.payments");
+  const common = pkg(380, 320, "shop.common");
+  const imports = (a: FlowNode, b: FlowNode) => line(a, b, { pattern: "dashed", startCap: "none", endCap: "open", label: "«import»" });
+  const uses = (a: FlowNode, b: FlowNode) => line(a, b, { pattern: "dashed", startCap: "none", endCap: "open" });
+  return flow([ui, orders, common, payments], [imports(ui, orders), imports(orders, payments), uses(ui, common), uses(orders, common), uses(payments, common)]);
+}
+
 /** A state machine: an order from new to delivered (or cancelled). */
 function orderStates(): DocContent {
   const start = at("start", 20, 30, "");
@@ -293,6 +344,9 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "swimlanes", kind: "flow", diagram: "flowchart", name: "Swimlane process", description: "A process across three roles", make: swimlanes },
   { id: "story-map", kind: "flow", diagram: "whiteboard", name: "User story map", description: "Activities across, stories below, releases as rows", make: storyMap },
   { id: "login", kind: "flow", diagram: "sequence", name: "Logging in", description: "A user, an app and a server, with replies", make: loginSequence },
+  { id: "shop-components", kind: "flow", diagram: "component", name: "Web shop components", description: "Its parts, and the interfaces they provide and use", make: shopComponents },
+  { id: "shop-deployment", kind: "flow", diagram: "deployment", name: "Web shop deployment", description: "A browser, a web server and a database server", make: shopDeployment },
+  { id: "shop-packages", kind: "flow", diagram: "package", name: "Web shop packages", description: "Its packages, and how they import each other", make: shopPackages },
   { id: "order-states", kind: "flow", diagram: "state", name: "Order states", description: "From new to delivered, or cancelled", make: orderStates },
   { id: "retro", kind: "flow", diagram: "whiteboard", name: "Retrospective", description: "Went well, to improve, actions", make: retrospective },
   { id: "org-chart", kind: "flow", diagram: "flowchart", name: "Org chart", description: "Who reports to whom, as a tree", make: orgChart },

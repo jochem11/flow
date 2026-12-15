@@ -9,7 +9,7 @@ import type { BoardType } from "../../workspace/boardTypes";
 import { isConnectable } from "./store/nodes";
 
 /** Connectable, but not a step: decoration, or a block that needs content first */
-const NOT_A_STEP: NodeKind[] = ["callout", "comment", "image", "icon", "chart", "pin", "activation", "destroy"];
+const NOT_A_STEP: NodeKind[] = ["callout", "comment", "image", "icon", "chart", "pin", "port", "activation", "destroy"];
 
 /** Whether a block of this kind can be a step: drawn out of another, or another turned into it */
 export const isStepKind = (kind: string): kind is NodeKind =>

@@ -36,6 +36,7 @@ import {
   isConnectable,
   makeMessage,
   isContainer,
+  isPinLike,
   minSize,
   moveNodesTo,
   nodeById,
@@ -176,7 +177,7 @@ export function beginNodeDrag(e: PointerEvent, grabbedId: string) {
   const grabbed = origin.get(grabbedId);
   // A pin snaps with its center (see createNode), everything else with its top-left corner
   const grabbedNode = nodeById(grabbedId);
-  const snapOffset = grabbedNode?.kind === "pin" ? grabbedNode.w / 2 : 0;
+  const snapOffset = grabbedNode && isPinLike(grabbedNode.kind) ? grabbedNode.w / 2 : 0;
   if (!grabbed) return;
   // The sections as they were: they grow while something is dragged to their edge, and
   // shrink back when it is dragged on, out of them

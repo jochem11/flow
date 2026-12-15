@@ -168,6 +168,37 @@ export const UML_ICONS: Partial<Record<NodeKind, () => JSX.Element>> = {
       <path d="M3.5 8.5V5h7v3.5M3.5 8.5h17v11h-17z" />
     </UmlSvg>
   ),
+  component: () => (
+    <UmlSvg>
+      <rect x="5" y="4" width="15" height="16" rx="1.5" />
+      <rect x="2.5" y="7.5" width="5" height="3" />
+      <rect x="2.5" y="13.5" width="5" height="3" />
+    </UmlSvg>
+  ),
+  interface: () => (
+    <UmlSvg>
+      <circle cx="16" cy="12" r="4.5" />
+      <path d="M2.5 12h9" />
+    </UmlSvg>
+  ),
+  port: () => (
+    <UmlSvg>
+      <rect x="4" y="4" width="13" height="16" rx="1" />
+      <rect x="14.5" y="9.5" width="5" height="5" fill="currentColor" />
+    </UmlSvg>
+  ),
+  deploynode: () => (
+    <UmlSvg>
+      <path d="M3.5 8.5h13v12h-13z" />
+      <path d="M3.5 8.5l4-4h13l-4 4M20.5 4.5v12l-4 4" />
+    </UmlSvg>
+  ),
+  artifact: () => (
+    <UmlSvg>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+    </UmlSvg>
+  ),
   lifeline: () => (
     <UmlSvg>
       <rect x="6" y="2.5" width="12" height="6" rx="1" />

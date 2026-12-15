@@ -75,6 +75,9 @@ fn node_colors(n: &Node) -> (String, String) {
     }
 }
 
+/// How deep a deployment node's box goes back (its top and right side)
+const DEPLOY_DEPTH: f64 = 12.0;
+
 fn is_frame(kind: NodeKind) -> bool {
     matches!(
         kind,
@@ -83,6 +86,7 @@ fn is_frame(kind: NodeKind) -> bool {
             | NodeKind::Boundary
             | NodeKind::Package
             | NodeKind::Fragment
+            | NodeKind::Deploynode
     )
 }
 
@@ -1224,7 +1228,43 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
                 + &format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{LIFELINE_HEAD}" rx="2" {border}/>"#)
                 + &centered_text(&n.text, cx, y + LIFELINE_HEAD / 2.0, w - 20.0, FONT_SIZE, 550)
         }
-        NodeKind::Section | NodeKind::Lanes | NodeKind::Boundary | NodeKind::Package | NodeKind::Fragment => {
+        NodeKind::Component => {
+            // The component icon in the top right: a box with two tabs on its left side
+            let (ix, iy) = (x + w - 28.0, y + 9.0);
+            rect(6.0)
+                + &format!(
+                    r#"<rect x="{ix}" y="{iy}" width="16" height="18" rx="1.5" fill="none" stroke="{stroke}" stroke-width="1.25"/><rect x="{}" y="{}" width="8" height="4" fill="{fill}" stroke="{stroke}" stroke-width="1.25"/><rect x="{}" y="{}" width="8" height="4" fill="{fill}" stroke="{stroke}" stroke-width="1.25"/>"#,
+                    ix - 4.0,
+                    iy + 3.5,
+                    ix - 4.0,
+                    iy + 10.5
+                )
+                + &centered(w - 64.0)
+        }
+        NodeKind::Artifact => {
+            // «artifact» over the name, a page with a folded corner in the top right
+            let (ix, iy) = (x + w - 24.0, y + 8.0);
+            rect(4.0)
+                + &format!(
+                    r#"<path d="M {ix} {iy} H {} L {} {} V {} H {ix} Z M {} {iy} V {} H {}" fill="none" stroke="{stroke}" stroke-width="1.25" stroke-linejoin="round"/>"#,
+                    ix + 9.0,
+                    ix + 14.0,
+                    iy + 5.0,
+                    iy + 18.0,
+                    ix + 9.0,
+                    iy + 5.0,
+                    ix + 14.0
+                )
+                + &text(cx, cy - 10.0, "middle", 11.0, 500, TEXT, "«artifact»")
+                + &centered_text(&n.text, cx, cy + 8.0, w - 56.0, FONT_SIZE, 550)
+        }
+        NodeKind::Interface => {
+            // A ball (lollipop) at the top, the name under it
+            format!(r#"<circle cx="{cx}" cy="{}" r="11" {border}/>"#, y + 13.0)
+                + &centered_text(&n.text, cx, y + 40.0, w + 40.0, 13.0, 550)
+        }
+        NodeKind::Port => format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" {border}/>"#),
+        NodeKind::Section | NodeKind::Lanes | NodeKind::Boundary | NodeKind::Package | NodeKind::Fragment | NodeKind::Deploynode => {
             frame_svg(n, fill, stroke)
         }
     };
@@ -1394,6 +1434,26 @@ fn frame_svg(n: &Node, fill: &str, stroke: &str) -> String {
                 s.push_str(&text(x + 22.0, y + 26.5, "start", 13.0, 650, TEXT, t));
             }
             s
+        }
+        NodeKind::Deploynode => {
+            // A box seen from the front, its top and right side behind it
+            let d = DEPLOY_DEPTH;
+            format!(
+                r#"<polygon points="{x},{y} {},{} {},{} {},{y}" fill="{fill}" fill-opacity="{opacity}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/><polygon points="{},{y} {},{} {},{} {},{}" fill="{fill}" fill-opacity="{opacity}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+                x + d,
+                y - d,
+                x + w + d,
+                y - d,
+                x + w,
+                x + w,
+                x + w + d,
+                y - d,
+                x + w + d,
+                y + h - d,
+                x + w,
+                y + h
+            ) + &body(0.0, "")
+                + &title.map_or(String::new(), |t| text(x + 12.0, y + 22.0, "start", FONT_SIZE, 650, TEXT, t))
         }
         NodeKind::Boundary => {
             body(2.0, "") + &title.map_or(String::new(), |t| text(x + w / 2.0, y + 22.0, "middle", FONT_SIZE, 650, TEXT, t))

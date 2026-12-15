@@ -439,7 +439,13 @@ export type DiagramImport = {
 };
 
 /**  The type of a flow board (see src/workspace/boardTypes.ts for what each shows). */
-export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard";
+export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard" | 
+/**  UML component diagram: components, the interfaces they provide and need, ports */
+"component" | 
+/**  UML deployment diagram: nodes (servers, devices) and what runs on them */
+"deployment" | 
+/**  UML package diagram: packages and how they depend on and import each other */
+"package";
 
 /**
  *  The content of a document; each kind has its own data.
@@ -963,6 +969,16 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
 "class" | 
 /**  Package: a frame with its name in a tab */
 "package" | 
+/**  Component: a box with the component icon in its corner */
+"component" | 
+/**  Interface a component provides: a ball (lollipop), the name under it */
+"interface" | 
+/**  Port: a small square on the edge of a component */
+"port" | 
+/**  Deployment node (server, device, environment): a 3D box that holds what runs on it */
+"deploynode" | 
+/**  Artifact (a file, a build, a database): a box with a page icon and «artifact» */
+"artifact" | 
 /**  Lifeline: a head with the name and a dashed line below it */
 "lifeline" | 
 /**  Activation bar on a lifeline */

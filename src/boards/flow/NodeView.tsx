@@ -56,12 +56,16 @@ const PLACEHOLDER: Partial<Record<NodeKind, string>> = {
   usecase: "Use case",
   boundary: "System",
   package: "Package",
+  component: "Component",
+  interface: "Interface",
+  deploynode: "Node",
+  artifact: "Artifact",
   lifeline: ":Object",
   fragment: "alt",
 };
 
 /** Frames whose title catches the pointer; the inside lets clicks through to the canvas. */
-export const FRAMES: NodeKind[] = ["section", "boundary", "package", "fragment"];
+export const FRAMES: NodeKind[] = ["section", "boundary", "package", "fragment", "deploynode"];
 
 /**
  * Shapes drawn as a polygon stretched over the node (viewBox 0..100).
@@ -216,6 +220,34 @@ export function NodeView(p: { node: FlowNode }) {
         <Match when={n.kind === "class"}>
           <ClassBody node={n} />
         </Match>
+        <Match when={n.kind === "component" || n.kind === "artifact"}>
+          {/* The component icon, or a page, in the top right; «artifact» over an artifact's name */}
+          <svg class="uml-corner-icon" viewBox="0 0 22 22" aria-hidden="true">
+            <Show
+              when={n.kind === "component"}
+              fallback={<path d="M5 2h8l5 5v13H5z M13 2v5h5" />}
+            >
+              <rect x="6" y="2" width="14" height="18" rx="1.5" />
+              <rect x="2" y="5.5" width="8" height="4" />
+              <rect x="2" y="12.5" width="8" height="4" />
+            </Show>
+          </svg>
+          <div class="node-body">
+            <Show when={n.kind === "artifact"}>
+              <span class="uml-stereotype">«artifact»</span>
+            </Show>
+            {text()}
+          </div>
+        </Match>
+        <Match when={n.kind === "interface"}>
+          {/* A ball (lollipop), the name under it */}
+          <div class="node-figure interface-ball">
+            <svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet">
+              <circle cx="12" cy="12" r="10" vector-effect="non-scaling-stroke" />
+            </svg>
+          </div>
+          <div class="node-caption">{text()}</div>
+        </Match>
         <Match when={n.kind === "image"}>
           <div class="image-body">
             <Show when={n.image && imageUrl(n.image)} fallback={<span class="image-loading">{n.text || "Image"}</span>}>
@@ -267,6 +299,12 @@ export function NodeView(p: { node: FlowNode }) {
           </For>
         </Match>
         <Match when={FRAMES.includes(n.kind)}>
+          {/* A deployment node: a box, its top and right side behind it */}
+          <Show when={n.kind === "deploynode"}>
+            <svg class="deploy-depth" width={n.w + 13} height={n.h + 13} viewBox={`0 -13 ${n.w + 13} ${n.h + 13}`} aria-hidden="true">
+              <path d={`M 0.75 0 L 12.75 -12 H ${n.w + 12.25} V ${n.h - 12} L ${n.w - 0.75} ${n.h} M ${n.w - 0.75} 0 L ${n.w + 12.25} -12`} />
+            </svg>
+          </Show>
           <div class="node-body" />
           <div class="frame-title" title={editing() ? undefined : "Click again or double-click to rename"} {...rename}>
             <Show when={n.kind === "fragment"}>

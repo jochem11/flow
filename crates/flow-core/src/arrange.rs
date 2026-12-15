@@ -112,9 +112,9 @@ pub fn arrange(nodes: &[Node], edges: &[Edge]) -> Arranged {
             NodeKind::Lifeline | NodeKind::Activation | NodeKind::Destroy | NodeKind::Fragment => {
                 Role::Fixed
             }
-            NodeKind::Section | NodeKind::Boundary | NodeKind::Package => Role::Frame,
+            NodeKind::Section | NodeKind::Boundary | NodeKind::Package | NodeKind::Deploynode => Role::Frame,
             NodeKind::Lanes => Role::Pool,
-            NodeKind::Pin => Role::Pin,
+            NodeKind::Pin | NodeKind::Port => Role::Pin,
             NodeKind::Note | NodeKind::Label | NodeKind::Comment | NodeKind::Callout => Role::Follower,
             NodeKind::Image | NodeKind::Icon if !linked.contains(&i) => Role::Follower,
             _ => Role::Block,

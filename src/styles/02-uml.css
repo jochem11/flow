@@ -584,3 +584,79 @@
   width: 6px;
   height: 18px;
 }
+
+/* ---------- components and deployment (NodeView.tsx) ---------- */
+.node-component .node-body,
+.node-artifact .node-body {
+  border-radius: 6px;
+  padding-right: 34px;
+}
+.node-artifact .node-body {
+  flex-direction: column;
+  gap: 2px;
+}
+.uml-stereotype {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+/* the component icon, or a page, in the top right corner */
+.uml-corner-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* a provided interface: a ball, the name under it */
+.node-interface .node-figure {
+  inset: 0 0 22px;
+}
+.node-interface .node-figure svg > * {
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.6;
+}
+.node-port .node-body {
+  padding: 0;
+  border-radius: 0;
+}
+.node-port .handle {
+  margin: -5px 0 0 -5px;
+  width: 10px;
+  height: 10px;
+}
+/* a deployment node: a box, its top and right side drawn behind it */
+.node-deploynode .node-body {
+  border-radius: 0;
+}
+.deploy-depth {
+  position: absolute;
+  left: 0;
+  top: -13px;
+  overflow: visible;
+  pointer-events: none;
+  fill: color-mix(in srgb, var(--fill) 70%, var(--edge) 8%);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.node-deploynode.color-white .deploy-depth {
+  stroke: var(--edge);
+}
+.node-deploynode .frame-title {
+  left: 6px;
+  top: 6px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.node-deploynode .frame-title .node-text {
+  font-weight: 650;
+}

@@ -3,7 +3,7 @@
 import { batch } from "solid-js";
 import { center, containsPt, containsRect } from "../../../core/geometry";
 import type { FlowNode, NodeKind } from "../../../core/types";
-import { GRID, isContainer } from "./nodes";
+import { GRID, isContainer, isPinLike } from "./nodes";
 import { board, nodeById, setBoard } from "./state";
 
 /** Everything inside frame `id`, at any depth (by `parent`). */
@@ -138,10 +138,10 @@ export function updateFrames(ids: string[]) {
 export function withContents(ids: Iterable<string>): Set<string> {
   const out = new Set(ids);
   for (const id of [...out]) for (const d of descendants(id)) out.add(d);
-  const hosts = board.nodes.filter((n) => out.has(n.id) && !isContainer(n.kind) && n.kind !== "pin");
+  const hosts = board.nodes.filter((n) => out.has(n.id) && !isContainer(n.kind) && !isPinLike(n.kind));
   const PIN_REACH = 10;
   for (const n of board.nodes) {
-    if (n.kind !== "pin" || out.has(n.id)) continue;
+    if (!isPinLike(n.kind) || out.has(n.id)) continue;
     const c = center(n);
     const grown = (h: FlowNode) => ({ x: h.x - PIN_REACH, y: h.y - PIN_REACH, w: h.w + 2 * PIN_REACH, h: h.h + 2 * PIN_REACH });
     if (hosts.some((h) => containsPt(grown(h), c))) out.add(n.id);
