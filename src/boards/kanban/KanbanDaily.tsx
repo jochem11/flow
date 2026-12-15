@@ -14,7 +14,7 @@ import { useCardEvents } from "./cardEvents";
 import { useNow } from "../report/timeData";
 import { sprintDates, sprintLeft } from "./KanbanBacklog";
 import { SprintBurn } from "./SprintBurn";
-import { ProductGoal } from "./ScrumParts";
+import { ProductGoal, ScrumBadge } from "./ScrumParts";
 
 const WEEK = 7 * 86_400_000;
 
@@ -59,6 +59,7 @@ export function KanbanDaily() {
                         <Show when={p.userId} fallback={<strong>Nobody yet</strong>}>
                           <Avatar name={personById(p.userId)?.name ?? "?"} url={personById(p.userId)?.avatarUrl} size={26} />
                           <strong>{personById(p.userId)?.name ?? "Former member"}</strong>
+                          <ScrumBadge userId={p.userId} />
                         </Show>
                       </header>
                       <Part title="Done" cards={p.done} />

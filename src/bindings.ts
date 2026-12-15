@@ -157,6 +157,7 @@ export type BoardMember = {
 	user: User,
 	projectRole: Role,
 	boardRole: Role | null,
+	scrumRole?: ScrumRole | null,
 };
 
 /**  A project's own look: an accent color (focal blocks, callouts) and a typeface. */
@@ -734,6 +735,8 @@ export type KanbanCard = {
 	blockedBy?: string[],
 	/**  The lines of the board's Definition of Done this card meets */
 	doneChecks?: string[],
+	/**  The lines of the board's Definition of Ready this card meets */
+	readyChecks?: string[],
 	/**  Moved to done without meeting the whole Definition of Done (someone chose to) */
 	doneAnyway?: boolean,
 };
@@ -775,6 +778,8 @@ export type KanbanDoc = {
 	productGoal?: string | null,
 	/**  Scrum: what a card must meet to be done, the commitment of the Increment (one line each) */
 	definitionOfDone?: string[],
+	/**  Scrum: what a card must meet to be taken into a sprint (refined enough), one line each */
+	definitionOfReady?: string[],
 };
 
 /**
@@ -841,6 +846,8 @@ export type Me = {
 export type Member = {
 	user: User,
 	role: Role,
+	/**  Their accountability in the Scrum Team, if the project uses Scrum */
+	scrumRole?: ScrumRole | null,
 };
 
 export type Node = {
@@ -1154,6 +1161,12 @@ export type Role =
 "coOwner" | 
 /**  Edit, and decide who has access */
 "owner";
+
+/**
+ *  The three accountabilities of a Scrum Team (Scrum Guide 2020). Not access: a
+ *  role here gives no rights; it says who does what (one Product Owner).
+ */
+export type ScrumRole = "productOwner" | "scrumMaster" | "developer";
 
 /**  A board whose content matches a search (Cmd+K), with the matching text. */
 export type SearchHit = {

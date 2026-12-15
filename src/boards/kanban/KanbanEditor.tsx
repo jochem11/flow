@@ -15,6 +15,7 @@ import { KanbanTimeline } from "./KanbanTimeline";
 import { KanbanBacklog, SprintDialogs } from "./KanbanBacklog";
 import { KanbanSummary } from "./KanbanSummary";
 import { KanbanPlanning } from "./KanbanPlanning";
+import { KanbanRefinement } from "./KanbanRefinement";
 import { KanbanDaily } from "./KanbanDaily";
 import { RetroDialog } from "./RetroDialog";
 import {
@@ -174,6 +175,9 @@ export function KanbanEditor() {
           </Match>
           <Match when={view() === "backlog"}>
             <KanbanBacklog />
+          </Match>
+          <Match when={view() === "refinement"}>
+            <KanbanRefinement />
           </Match>
           <Match when={view() === "planning"}>
             <KanbanPlanning />

@@ -58,8 +58,8 @@ import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
 import { RichTextEditor } from "../text/RichTextEditor";
 import { Links } from "./CardLinks";
 import { PlanningFields } from "./PlanningFields";
-import { DodChecklist } from "./ScrumParts";
-import { openDod } from "./scrum";
+import { DodChecklist, ReadyChecklist } from "./ScrumParts";
+import { openDod, openDor } from "./scrum";
 
 
 const formatDate = (ms: number) =>
@@ -185,6 +185,17 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                     <Links card={card()} />
                     <Points card={card()} />
                     <Effort card={card()} />
+                    <Show when={kanban.definitionOfReady?.length && !isDone(card().id)}>
+                      <div class="kd-field">
+                        <div class="kd-label">
+                          Definition of Ready
+                          <span class="kd-label-count">
+                            {(kanban.definitionOfReady ?? []).length - openDor(card(), kanban.definitionOfReady).length}/{(kanban.definitionOfReady ?? []).length}
+                          </span>
+                        </div>
+                        <ReadyChecklist cardId={card().id} />
+                      </div>
+                    </Show>
                     <Show when={kanban.definitionOfDone?.length}>
                       <div class="kd-field">
                         <div class="kd-label">

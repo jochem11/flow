@@ -10,6 +10,8 @@
 // Access (next to the people on the board): who can do what on this board,
 // changed right there; Share has the link and the rest.
 
+import { SCRUM_ROLES, scrumRole } from "../../core/scrumRoles";
+import { loadPeople } from "../../core/people";
 import { BoardMenu } from "../BoardDialogs";
 import { createResource, createSignal, For, onCleanup, Show } from "solid-js";
 import { errMsg } from "../../core/api";
@@ -17,7 +19,7 @@ import { me, setLoginRequested } from "../../core/auth";
 import { ROLE_LABEL, roleCanManage } from "../../core/roles";
 import { del, get, inTauri, post, put, serverUrl } from "../../core/server";
 import { toast } from "../../core/toast";
-import type { BoardAccess, Invite, LinkAccess, Member, Role, ShareLink } from "../../core/types";
+import type { BoardAccess, Invite, LinkAccess, Member, Role, ScrumRole, ShareLink } from "../../core/types";
 import { docsOf, openDoc, projectById } from "../workspace";
 import { Avatar } from "../../account/AccountMenu";
 import { CommentsButton } from "../comments/Comments";
@@ -451,6 +453,17 @@ export function MembersDialog(p: { projectId: string; onClose: () => void }) {
     }
   };
 
+  /** Their Scrum role; one Product Owner: the server makes the one before a Developer */
+  const setScrum = async (userId: string, scrumRole: ScrumRole | null) => {
+    try {
+      await put(`/projects/${p.projectId}/members/${userId}/scrum-role`, { scrumRole });
+      reload();
+      void loadPeople();
+    } catch (e) {
+      toast(errMsg(e), "error");
+    }
+  };
+
   return (
     <Dialog title={`People in “${project()?.name ?? "project"}”`} onClose={p.onClose}>
       <Show when={manage()}>
@@ -479,6 +492,18 @@ export function MembersDialog(p: { projectId: string; onClose: () => void }) {
                 </select>
               </Show>
             </div>
+            {/* Their accountability in the Scrum Team: no rights, who does what */}
+            <Show when={manage() || m.scrumRole}>
+              <div class="share-scrum">
+                <span>In the Scrum Team</span>
+                <Show when={manage()} fallback={<strong>{scrumRole(m.scrumRole)?.label}</strong>}>
+                  <select class="share-select" value={m.scrumRole ?? ""} title={scrumRole(m.scrumRole)?.title} onChange={(e) => setScrum(m.user.id, (e.currentTarget.value || null) as ScrumRole | null)}>
+                    <option value="">No role</option>
+                    <For each={SCRUM_ROLES}>{(r) => <option value={r.id}>{r.label}</option>}</For>
+                  </select>
+                </Show>
+              </div>
+            </Show>
             {/* What they may do on each board: the project role, or one of its own */}
             <Show when={expanded() === m.user.id}>
               <div class="share-boards">

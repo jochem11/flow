@@ -378,6 +378,13 @@ export const IconBacklog = () => (
     <path d="M4 13.5h16M4 18.5h10" />
   </Svg>
 );
+/** Refinement: playing cards (planning poker) */
+export const IconPoker = () => (
+  <Svg size={16}>
+    <rect x="3.5" y="6" width="10" height="14" rx="1.6" transform="rotate(-10 8.5 13)" />
+    <rect x="10.5" y="4" width="10" height="14" rx="1.6" transform="rotate(8 15.5 11)" />
+  </Svg>
+);
 /** Sprint Planning: from the list into the sprint */
 export const IconPlanning = () => (
   <Svg size={16}>

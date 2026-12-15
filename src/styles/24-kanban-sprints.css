@@ -1010,3 +1010,172 @@
   grid-column: 1 / -1;
   margin-bottom: 0;
 }
+
+/* Refinement with planning poker (KanbanRefinement.tsx): the backlog beside the round */
+.kanban-refinement {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+.plan-row.current {
+  background: var(--hover);
+  border-radius: 6px;
+}
+.badge.points-badge.none {
+  color: var(--text-muted);
+}
+.poker {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+.poker-empty {
+  margin: 24px 0;
+  text-align: center;
+}
+.poker-card {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.poker-card h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.poker-desc {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.poker-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.poker-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 70px;
+  font-size: 12.5px;
+}
+.poker-vote {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 58px;
+  border: 1.5px dashed var(--panel-border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 18px;
+  font-weight: 650;
+}
+.poker-person.voted .poker-vote {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.poker-deck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.poker-card-btn {
+  width: 44px;
+  height: 60px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.poker-card-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.poker-card-btn.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.poker-card-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.poker-actions,
+.poker-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.poker-actions .muted {
+  margin-right: auto;
+  font-size: 13px;
+}
+.poker-result p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.poker-set {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .kanban-refinement {
+    grid-template-columns: 1fr;
+  }
+  .poker {
+    position: static;
+  }
+}
+
+/* Scrum roles (ScrumParts.tsx) and the Definition of Ready */
+.scrum-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+.scrum-badge.productOwner {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+.badge.not-ready {
+  border: 1px dashed var(--panel-border);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.product-goal-owner {
+  font-size: 12.5px;
+}
+/* Eight views: on a narrow screen their bar scrolls sideways */
+@media (max-width: 700px) {
+  .kanban-toolbar > .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .kanban-toolbar > .segmented button {
+    flex-shrink: 0;
+  }
+}

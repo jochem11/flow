@@ -5,8 +5,11 @@
 import { createSignal, For, Show } from "solid-js";
 import { canEdit } from "../../core/access";
 import { Dialog } from "../../ui/Dialog";
-import { cardById, cardKey, dodGate, kanban, passDodGate, setDefinitionOfDone, setDodGate, setProductGoal, toggleDoneCheck } from "./kanban";
-import { dodLines, openDod } from "./scrum";
+import { productOwner, scrumRoleOf } from "../../core/people";
+import { scrumRole } from "../../core/scrumRoles";
+import type { KanbanCard } from "../../core/types";
+import { cardById, cardKey, dodGate, isDone, kanban, passDodGate, setDefinitionOfDone, setDefinitionOfReady, setDodGate, setProductGoal, toggleDoneCheck, toggleReadyCheck } from "./kanban";
+import { dodLines, openDod, openDor } from "./scrum";
 
 const [settingsOpen, setSettingsOpen] = createSignal(false);
 export const openScrumSettings = () => setSettingsOpen(true);
@@ -15,7 +18,7 @@ export const openScrumSettings = () => setSettingsOpen(true);
 export function ScrumButton() {
   return (
     <>
-      <button class="ticket-key-btn" title="The Product Goal and the Definition of Done" onClick={openScrumSettings}>
+      <button class="ticket-key-btn" title="The Product Goal, the Definition of Done and the Definition of Ready" onClick={openScrumSettings}>
         Goal &amp; DoD
       </button>
       <Show when={settingsOpen()}>
@@ -28,15 +31,17 @@ export function ScrumButton() {
 function ScrumSettings(p: { onClose: () => void }) {
   const [goal, setGoal] = createSignal(kanban.productGoal ?? "");
   const [dod, setDod] = createSignal((kanban.definitionOfDone ?? []).join("\n"));
+  const [dor, setDor] = createSignal((kanban.definitionOfReady ?? []).join("\n"));
   const edit = canEdit();
   const save = (e: Event) => {
     e.preventDefault();
     setProductGoal(goal());
     setDefinitionOfDone(dodLines(dod()));
+    setDefinitionOfReady(dodLines(dor()));
     p.onClose();
   };
   return (
-    <Dialog title="Product Goal and Definition of Done" onClose={p.onClose}>
+    <Dialog title="Product Goal, Definition of Done and of Ready" onClose={p.onClose}>
       <form class="sprint-form scrum-settings" onSubmit={save}>
         <label>
           <span>Product Goal</span>
@@ -60,6 +65,18 @@ function ScrumSettings(p: { onClose: () => void }) {
             onInput={(e) => setDod(e.currentTarget.value)}
           />
           <small>A card meets every line before it is done. Moving it into a done column asks for them.</small>
+        </label>
+        <label>
+          <span>Definition of Ready</span>
+          <textarea
+            class="kd-input"
+            rows={4}
+            value={dor()}
+            disabled={!edit}
+            placeholder={"One per line, for example:\nIt says who it is for and why\nIt has acceptance criteria\nIt is estimated"}
+            onInput={(e) => setDor(e.currentTarget.value)}
+          />
+          <small>Refined enough to plan: a card that does not meet it says "Not ready" in the backlog and at Sprint Planning.</small>
         </label>
         <div class="sprint-form-actions">
           <button type="button" class="text-btn" onClick={p.onClose}>
@@ -85,6 +102,7 @@ export function ProductGoal() {
         <Show when={kanban.productGoal} fallback={<span class="muted">None yet: what is the product heading for?</span>}>
           <span>{kanban.productGoal}</span>
         </Show>
+        <Show when={productOwner()}>{(po) => <span class="muted product-goal-owner">Product Owner: {po().name}</span>}</Show>
         <Show when={canEdit()}>
           <button class="kd-link" onClick={openScrumSettings}>
             {kanban.productGoal ? "Edit" : "Set it"}
@@ -145,6 +163,50 @@ export function DodDialog() {
           </Dialog>
         );
       }}
+    </Show>
+  );
+}
+
+/** A person's accountability in the Scrum Team, as a small badge (none without one) */
+export function ScrumBadge(p: { userId: string }) {
+  return (
+    <Show when={scrumRole(scrumRoleOf(p.userId))}>
+      {(r) => (
+        <span class="scrum-badge" classList={{ [r().id]: true }} title={`${r().label}: ${r().title}`}>
+          {r().short}
+        </span>
+      )}
+    </Show>
+  );
+}
+
+/** The lines of the Definition of Ready to check off on a card */
+export function ReadyChecklist(p: { cardId: string }) {
+  const card = () => cardById(p.cardId);
+  return (
+    <div class="dod-list">
+      <For each={kanban.definitionOfReady ?? []}>
+        {(line) => (
+          <label class="dod-line">
+            <input type="checkbox" disabled={!canEdit()} checked={(card()?.readyChecks ?? []).includes(line)} onChange={() => toggleReadyCheck(p.cardId, line)} />
+            <span>{line}</span>
+          </label>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** Whether a card is not refined enough to plan (it is not done, and the board has a Definition of Ready it does not meet) */
+export const notReady = (card: KanbanCard) => !isDone(card.id) && openDor(card, kanban.definitionOfReady).length > 0;
+
+/** "Not ready" on a card that does not meet the Definition of Ready */
+export function NotReadyChip(p: { card: KanbanCard }) {
+  return (
+    <Show when={notReady(p.card)}>
+      <span class="badge not-ready" title={`Not ready to plan: ${openDor(p.card, kanban.definitionOfReady).join(", ")}`}>
+        Not ready
+      </span>
     </Show>
   );
 }
