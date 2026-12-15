@@ -8,6 +8,10 @@ import type { KanbanCard, KanbanColumn } from "../../core/types";
 export const openDod = (card: Pick<KanbanCard, "doneChecks">, dod: readonly string[] | null | undefined): string[] =>
   (dod ?? []).filter((line) => !(card.doneChecks ?? []).includes(line));
 
+/** The lines of the Definition of Ready a card does not meet yet: not refined enough to plan */
+export const openDor = (card: Pick<KanbanCard, "readyChecks">, dor: readonly string[] | null | undefined): string[] =>
+  (dor ?? []).filter((line) => !(card.readyChecks ?? []).includes(line));
+
 /** Whether moving a card from one column into another must meet the Definition of Done first */
 export const needsDod = (from: Pick<KanbanColumn, "done">, to: Pick<KanbanColumn, "done">, card: Pick<KanbanCard, "doneChecks">, dod: readonly string[] | null | undefined) =>
   !!to.done && !from.done && openDod(card, dod).length > 0;

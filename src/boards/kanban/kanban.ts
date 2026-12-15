@@ -369,6 +369,20 @@ export function setDefinitionOfDone(lines: string[]) {
   touch();
 }
 
+/** The Definition of Ready, one line each */
+export function setDefinitionOfReady(lines: string[]) {
+  setKanban("definitionOfReady", lines.length ? lines : undefined);
+  touch();
+}
+
+/** Checks or unchecks a line of the Definition of Ready on a card */
+export function toggleReadyCheck(cardId: string, line: string) {
+  const card = cardById(cardId);
+  if (!card) return;
+  const checks = card.readyChecks ?? [];
+  updateCard(cardId, { readyChecks: checks.includes(line) ? checks.filter((l) => l !== line) : [...checks, line] });
+}
+
 /** Checks or unchecks a line of the Definition of Done on a card */
 export function toggleDoneCheck(cardId: string, line: string) {
   const card = cardById(cardId);

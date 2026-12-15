@@ -8,11 +8,20 @@ import { canEdit } from "../../core/access";
 import { people } from "../../core/people";
 import { Avatar } from "../../account/AccountMenu";
 import type { KanbanCard } from "../../core/types";
-import { allCards, cardById, cardKey, cardsIn, formatHours, isDone, plannedSprints, planCard, retroActionToCard, setCapacity, setOpenCardId, sprintById, sprints, updateSprint } from "./kanban";
+import { allCards, cardById, cardKey, cardsIn, formatHours, isDone, kanban, plannedSprints, planCard, retroActionToCard, setCapacity, setOpenCardId, sprintById, sprints, updateSprint } from "./kanban";
 import { capacityHours, capacityOf, forecast, velocities } from "./events";
 import { formatPoints, stateOf } from "./tickets";
 import { openRetro } from "./RetroDialog";
+import { NotReadyChip, notReady, ScrumBadge } from "./ScrumParts";
+import { openDor } from "./scrum";
+import { toast } from "../../core/toast";
 import { sprintDates } from "./KanbanBacklog";
+
+/** Into the sprint; one not refined enough goes in with a warning (Definition of Ready) */
+function plan(card: KanbanCard, sprintId: string) {
+  planCard(card.id, sprintId);
+  if (notReady(card)) toast(`${cardKey(card)} is not ready: ${openDor(card, kanban.definitionOfReady).join(", ")}`, "error");
+}
 
 const sum = (cards: KanbanCard[], f: (c: KanbanCard) => number | null | undefined) => cards.reduce((n, c) => n + (f(c) ?? 0), 0);
 
@@ -81,7 +90,7 @@ export function KanbanPlanning() {
               </header>
               <div class="plan-rows">
                 <For each={backlog()} fallback={<p class="muted">The backlog is empty.</p>}>
-                  {(c) => <PlanRow card={c} action={canEdit() ? { label: "Add →", title: `Into ${s().name}`, run: () => planCard(c.id, s().id) } : undefined} />}
+                  {(c) => <PlanRow card={c} action={canEdit() ? { label: "Add →", title: `Into ${s().name}`, run: () => plan(c, s().id) } : undefined} />}
                 </For>
               </div>
             </section>
@@ -124,7 +133,9 @@ export function KanbanPlanning() {
                   {(u) => (
                     <label class="plan-person">
                       <Avatar name={u.name} url={u.avatarUrl} size={22} />
-                      <span class="plan-person-name">{u.name}</span>
+                      <span class="plan-person-name">
+                        {u.name} <ScrumBadge userId={u.id} />
+                      </span>
                       <input
                         class="kd-input kd-number"
                         type="number"
@@ -168,6 +179,7 @@ function PlanRow(p: { card: KanbanCard; action?: { label: string; title: string;
       <button class="plan-title" onClick={() => setOpenCardId(p.card.id)}>
         {p.card.title}
       </button>
+      <NotReadyChip card={p.card} />
       <Show when={p.card.points != null}>
         <span class="badge points-badge">{formatPoints(p.card.points!)} pt</span>
       </Show>

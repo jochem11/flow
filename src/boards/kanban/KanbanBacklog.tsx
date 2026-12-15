@@ -3,7 +3,7 @@
 // dragged between them and into order. And the dialogs for a sprint: its name
 // and dates (also to start it), and completing it.
 
-import { ProductGoal } from "./ScrumParts";
+import { NotReadyChip, ProductGoal } from "./ScrumParts";
 import { openRetro } from "./RetroDialog";
 import { newSprintReview } from "./review";
 import { colorClass, tintVars } from "../../core/colors";
@@ -556,6 +556,7 @@ function Row(p: { card: KanbanCard; dropBefore: boolean; onOver: (firstHalf: boo
         <BlockedChip card={p.card} />
       </span>
       <DueChip card={p.card} />
+      <NotReadyChip card={p.card} />
       <Show when={p.card.points != null}>
         <span class="badge points-badge" title="Story points">
           {formatPoints(p.card.points!)} pt

@@ -27,7 +27,10 @@ const KINDS: Record<LiveKind, { root: string; lists: Record<string, [string, Sha
 };
 
 /** A kanban board's single values (the rest of it is lists) */
-export const KANBAN_VALUES = ["key", "nextNumber"] as const;
+export const KANBAN_VALUES = ["key", "nextNumber", "productGoal", "definitionOfDone", "definitionOfReady"] as const;
+/** Of those, the Scrum commitments: always shared ("" and "[]" when empty, so clearing them reaches everyone), lists as JSON */
+const KANBAN_ALWAYS = new Set<string>(["productGoal", "definitionOfDone", "definitionOfReady"]);
+const kanbanValue = (k: string, v: unknown) => (Array.isArray(v) ? JSON.stringify(v) : (v ?? (k === "productGoal" ? "" : "[]")));
 
 export const isLive = (kind: string): kind is LiveKind => kind in KINDS;
 
@@ -81,7 +84,7 @@ export function snapOf(content: DocContent, copy = true): Snap | null {
           sprints: plain(d.sprints ?? []) as unknown as Items,
         },
         // The ticket ids' key and counter, once the board has them
-        values: Object.fromEntries(KANBAN_VALUES.filter((k) => d[k] != null).map((k) => [k, d[k]])),
+        values: Object.fromEntries(KANBAN_VALUES.filter((k) => d[k] != null || KANBAN_ALWAYS.has(k)).map((k) => [k, KANBAN_ALWAYS.has(k) ? kanbanValue(k, d[k]) : d[k]])),
       };
     }
     case "chart": {

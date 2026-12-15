@@ -124,6 +124,33 @@ pub struct Me {
 pub struct Member {
     pub user: User,
     pub role: Role,
+    /// Their accountability in the Scrum Team, if the project uses Scrum
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub scrum_role: Option<ScrumRole>,
+}
+
+/// The three accountabilities of a Scrum Team (Scrum Guide 2020). Not access: a
+/// role here gives no rights; it says who does what (one Product Owner).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ScrumRole {
+    ProductOwner,
+    ScrumMaster,
+    Developer,
+}
+
+impl ScrumRole {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ScrumRole::ProductOwner => "productOwner",
+            ScrumRole::ScrumMaster => "scrumMaster",
+            ScrumRole::Developer => "developer",
+        }
+    }
+    pub fn parse(s: &str) -> Option<ScrumRole> {
+        [ScrumRole::ProductOwner, ScrumRole::ScrumMaster, ScrumRole::Developer].into_iter().find(|r| r.as_str() == s)
+    }
 }
 
 /// Someone's access to one board: their project role, and the board's own
@@ -134,6 +161,9 @@ pub struct BoardMember {
     pub user: User,
     pub project_role: Role,
     pub board_role: Option<Role>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub scrum_role: Option<ScrumRole>,
 }
 
 /// An invitation that has not been accepted yet.

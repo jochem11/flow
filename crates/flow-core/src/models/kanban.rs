@@ -39,6 +39,10 @@ pub struct KanbanDoc {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub definition_of_done: Vec<String>,
+    /// Scrum: what a card must meet to be taken into a sprint (refined enough), one line each
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub definition_of_ready: Vec<String>,
 }
 
 /// A sprint: a few weeks of work, with the cards picked for it (`KanbanCard::sprint_id`).
@@ -230,6 +234,10 @@ pub struct KanbanCard {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub done_checks: Vec<String>,
+    /// The lines of the board's Definition of Ready this card meets
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub ready_checks: Vec<String>,
     /// Moved to done without meeting the whole Definition of Done (someone chose to)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[specta(optional)]

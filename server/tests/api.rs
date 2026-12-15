@@ -900,3 +900,42 @@ async fn card_events(pool: PgPool) {
     let dan = s.register("dan@example.com", "Dan").await;
     assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn scrum_roles(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let mut joined = Vec::new();
+    for (email, name) in [("bob@example.com", "Bob"), ("cat@example.com", "Cat")] {
+        s.ok(&ann, "POST", &format!("/projects/{pid}/invites"), Some(json!({ "email": email, "role": "editor" }))).await;
+        let token = s.link_token(email, "/invite/");
+        let who = s.register(email, name).await;
+        s.ok(&who, "POST", "/invites/respond", Some(json!({ "token": token, "accept": true }))).await;
+        let id = s.ok(&who, "GET", "/auth/me", None).await["user"]["id"].as_str().unwrap().to_string();
+        joined.push((who, id));
+    }
+    let (bob, bob_id) = &joined[0];
+    let cat_id = &joined[1].1;
+    let roles = |v: Value| v.as_array().unwrap().iter().map(|m| format!("{}:{}", m["user"]["name"].as_str().unwrap(), m["scrumRole"].as_str().unwrap_or("-"))).collect::<Vec<_>>();
+    let set = |user: &str, role: Value| (format!("/projects/{pid}/members/{user}/scrum-role"), json!({ "scrumRole": role }));
+
+    // Bob is the Product Owner; then Cat is, and Bob becomes a Developer (one Product Owner)
+    let (path, body) = set(bob_id, json!("productOwner"));
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+    let (path, body) = set(cat_id, json!("productOwner"));
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+    assert_eq!(roles(s.ok(&ann, "GET", &format!("/projects/{pid}/members"), None).await), ["Ann:-", "Bob:developer", "Cat:productOwner"]);
+    // None again
+    let (path, body) = set(cat_id, Value::Null);
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+
+    // A board's people carry it too (the kanban board shows it)
+    let access = s.ok(&ann, "GET", &format!("/documents/{flow}/access"), None).await;
+    let bob_there = access["members"].as_array().unwrap().iter().find(|m| m["user"]["name"] == "Bob").unwrap().clone();
+    assert_eq!(bob_there["scrumRole"], "developer");
+
+    // Only who manages the people sets it
+    let (path, body) = set(cat_id, json!("scrumMaster"));
+    assert!(s.status(bob, "PUT", &path, Some(body)).await.is_client_error());
+}

@@ -105,6 +105,7 @@ export type {
   CardLink,
   KanbanLabel,
   Sprint,
+  ScrumRole,
   SprintCapacity,
   SprintRetro,
   RetroItem,

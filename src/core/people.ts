@@ -4,11 +4,16 @@
 
 import { createEffect, createRoot, createSignal, on } from "solid-js";
 import { get } from "./server";
-import type { BoardAccess, User } from "./types";
+import type { BoardAccess, ScrumRole, User } from "./types";
 import { openDoc } from "../workspace/workspace";
 
 const [people, setPeople] = createSignal<User[]>([]);
 export { people };
+/** Their accountability in the Scrum Team, by user id (core/scrumRoles.ts) */
+const [scrumRoles, setScrumRoles] = createSignal<ReadonlyMap<string, ScrumRole>>(new Map());
+export const scrumRoleOf = (userId: string) => scrumRoles().get(userId);
+/** The team's Product Owner, if it has one */
+export const productOwner = () => people().find((p) => scrumRoles().get(p.id) === "productOwner");
 
 export const personById = (id: string) => people().find((p) => p.id === id);
 
@@ -27,6 +32,7 @@ export async function loadPeople() {
         })
         .map((m) => m.user),
     );
+    setScrumRoles(new Map(access.members.flatMap((m) => (m.scrumRole ? [[m.user.id, m.scrumRole] as const] : []))));
   } catch {
     setPeople([]);
   }

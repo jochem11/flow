@@ -16,7 +16,7 @@ import { isFiltering, NO_FILTER, PRIORITIES, priorityRank } from "./planning";
 import type { KanbanCard, Priority } from "../../core/types";
 import { openDoc } from "../../workspace/workspace";
 import { Avatar } from "../../account/AccountMenu";
-import { IconBacklog, IconDaily, IconKanban, IconList, IconPlanning, IconSummary, IconTimeline } from "../../ui/icons";
+import { IconBacklog, IconDaily, IconKanban, IconList, IconPlanning, IconPoker, IconSummary, IconTimeline } from "../../ui/icons";
 import { LabelContent } from "./KanbanCardDialog";
 import { ScrumButton } from "./ScrumParts";
 import { BlockedChip, DueChip, PriorityIcon } from "./PlanningFields";
@@ -24,6 +24,7 @@ import { BlockedChip, DueChip, PriorityIcon } from "./PlanningFields";
 const VIEWS: { view: KanbanView; label: string; icon: () => any }[] = [
   { view: "summary", label: "Summary", icon: IconSummary },
   { view: "backlog", label: "Backlog", icon: IconBacklog },
+  { view: "refinement", label: "Refinement", icon: IconPoker },
   { view: "planning", label: "Planning", icon: IconPlanning },
   { view: "board", label: "Board", icon: IconKanban },
   { view: "daily", label: "Daily", icon: IconDaily },
