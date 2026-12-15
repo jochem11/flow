@@ -80,6 +80,8 @@ pub enum DiagramType {
     Communication,
     /// UML interaction overview: an activity flow whose steps are interactions (other diagrams)
     Interaction,
+    /// UML timing diagram: lifelines and their states over time
+    Timing,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -165,6 +167,10 @@ pub enum NodeKind {
     /// An interaction use: a frame tagged "ref" with the name of another diagram
     /// (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
     Interaction,
+    // UML timing diagram
+    /// A timing diagram in one block: per lifeline its states, and a line stepping
+    /// between them over a time axis (`timing`); its name in `text`
+    Timing,
     // Content
     /// A picture uploaded to the board (`image` is its file, `text` its name)
     Image,
@@ -249,6 +255,39 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub diagram_ref: Option<DiagramRef>,
+    /// Only for `Timing`: its lifelines, their states and when they change
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub timing: Option<TimingData>,
+}
+
+/// A timing diagram: lifelines with their states over one time axis, from 0 to `end`.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingData {
+    /// The unit of time on the axis ("ms", "s", "min", "day")
+    pub unit: String,
+    pub end: f64,
+    pub lanes: Vec<TimingLane>,
+}
+
+/// One lifeline of a timing diagram.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingLane {
+    pub id: String,
+    pub name: String,
+    /// Its states, top to bottom
+    pub states: Vec<String>,
+    /// When it goes into which state (the first: where it starts)
+    pub changes: Vec<TimingChange>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingChange {
+    pub at: f64,
+    pub state: String,
 }
 
 /// Another diagram (a flow board) shown in a block, with its drawing as last seen

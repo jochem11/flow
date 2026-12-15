@@ -460,7 +460,9 @@ export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usec
 /**  UML communication diagram: objects, their links, and numbered messages along them */
 "communication" | 
 /**  UML interaction overview: an activity flow whose steps are interactions (other diagrams) */
-"interaction";
+"interaction" | 
+/**  UML timing diagram: lifelines and their states over time */
+"timing";
 
 /**
  *  The content of a document; each kind has its own data.
@@ -954,6 +956,8 @@ export type Node = {
 	focal?: boolean | null,
 	/**  Only for `Interaction`: the diagram it stands for, and its drawing as last seen */
 	diagramRef?: DiagramRef | null,
+	/**  Only for `Timing`: its lifelines, their states and when they change */
+	timing?: TimingData | null,
 };
 
 export type NodeColor = "white" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | "orange" | "teal" | "gray";
@@ -1028,6 +1032,11 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
  *  (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
  */
 "interaction" | 
+/**
+ *  A timing diagram in one block: per lifeline its states, and a line stepping
+ *  between them over a time axis (`timing`); its name in `text`
+ */
+"timing" | 
 /**  A picture uploaded to the board (`image` is its file, `text` its name) */
 "image" | 
 /**  A line drawing from the icon set (`icon` has its shapes) */
@@ -1505,6 +1514,29 @@ export type TimeView =
 "weekly" | 
 /**  Each session */
 "detailed";
+
+export type TimingChange = {
+	at: number,
+	state: string,
+};
+
+/**  A timing diagram: lifelines with their states over one time axis, from 0 to `end`. */
+export type TimingData = {
+	/**  The unit of time on the axis ("ms", "s", "min", "day") */
+	unit: string,
+	end: number,
+	lanes: TimingLane[],
+};
+
+/**  One lifeline of a timing diagram. */
+export type TimingLane = {
+	id: string,
+	name: string,
+	/**  Its states, top to bottom */
+	states: string[],
+	/**  When it goes into which state (the first: where it starts) */
+	changes: TimingChange[],
+};
 
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {

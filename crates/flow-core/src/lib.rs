@@ -16,4 +16,5 @@ pub mod import;
 pub mod mermaid;
 pub mod models;
 pub mod sql_import;
+pub mod timing;
 pub mod uml;

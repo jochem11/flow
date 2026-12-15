@@ -108,6 +108,7 @@ const UML: { title: string; items: { kind: NodeKind; label: string }[] }[] = [
       { kind: "fragment", label: "Fragment (alt, loop, opt)" },
       { kind: "destroy", label: "Destroy" },
       { kind: "interaction", label: "Interaction use (ref)" },
+      { kind: "timing", label: "Timing diagram" },
     ],
   },
 ];

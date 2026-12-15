@@ -215,6 +215,17 @@ export const BOARD_TYPES: BoardType[] = [
     hint: "Add a frame per interaction and pick the diagram it stands for under Diagram; join them like an activity.",
   },
   {
+    id: "timing",
+    kind: "flow",
+    diagram: "timing",
+    label: "Timing diagram",
+    description: "States of objects over time",
+    newName: "Timing diagram",
+    tools: [[{ tool: "timing", label: "Timing diagram" }], [{ tool: "comment" }, { tool: "label" }], [{ tool: "line" }]],
+    umlLines: true,
+    hint: "Double-click the timing block to change its lifelines, their states and when each changes.",
+  },
+  {
     id: "whiteboard",
     kind: "flow",
     diagram: "whiteboard",

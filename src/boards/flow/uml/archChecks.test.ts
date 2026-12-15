@@ -41,7 +41,7 @@ describe("package diagrams", () => {
 
 describe("the architecture templates", () => {
   it("have nothing to point out", () => {
-    for (const id of ["shop-components", "shop-deployment", "shop-packages", "order-objects", "order-communication", "shopping-overview"]) {
+    for (const id of ["shop-components", "shop-deployment", "shop-packages", "order-objects", "order-communication", "shopping-overview", "login-timing"]) {
       const t = BUILT_IN.find((b) => b.id === id)!;
       const c = t.make() as Extract<DocContent, { kind: "flow" }>;
       expect([id, messages(checkDesign(c.data.nodes, c.data.edges, t.diagram))]).toEqual([id, []]);

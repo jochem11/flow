@@ -4,7 +4,7 @@ import { batch } from "solid-js";
 import { produce, reconcile, unwrap } from "solid-js/store";
 import { alignRects, bounds, distributeRects, intersects, portAt, type AlignTo, type Pt } from "../../../core/geometry";
 import { cleanHex, type ColorChoice } from "../../../core/colors";
-import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
+import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, NodeKind, TimingData } from "../../../core/types";
 import { freeEndsIn, isBetweenLifelines, makeMessage, moveFreeEnds } from "./edges";
 import { assignParents, frameAt, growFrames, updateFrames, withContents } from "./frames";
 import { checkpoint, resetHistory } from "./history";
@@ -443,6 +443,13 @@ export function setFocal(ids: string[], on: boolean) {
 export function setChartBlockSvg(id: string, svg: string, save: boolean) {
   setBoard("nodes", (n) => n.id === id && !!n.chart, "chart", (c) => (c ? { ...c, svg } : c));
   if (save) touch();
+}
+
+/** A timing diagram's content. `undoable`: a step of its own (else part of the one before, while typing) */
+export function setTiming(id: string, timing: TimingData, undoable = false) {
+  if (undoable) checkpoint();
+  setBoard("nodes", (n) => n.id === id && n.kind === "timing", "timing", timing);
+  touch();
 }
 
 /**

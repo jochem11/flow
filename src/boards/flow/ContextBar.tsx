@@ -43,6 +43,7 @@ import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, Ic
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
 import { InteractionMenu } from "./uml/InteractionMenu";
+import { editTiming, TimingDialogHost } from "./uml/TimingView";
 import { CapMenu, EndLabelsMenu, MessagesMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
 
@@ -145,6 +146,11 @@ export function ContextBar() {
   };
 
   /** The selected section (or other frame), if that is the only thing selected. */
+  const timing = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "timing" ? sel[0] : null;
+  };
+
   const interaction = () => {
     const sel = selectedNodes();
     return sel.length === 1 && sel[0].kind === "interaction" ? sel[0] : null;
@@ -200,6 +206,7 @@ export function ContextBar() {
 
   return (
     <>
+      <TimingDialogHost />
       <Show when={!hidden() && nodeBox()}>
         {(box) => (
           <FloatingBar box={box()}>
@@ -219,6 +226,16 @@ export function ContextBar() {
                   <IconRename />
                   <span>Rename</span>
                 </button>
+              )}
+            </Show>
+            <Show when={timing()}>
+              {(n) => (
+                <>
+                  <button class="icon-btn" title="Its lifelines, states and changes (or double-click it)" onClick={() => editTiming(n().id)}>
+                    <span>Edit timing</span>
+                  </button>
+                  <span class="divider" />
+                </>
               )}
             </Show>
             <Show when={interaction()}>

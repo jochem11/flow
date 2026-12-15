@@ -1,5 +1,6 @@
 import { colorClass, tintVars } from "../../core/colors";
 import { instanceParts } from "./uml/umlInstance";
+import { editTiming, TimingBody } from "./uml/TimingView";
 import { createEffect, createMemo, createSignal, For, Index, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { cardsLinkedTo, openLinkedCard } from "../kanban/links";
 import { IconCheck, IconKanban, IconLock } from "../../ui/icons";
@@ -173,6 +174,8 @@ export function NodeView(p: { node: FlowNode }) {
         select([n.id]);
         // A chart block: its chart board
         if (n.kind === "chart" && n.chart) return void openDocumentById(n.chart.documentId);
+        // A timing diagram: its table
+        if (n.kind === "timing") return void editTiming(n.id);
         // An interaction use: the diagram it stands for
         if (n.kind === "interaction" && n.diagramRef) return void openDocumentById(n.diagramRef.documentId);
         if (hasText(n.kind) && !n.locked) setUi("editingNode", n.id);
@@ -244,6 +247,9 @@ export function NodeView(p: { node: FlowNode }) {
             </Show>
             {text()}
           </div>
+        </Match>
+        <Match when={n.kind === "timing"}>
+          <TimingBody node={n} />
         </Match>
         <Match when={n.kind === "interaction"}>
           {/* An interaction use: "ref", the name of the diagram it stands for, and its drawing */}
