@@ -6,14 +6,16 @@ import { me } from "../core/auth";
 import { isOffline, online, sendUnsaved } from "../core/offline";
 import { api, errMsg } from "../core/api";
 import { showPath, type Route } from "../app/route";
-import { get, ServerError, useShareToken } from "../core/server";
+import { get, rawRequest, ServerError, useShareToken } from "../core/server";
 import { ROLE_LABEL, roleCanEdit } from "../core/roles";
 import { fitView } from "../boards/flow/camera";
 import { emptyChart } from "../boards/chart/store";
 import { storedSvg } from "../boards/chart/render";
 import { boardKind, editableKinds, loadContent as intoStore, saveContent } from "../boards/registry";
 import { loadPersonal, loadTrash, noteOpened } from "./personal";
-import { addNode, applyLayout, board, boardSnapshot, createNode, setChartBlockSvg, setDiagram } from "../boards/flow/store";
+import { loadClasses } from "../boards/flow/uml/modelData";
+import { renamed } from "../boards/flow/uml/model";
+import { addNode, applyLayout, board, boardSnapshot, createNode, followModelName, INTERACTION_DRAWN, linkInteraction, refreshInteraction, setChartBlockSvg, setDiagram } from "../boards/flow/store";
 import { WELCOME } from "../templates";
 import { toast } from "../core/toast";
 import type { Brand, ChartDoc, DiagramType, DocContent, Document, DocumentKind, DocumentMeta, ExportFormat, Project, Role, SharedBoard, Version } from "../core/types";
@@ -355,6 +357,8 @@ export async function openDocument(projectId: string, docId: string, shared?: { 
     if (!shared) noteOpened({ documentId: docId, projectId, name: rest.name, kind: content.kind, diagram: content.kind === "flow" ? content.data.diagram : undefined });
     if (content.kind === "flow") requestAnimationFrame(() => fitIfNeeded());
     if (content.kind === "flow") void refreshChartBlocks(docId);
+    if (content.kind === "flow") void refreshInteractions(docId);
+    if (content.kind === "flow") void followModel(projectId, docId);
     // A chart not drawn yet (made from a template, or before charts kept their drawing):
     // saved once, so exports and chart blocks have its drawing
     if (content.kind === "chart" && !content.data.svg) markDirty();
@@ -385,6 +389,75 @@ async function refreshChartBlocks(boardId: string) {
       }
     }),
   );
+}
+
+/**
+ * One model: the lifelines, instances and objects on the open board that are one
+ * of a class get its name as it is now (saved when the one looking may edit).
+ */
+async function followModel(projectId: string, boardId: string) {
+  if (!board.nodes.some((n) => n.modelRef) && board.diagram !== "class") return;
+  const list = await loadClasses(projectId);
+  if (openDoc()?.id !== boardId) return;
+  for (const r of renamed(board.nodes, list)) followModelName(r.id, r.text, roleCanEdit(openDoc()?.role));
+}
+
+/** A flow board's drawing, as the server draws it (with the project's look); none for a board on this device only */
+async function diagramDrawing(id: string): Promise<string | undefined> {
+  try {
+    const res = await rawRequest("GET", `/documents/${id}/drawing`);
+    return res.ok ? await res.text() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A drawing larger than this is not kept on a block (a frame in a frame in a frame…) */
+const MAX_DRAWING = 400_000;
+
+/**
+ * The interaction uses on the open board show their diagrams as they are now: the
+ * name and the drawing (saved when the one looking may edit the board; a diagram
+ * they cannot see stays as it was).
+ */
+async function refreshInteractions(boardId: string) {
+  const blocks = board.nodes.filter((n) => n.kind === "interaction" && n.diagramRef);
+  await Promise.all(
+    blocks.map(async (n) => {
+      const id = n.diagramRef!.documentId;
+      const meta = docsOf(openDoc()?.projectId ?? "").find((d) => d.id === id);
+      if (!meta) return;
+      const svg = await diagramDrawing(id);
+      if (openDoc()?.id !== boardId) return;
+      const drawing = svg && svg.length <= MAX_DRAWING ? svg : n.diagramRef!.svg;
+      if (drawing !== n.diagramRef!.svg || meta.name !== n.text) refreshInteraction(n.id, meta.name, drawing ?? undefined, roleCanEdit(openDoc()?.role));
+    }),
+  );
+}
+
+/** An interaction use stands for this diagram of the project: its name and drawing go on the block */
+export async function linkInteractionTo(nodeId: string, docId: string) {
+  const meta = docsOf(openDoc()?.projectId ?? "").find((d) => d.id === docId);
+  if (!meta) return;
+  const svg = await diagramDrawing(docId);
+  linkInteraction(nodeId, { documentId: docId, svg: svg && svg.length <= MAX_DRAWING ? svg : undefined }, meta.name);
+  const n = board.nodes.find((x) => x.id === nodeId);
+  if (svg && n && n.h < INTERACTION_DRAWN) toast("Make the frame taller to see the diagram in it");
+}
+
+/** A new diagram of this type in the open board's project, named after the block, which then stands for it */
+export async function linkInteractionToNew(nodeId: string, diagram: DiagramType, name: string) {
+  const d = openDoc();
+  if (!d) return;
+  try {
+    const content: DocContent = { kind: "flow", data: { nodes: [], edges: [], camera: { x: 0, y: 0, zoom: 1 }, diagram } };
+    const doc = await api.createDocument(d.projectId, d.folderId, name, "flow", content);
+    await refreshDocs(d.projectId);
+    await linkInteractionTo(nodeId, doc.id);
+    toast(`A new diagram “${name}”, in the sidebar: double-click the frame to open it`);
+  } catch (e) {
+    toast(errMsg(e), "error");
+  }
 }
 
 /** Puts a chart board on the open board, as a block showing its drawing (at the middle of the view). */

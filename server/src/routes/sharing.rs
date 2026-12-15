@@ -51,13 +51,14 @@ struct AccessRow {
     avatar_url: Option<String>,
     project_role: String,
     board_role: Option<String>,
+    scrum_role: Option<String>,
 }
 
 async fn access(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<BoardAccess>> {
     let (project_id, role) = require_document(&state, &caller, &id, Role::Viewer).await?;
     caller.user()?;
     let rows = sqlx::query_as::<_, AccessRow>(
-        "SELECT u.id, u.email, u.name, u.avatar_url, pm.role AS project_role, dr.role AS board_role
+        "SELECT u.id, u.email, u.name, u.avatar_url, pm.role AS project_role, dr.role AS board_role, pm.scrum_role
          FROM project_members pm JOIN users u ON u.id = pm.user_id
          LEFT JOIN document_roles dr ON dr.document_id = $1 AND dr.user_id = pm.user_id
          WHERE pm.project_id = $2 AND (pm.role <> 'none' OR dr.role IS NOT NULL)
@@ -73,6 +74,7 @@ async fn access(State(state): State<AppState>, caller: Caller, Path(id): Path<St
             user: User { id: r.id, email: r.email, name: r.name, avatar_url: r.avatar_url },
             project_role: Role::parse(&r.project_role).unwrap_or(Role::None),
             board_role: r.board_role.as_deref().and_then(Role::parse),
+            scrum_role: r.scrum_role.as_deref().and_then(flow_core::models::ScrumRole::parse),
         })
         .collect();
     // Only the owner sees pending invites

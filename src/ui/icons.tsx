@@ -168,6 +168,43 @@ export const UML_ICONS: Partial<Record<NodeKind, () => JSX.Element>> = {
       <path d="M3.5 8.5V5h7v3.5M3.5 8.5h17v11h-17z" />
     </UmlSvg>
   ),
+  component: () => (
+    <UmlSvg>
+      <rect x="5" y="4" width="15" height="16" rx="1.5" />
+      <rect x="2.5" y="7.5" width="5" height="3" />
+      <rect x="2.5" y="13.5" width="5" height="3" />
+    </UmlSvg>
+  ),
+  interface: () => (
+    <UmlSvg>
+      <circle cx="16" cy="12" r="4.5" />
+      <path d="M2.5 12h9" />
+    </UmlSvg>
+  ),
+  port: () => (
+    <UmlSvg>
+      <rect x="4" y="4" width="13" height="16" rx="1" />
+      <rect x="14.5" y="9.5" width="5" height="5" fill="currentColor" />
+    </UmlSvg>
+  ),
+  deploynode: () => (
+    <UmlSvg>
+      <path d="M3.5 8.5h13v12h-13z" />
+      <path d="M3.5 8.5l4-4h13l-4 4M20.5 4.5v12l-4 4" />
+    </UmlSvg>
+  ),
+  artifact: () => (
+    <UmlSvg>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+    </UmlSvg>
+  ),
+  instance: () => (
+    <UmlSvg>
+      <rect x="3.5" y="5" width="17" height="14" rx="1" />
+      <path d="M7 10h10M3.5 13h17" />
+    </UmlSvg>
+  ),
   lifeline: () => (
     <UmlSvg>
       <rect x="6" y="2.5" width="12" height="6" rx="1" />
@@ -184,6 +221,20 @@ export const UML_ICONS: Partial<Record<NodeKind, () => JSX.Element>> = {
     <UmlSvg>
       <rect x="3" y="4" width="18" height="16" rx="1" />
       <path d="M3 9h6l2-2V4" />
+    </UmlSvg>
+  ),
+  interaction: () => (
+    <UmlSvg>
+      <rect x="3" y="4" width="18" height="16" rx="1" />
+      <path d="M3 9h6l2-2V4" />
+      <path d="M8 14.5h8" />
+    </UmlSvg>
+  ),
+  timing: () => (
+    <UmlSvg>
+      <rect x="3" y="4" width="18" height="16" rx="1" />
+      <path d="M3 12h18" />
+      <path d="M6 9.5h4v-3h5v3h3M6 17.5h6v-3h6" />
     </UmlSvg>
   ),
   destroy: () => (
@@ -376,6 +427,38 @@ export const IconBacklog = () => (
   <Svg size={16}>
     <rect x="4" y="4" width="16" height="5" rx="1.5" />
     <path d="M4 13.5h16M4 18.5h10" />
+  </Svg>
+);
+/** The roadmap: milestones on a line */
+export const IconRoadmap = () => (
+  <Svg size={16}>
+    <path d="M3 12h18" />
+    <path d="M7 12V7M14 12V5M19 12V8" />
+    <circle cx="7" cy="6" r="1.4" />
+    <circle cx="14" cy="4" r="1.4" />
+    <circle cx="19" cy="7" r="1.4" />
+  </Svg>
+);
+/** Refinement: playing cards (planning poker) */
+export const IconPoker = () => (
+  <Svg size={16}>
+    <rect x="3.5" y="6" width="10" height="14" rx="1.6" transform="rotate(-10 8.5 13)" />
+    <rect x="10.5" y="4" width="10" height="14" rx="1.6" transform="rotate(8 15.5 11)" />
+  </Svg>
+);
+/** Sprint Planning: from the list into the sprint */
+export const IconPlanning = () => (
+  <Svg size={16}>
+    <path d="M3 6h7M3 11h7M3 16h5" />
+    <path d="M13 11h7M17 7.5l3.5 3.5-3.5 3.5" />
+  </Svg>
+);
+/** The Daily Scrum: a day on the calendar */
+export const IconDaily = () => (
+  <Svg size={16}>
+    <rect x="4" y="5" width="16" height="15" rx="2" />
+    <path d="M8 3v4M16 3v4M4 10h16" />
+    <circle cx="12" cy="15" r="1.6" />
   </Svg>
 );
 export const IconSummary = () => (
@@ -865,4 +948,22 @@ export const IconArrowDown = () => (
   <Svg size={16}>
     <path d="M12 5v14M6 13l6 6 6-6" />
   </Svg>
+);
+
+/** A communication diagram: two objects, a link and a message arrow along it */
+export const IconCommunication = () => (
+  <UmlSvg>
+    <rect x="2.5" y="4" width="7" height="5" rx="1" />
+    <rect x="14.5" y="15" width="7" height="5" rx="1" />
+    <path d="M6 9v8.5h8.5M12 13.5l2.5-2.5M12 11h2.5v2.5" />
+  </UmlSvg>
+);
+
+/** Messages along a link: a line with a small arrow and text beside it */
+export const IconMessages = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 18h18" />
+    <path d="M5 10h8M10.5 7.5 13 10l-2.5 2.5" />
+    <path d="M16 8h4M16 11h3" />
+  </svg>
 );

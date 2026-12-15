@@ -136,6 +136,7 @@ pub fn to_mermaid(flow: &FlowDoc) -> String {
             | NodeKind::Lanes
             | NodeKind::Boundary
             | NodeKind::Package
+            | NodeKind::Deploynode
             | NodeKind::Fragment
             | NodeKind::Class
             | NodeKind::Lifeline
@@ -343,6 +344,9 @@ mod tests {
             chart: None,
             person: None,
             focal: None,
+            diagram_ref: None,
+            timing: None,
+            model_ref: None,
         }
     }
 
@@ -366,6 +370,7 @@ mod tests {
             label_side: None,
             start_label: None,
             end_label: None,
+            messages: None,
         }
     }
 

@@ -337,3 +337,43 @@
   gap: 6px;
   font-weight: 500;
 }
+
+/* The cards of a sprint (cardsBlock.tsx) */
+.report-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-cards-key {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* Velocity and flow (insightBlocks.tsx) */
+.report-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.report-flow-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+.report-flow-tiles > .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+.report-flow-tiles span,
+.report-flow-tiles small {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.report-flow-tiles strong {
+  font-size: 22px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}

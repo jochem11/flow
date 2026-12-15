@@ -9,6 +9,8 @@ import { saveState } from "../../workspace/workspace";
 import { focusRev } from "./timeData";
 
 const [savedRev, setSavedRev] = createSignal(0);
+/** Moves on each time the open board was saved (what the server keeps of it changed) */
+export { savedRev };
 createRoot(() => createEffect(on(saveState, (s) => s.kind === "saved" && setSavedRev((n) => n + 1), { defer: true })));
 
 const cache = new Map<string, Promise<BurnData>>();

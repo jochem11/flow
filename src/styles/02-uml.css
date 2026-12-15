@@ -584,3 +584,390 @@
   width: 6px;
   height: 18px;
 }
+
+/* ---------- components and deployment (NodeView.tsx) ---------- */
+.node-component .node-body,
+.node-artifact .node-body {
+  border-radius: 6px;
+  padding-right: 34px;
+}
+.node-artifact .node-body {
+  flex-direction: column;
+  gap: 2px;
+}
+.uml-stereotype {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+/* the component icon, or a page, in the top right corner */
+.uml-corner-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* a provided interface: a ball, the name under it */
+.node-interface .node-figure {
+  inset: 0 0 22px;
+}
+.node-interface .node-figure svg > * {
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.6;
+}
+.node-port .node-body {
+  padding: 0;
+  border-radius: 0;
+}
+.node-port .handle {
+  margin: -5px 0 0 -5px;
+  width: 10px;
+  height: 10px;
+}
+/* a deployment node: a box, its top and right side drawn behind it */
+.node-deploynode .node-body {
+  border-radius: 0;
+}
+.deploy-depth {
+  position: absolute;
+  left: 0;
+  top: -13px;
+  overflow: visible;
+  pointer-events: none;
+  fill: color-mix(in srgb, var(--fill) 70%, var(--edge) 8%);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.node-deploynode.color-white .deploy-depth {
+  stroke: var(--edge);
+}
+.node-deploynode .frame-title {
+  left: 6px;
+  top: 6px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.node-deploynode .frame-title .node-text {
+  font-weight: 650;
+}
+
+/* ---------- an instance (object and communication diagrams) ---------- */
+.node-instance .node-body {
+  border-radius: 2px;
+}
+.instance-body {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+}
+.instance-head {
+  padding: 8px 10px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.instance-head.placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.instance-slots {
+  flex: 1;
+  padding: 6px 10px;
+  border-top: 1.5px solid var(--stroke);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+.node-instance.color-white .instance-slots {
+  border-top-color: var(--edge);
+}
+.instance-edit .node-text {
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* ---------- messages along a link (communication diagram) ---------- */
+.edge-messages {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 1;
+}
+.edge-messages.left {
+  text-align: right;
+}
+.edge-messages.above,
+.edge-messages.below {
+  text-align: center;
+}
+.edge-messages.selected {
+  color: var(--accent);
+}
+.edge-message-arrow {
+  font-weight: 700;
+}
+.messages-menu {
+  width: min(420px, calc(100vw - 32px));
+  padding-bottom: 4px;
+}
+.messages-menu .menu-note {
+  margin: 2px 10px 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.message-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+}
+.message-row .message-seq {
+  width: 44px;
+  flex: none;
+  text-align: center;
+}
+.message-row .message-text {
+  flex: 1;
+  min-width: 0;
+}
+.message-row .message-way {
+  flex: none;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  text-align: left;
+}
+
+/* ---------- an interaction use (interaction overview) ---------- */
+.interaction-body {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.interaction-tag {
+  position: absolute;
+  left: -0.75px;
+  top: -0.75px;
+  width: 40px;
+  height: 24px;
+  isolation: isolate;
+}
+.interaction-tag .outline-shape {
+  z-index: -1;
+}
+.interaction-tag b {
+  display: block;
+  padding: 4px 0 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.interaction-name {
+  padding: 6px 12px 0 48px;
+  min-height: 28px;
+  font-weight: 650;
+  text-align: center;
+}
+.interaction-name.alone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px 0;
+}
+.interaction-drawing {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 8px 8px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+.interaction-drawing img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.interaction-menu {
+  width: min(300px, calc(100vw - 32px));
+}
+.interaction-menu .menu-note {
+  margin: 2px 10px 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.interaction-list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+/* ---------- a timing diagram (one block) ---------- */
+.timing-body {
+  padding: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.timing-svg {
+  position: absolute;
+  /* the block's own coordinates, as the export has them (not inside its border) */
+  left: -1.5px;
+  top: -1.5px;
+  overflow: visible;
+}
+.timing-tag {
+  fill: var(--fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.timing-title {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.timing-rule {
+  stroke: var(--stroke);
+  stroke-width: 1;
+}
+.timing-grid {
+  stroke: var(--edge);
+  stroke-opacity: 0.25;
+  stroke-dasharray: 2 4;
+}
+.timing-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.timing-state {
+  font-size: 12px;
+  fill: var(--text-muted);
+  text-anchor: end;
+}
+.timing-tick {
+  font-size: 11px;
+  fill: var(--text-muted);
+  text-anchor: middle;
+}
+.timing-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.share-dialog:has(.timing-dialog) {
+  width: min(640px, calc(100vw - 32px));
+}
+.timing-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+.timing-dialog > .text-btn,
+.timing-lane > .text-btn {
+  align-self: flex-start;
+}
+.timing-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.timing-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.timing-fields label.grow {
+  flex: 1;
+  min-width: 180px;
+}
+.timing-unit {
+  width: 70px;
+}
+.timing-num {
+  width: 90px;
+}
+.timing-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.timing-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.timing-table th {
+  padding: 2px 8px 4px 0;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: left;
+}
+.timing-table td {
+  padding: 2px 8px 2px 0;
+}
+@media (max-width: 600px) {
+  .timing-dialog {
+    max-height: calc(100dvh - 90px);
+  }
+}
+
+/* ---------- one model: a block's class, where a class is used ---------- */
+.model-menu {
+  width: min(300px, calc(100vw - 32px));
+}
+.model-menu .menu-note {
+  margin: 2px 10px 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.model-search {
+  box-sizing: border-box;
+  margin: 0 8px 6px;
+  width: calc(100% - 16px);
+}
+.model-list {
+  max-height: 260px;
+  overflow-y: auto;
+}
+.model-list .menu-item small {
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--text-muted);
+}
+.context-bar .icon-btn.linked span {
+  color: var(--accent);
+}

@@ -69,12 +69,22 @@ describe("boards in the shared document", () => {
     const doc = new Y.Doc();
     writeSnap(doc, "kanban", snapOf(board as unknown as DocContent)!);
     const back = readSnap(doc, "kanban");
-    expect(back.values).toEqual({ key: "WEB", nextNumber: 7 });
+    // The Scrum commitments always go along, empty as "" and "[]" (so clearing them reaches everyone)
+    const none = { productGoal: "", definitionOfDone: "[]", definitionOfReady: "[]" };
+    expect(back.values).toEqual({ key: "WEB", nextNumber: 7, ...none });
     expect(back.lists.sprints).toEqual([{ id: "s1", name: "Sprint 1", goal: "", state: "active" }]);
-    // A board from before them: nothing of it in the shared document
+    // A board from before them: no key or sprints in the shared document
     const old = new Y.Doc();
     writeSnap(old, "kanban", snapOf(kanban)!);
-    expect(readSnap(old, "kanban").values).toEqual({});
+    expect(readSnap(old, "kanban").values).toEqual(none);
     expect(readSnap(old, "kanban").lists.sprints).toEqual([]);
+  });
+
+  it("keeps a kanban board's Product Goal and Definitions of Done and Ready", () => {
+    const board = structuredClone(kanban) as unknown as { data: Record<string, unknown> };
+    Object.assign(board.data, { productGoal: "Ordering in three steps", definitionOfDone: ["Reviewed", "Tested"], definitionOfReady: ["Estimated"] });
+    const doc = new Y.Doc();
+    writeSnap(doc, "kanban", snapOf(board as unknown as DocContent)!);
+    expect(readSnap(doc, "kanban").values).toMatchObject({ productGoal: "Ordering in three steps", definitionOfDone: '["Reviewed","Tested"]', definitionOfReady: '["Estimated"]' });
   });
 });

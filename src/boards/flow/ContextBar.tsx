@@ -1,7 +1,8 @@
 import { ColorPicker } from "../../ui/ColorPicker";
 import { createMemo, For, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { bounds, type Rect } from "../../core/geometry";
-import type { FlowEdge } from "../../core/types";
+import type { FlowEdge, NodeKind } from "../../core/types";
 import {
   addLane,
   board,
@@ -28,6 +29,7 @@ import {
   addCondition,
   canBeFocal,
   setFocal,
+  setSelectionKind,
 } from "./store";
 import { AlignMenu } from "./AlignMenu";
 import { deleteSelectionTidy } from "./diagrams/mindmap";
@@ -36,13 +38,60 @@ import { Menu } from "../../ui/Menu";
 import { classKind, classParts, ROW_NAMES, withClassKind, type ClassKind } from "./uml/umlClass";
 import { isLinkable } from "../kanban/links";
 import { FRAMES } from "./NodeView";
-import { currentFlowType } from "./Toolbar";
-import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal } from "../../ui/icons";
+import { blockKinds, currentFlowType, type StepKind } from "./Toolbar";
+import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal, IconCheck } from "../../ui/icons";
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
-import { CapMenu, EndLabelsMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
+import { InteractionMenu } from "./uml/InteractionMenu";
+import { ClassMenu, MakeCardButton, UsedInMenu } from "./uml/ModelMenus";
+import { MODELED } from "./uml/model";
+import { editTiming, TimingDialogHost } from "./uml/TimingView";
+import { CapMenu, EndLabelsMenu, MessagesMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
 
+
+/** The kind of the selected blocks: a block, a decision, a terminal... (blockKinds.ts) */
+function ShapeMenu(p: { kinds: StepKind[]; current: NodeKind | null }) {
+  const now = () => p.kinds.find((k) => k.kind === p.current);
+  return (
+    <Menu
+      button={(toggle, open) => (
+        <button class="icon-btn" classList={{ pressed: open() }} title="Shape: turn it into another kind of block" onClick={toggle}>
+          <Show when={now()} fallback={<span>Shape</span>}>
+            {(k) => (
+              <>
+                <Dynamic component={k().icon} />
+                <span>{k().label}</span>
+              </>
+            )}
+          </Show>
+        </button>
+      )}
+    >
+      {(close) => (
+        <For each={p.kinds}>
+          {(k) => (
+            <button
+              class="menu-item"
+              classList={{ checked: k.kind === p.current }}
+              onClick={() => {
+                close();
+                setSelectionKind(k.kind, p.kinds.map((x) => x.kind));
+              }}
+            >
+              <span class="with-icon">
+                <Dynamic component={k.icon} /> {k.label}
+              </span>
+              <Show when={k.kind === p.current}>
+                <IconCheck />
+              </Show>
+            </button>
+          )}
+        </For>
+      )}
+    </Menu>
+  );
+}
 
 /** Floating bar above the selection: color, duplicate, delete; for an edge its style and arrowheads. */
 export function ContextBar() {
@@ -50,6 +99,7 @@ export function ContextBar() {
     ui.dragging ||
     !!ui.marquee ||
     !!ui.connecting ||
+    !!ui.extending ||
     ui.panning ||
     !!ui.editingNode ||
     !!ui.editingLane ||
@@ -98,6 +148,26 @@ export function ContextBar() {
   };
 
   /** The selected section (or other frame), if that is the only thing selected. */
+  /** One model: a block that can be one of a class, a class, a use case */
+  const modeled = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && MODELED.includes(sel[0].kind) ? sel[0] : null;
+  };
+  const usecase = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "usecase" ? sel[0] : null;
+  };
+
+  const timing = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "timing" ? sel[0] : null;
+  };
+
+  const interaction = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "interaction" ? sel[0] : null;
+  };
+
   const frame = () => {
     const sel = selectedNodes();
     return sel.length === 1 && FRAMES.includes(sel[0].kind) ? sel[0] : null;
@@ -124,6 +194,18 @@ export function ContextBar() {
     </>
   );
 
+  /**
+   * Shape: the kinds of block a step can be on this board, when the selection has
+   * blocks that are steps (and there is more than one kind to pick)
+   */
+  const shapes = createMemo(() => {
+    const kinds = blockKinds();
+    const steps = selectedNodes().filter((n) => !n.locked && kinds.some((k) => k.kind === n.kind));
+    if (kinds.length < 2 || !steps.length) return null;
+    const current = steps.every((n) => n.kind === steps[0].kind) ? steps[0].kind : null;
+    return { kinds, current };
+  });
+
   const currentColor = () => {
     const sel = selectedNodes();
     return sel.length && sel.every((n) => n.color === sel[0].color) ? sel[0].color : null;
@@ -136,17 +218,68 @@ export function ContextBar() {
 
   return (
     <>
+      <TimingDialogHost />
       <Show when={!hidden() && nodeBox()}>
         {(box) => (
           <FloatingBar box={box()}>
             <ColorPicker compact color={currentColor()} tint={currentTint()} onPick={setSelectionColor} />
             <span class="divider" />
+            <Show when={shapes()}>
+              {(s) => (
+                <>
+                  <ShapeMenu kinds={s().kinds} current={s().current} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
             <Show when={frame()}>
               {(n) => (
                 <button class="icon-btn" title="Rename (Enter)" onClick={() => setUi("editingNode", n().id)}>
                   <IconRename />
                   <span>Rename</span>
                 </button>
+              )}
+            </Show>
+            <Show when={modeled()}>
+              {(n) => (
+                <>
+                  <ClassMenu node={n()} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={umlClass()}>
+              {(n) => (
+                <>
+                  <UsedInMenu node={n()} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={usecase()}>
+              {(n) => (
+                <>
+                  <MakeCardButton node={n()} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={timing()}>
+              {(n) => (
+                <>
+                  <button class="icon-btn" title="Its lifelines, states and changes (or double-click it)" onClick={() => editTiming(n().id)}>
+                    <span>Edit timing</span>
+                  </button>
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={interaction()}>
+              {(n) => (
+                <>
+                  <InteractionMenu node={n()} />
+                  <span class="divider" />
+                </>
               )}
             </Show>
             <Show when={group()}>
@@ -327,6 +460,10 @@ export function ContextBar() {
             <CapMenu side="start" edge={selectedEdge()!} />
             <CapMenu side="end" edge={selectedEdge()!} />
             <EndLabelsMenu edge={selectedEdge()!} />
+            {/* Numbered messages along a link, on the boards that send them */}
+            <Show when={["communication", "whiteboard"].includes(currentFlowType().id) || selectedEdge()?.messages?.length}>
+              <MessagesMenu edge={selectedEdge()!} />
+            </Show>
             {/* UML arrow presets, on the board types that use them */}
             <Show when={currentFlowType().umlLines}>
               <Menu

@@ -16,6 +16,7 @@
 // Changes made before the board was live (opened offline, or while connecting)
 // are merged into the shared state when it arrives, not overwritten (merge.ts).
 
+import type { PokerState } from "../boards/kanban/poker";
 import { roleCanEdit } from "../core/roles";
 import { batch, createEffect, createRoot, createSignal, on, onCleanup } from "solid-js";
 import * as decoding from "lib0/decoding";
@@ -30,7 +31,7 @@ import { applyRemoteChart, chartSnapshot } from "../boards/chart/store";
 import { applyRemoteReport, reportSnapshot } from "../boards/report/store";
 import { currentShareToken, inTauri, serverUrl, sessionToken } from "../core/server";
 import { applyRemoteFlow, board, type FlowSettings, historyChanged, touch, useSharedUndo, type SharedUndo } from "../boards/flow/store";
-import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Sprint } from "../core/types";
+import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Release, Sprint } from "../core/types";
 import { checkOpenAccess, docsOf, markDirty, openDoc, type OpenDoc } from "../workspace/workspace";
 import { api } from "../core/api";
 import { unsavedBase } from "../core/offline";
@@ -60,6 +61,17 @@ export function whenLive(wait = 6000): Promise<void> {
   });
 }
 
+/** A shared list of lines (JSON); none yet: as loaded; empty: none */
+function lines(value: unknown, loaded: string[] | null | undefined): string[] | undefined {
+  if (typeof value !== "string") return loaded ?? undefined;
+  try {
+    const list = JSON.parse(value);
+    return Array.isArray(list) && list.length ? list : undefined;
+  } catch {
+    return loaded ?? undefined;
+  }
+}
+
 /** Someone else on the board (from awareness) */
 export interface Peer {
   clientId: number;
@@ -70,6 +82,8 @@ export interface Peer {
   selection?: string[];
   /** What they see of the canvas (world coordinates), for following them */
   view?: { x: number; y: number; w: number; h: number } | null;
+  /** Planning poker on a kanban board: the card, the round, their vote (boards/kanban/poker.ts) */
+  poker?: PokerState | null;
 }
 const [peers, setPeers] = createSignal<Peer[]>([]);
 export { peers };
@@ -93,7 +107,7 @@ function wsBase() {
 let provider: WebsocketProvider | null = null;
 
 /** Our pointer on the canvas and our selection, for others to see. */
-export function sharePresence(fields: Partial<Pick<Peer, "cursor" | "selection" | "view">>) {
+export function sharePresence(fields: Partial<Pick<Peer, "cursor" | "selection" | "view" | "poker">>) {
   if (!provider) return;
   for (const [k, v] of Object.entries(fields)) provider.awareness.setLocalStateField(k, v);
 }
@@ -144,9 +158,14 @@ function bindingFor(kind: string): Binding | null {
             columns: cols,
             labels: s.lists.labels as unknown as KanbanLabel[],
             sprints: (s.lists.sprints ?? []) as unknown as Sprint[],
+            releases: (s.lists.releases ?? []) as unknown as Release[],
             // What the shared document does not have yet stays as loaded
             key: (s.values.key as string | undefined) ?? kanban.key,
             nextNumber: (s.values.nextNumber as number | undefined) ?? kanban.nextNumber,
+            // The Scrum commitments ("" and "[]": none)
+            productGoal: s.values.productGoal === undefined ? kanban.productGoal : (s.values.productGoal as string) || undefined,
+            definitionOfDone: lines(s.values.definitionOfDone, kanban.definitionOfDone),
+            definitionOfReady: lines(s.values.definitionOfReady, kanban.definitionOfReady),
           });
         },
       };
@@ -375,7 +394,7 @@ function connect(open: OpenDoc): () => void {
     const list: Peer[] = [];
     p.awareness.getStates().forEach((state, clientId) => {
       if (clientId === doc.clientID || !state.user) return;
-      list.push({ clientId, name: state.user.name, color: state.user.color, cursor: state.cursor, selection: state.selection, view: state.view });
+      list.push({ clientId, name: state.user.name, color: state.user.color, cursor: state.cursor, selection: state.selection, view: state.view, poker: state.poker });
     });
     setPeers(list);
   };

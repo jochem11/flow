@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Duration, Utc};
-use flow_core::models::{Invite, Member, Role, User};
+use flow_core::models::{Invite, Member, Role, ScrumRole, User};
 use serde::{Deserialize, Serialize};
 
 use super::projects::{ms, next_sidebar_order};
@@ -23,6 +23,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/projects/{id}/members", get(list))
         .route("/projects/{id}/members/{user}", put(set_role).delete(remove))
+        .route("/projects/{id}/members/{user}/scrum-role", put(set_scrum_role))
         .route("/projects/{id}/invites", get(invites).post(invite))
         .route("/projects/{id}/invites/{invite}", delete(revoke))
         .route("/projects/{id}/invites/{invite}/resend", post(resend))
@@ -39,6 +40,7 @@ struct MemberRow {
     name: String,
     avatar_url: Option<String>,
     role: String,
+    scrum_role: Option<String>,
 }
 
 impl MemberRow {
@@ -50,13 +52,50 @@ impl MemberRow {
 async fn list(State(state): State<AppState>, caller: Caller, Path(id): Path<String>) -> ApiResult<Json<Vec<Member>>> {
     require_project(&state, &caller, &id, Role::Viewer).await?;
     let rows = sqlx::query_as::<_, MemberRow>(
-        "SELECT u.id, u.email, u.name, u.avatar_url, pm.role FROM project_members pm JOIN users u ON u.id = pm.user_id
+        "SELECT u.id, u.email, u.name, u.avatar_url, pm.role, pm.scrum_role FROM project_members pm JOIN users u ON u.id = pm.user_id
          WHERE pm.project_id = $1 ORDER BY pm.role = 'owner' DESC, u.name",
     )
     .bind(&id)
     .fetch_all(&state.db)
     .await?;
-    Ok(Json(rows.into_iter().map(|r| Member { user: r.user(), role: Role::parse(&r.role).unwrap_or(Role::None) }).collect()))
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| Member { user: r.user(), role: Role::parse(&r.role).unwrap_or(Role::None), scrum_role: r.scrum_role.as_deref().and_then(ScrumRole::parse) })
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SetScrumRole {
+    scrum_role: Option<ScrumRole>,
+}
+
+/// Someone's accountability in the Scrum Team (none: none). There is one Product
+/// Owner: making someone that makes the one before a Developer.
+async fn set_scrum_role(State(state): State<AppState>, caller: Caller, Path((id, user)): Path<(String, String)>, Json(s): Json<SetScrumRole>) -> ApiResult<StatusCode> {
+    require_project(&state, &caller, &id, Role::CoOwner).await?;
+    let mut tx = state.db.begin().await?;
+    if s.scrum_role == Some(ScrumRole::ProductOwner) {
+        sqlx::query("UPDATE project_members SET scrum_role = 'developer' WHERE project_id = $1 AND scrum_role = 'productOwner' AND user_id <> $2")
+            .bind(&id)
+            .bind(&user)
+            .execute(&mut *tx)
+            .await?;
+    }
+    let changed = sqlx::query("UPDATE project_members SET scrum_role = $3 WHERE project_id = $1 AND user_id = $2")
+        .bind(&id)
+        .bind(&user)
+        .bind(s.scrum_role.map(ScrumRole::as_str))
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+    if changed == 0 {
+        return Err(AppError::not_found("Member"));
+    }
+    tx.commit().await?;
+    crate::events::project_changed(&state, &id).await;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]

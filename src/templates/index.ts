@@ -86,6 +86,125 @@ function loginSequence(): DocContent {
   );
 }
 
+// ---------- UML architecture ----------
+
+const provides = (from: FlowNode, to: FlowNode): FlowEdge => line(from, to, { pattern: "solid", startCap: "none", endCap: "none" });
+const requires = (from: FlowNode, to: FlowNode): FlowEdge => line(from, to, { pattern: "dashed", startCap: "none", endCap: "open", label: "«use»" });
+
+/** A component diagram: the web shop's parts, the interfaces they provide (balls) and use. */
+function shopComponents(): DocContent {
+  const comp = (x: number, y: number, text: string) => at("component", x, y, text, { w: 200, h: 80 });
+  const ui = comp(0, 0, "Shop front");
+  const catalog = comp(0, 280, "Catalog");
+  const orders = comp(480, 0, "Orders");
+  const payments = comp(480, 280, "Payments");
+  const iface = (x: number, y: number, text: string) => at("interface", x, y, text);
+  const orderApi = iface(300, 10, "OrderAPI");
+  const catalogApi = iface(60, 160, "CatalogAPI");
+  const paymentApi = iface(540, 160, "PaymentAPI");
+  const port = at("port", 672, 312, "");
+  return flow(
+    [ui, catalog, orders, payments, orderApi, catalogApi, paymentApi, port],
+    [provides(orders, orderApi), requires(ui, orderApi), provides(catalog, catalogApi), requires(ui, catalogApi), provides(payments, paymentApi), requires(orders, paymentApi)],
+  );
+}
+
+/** A deployment diagram: the web shop on a browser, a web server and a database server. */
+function shopDeployment(): DocContent {
+  const node = (x: number, y: number, w: number, h: number, text: string) => at("deploynode", x, y, text, { w, h });
+  const browser = node(0, 40, 280, 180, "Browser");
+  const web = node(400, 40, 300, 180, "Web server");
+  const db = node(400, 340, 300, 160, "Database server");
+  const ui = at("component", 40, 100, "Shop front", { parent: browser.id });
+  const api = at("artifact", 460, 100, "shop-api.jar", { parent: web.id });
+  const data = at("artifact", 460, 390, "PostgreSQL 16", { parent: db.id });
+  return flow(
+    [browser, web, db, ui, api, data],
+    [line(browser, web, { label: "HTTPS", pattern: "solid", startCap: "none", endCap: "none" }), line(web, db, { label: "TCP 5432", pattern: "solid", startCap: "none", endCap: "none" })],
+  );
+}
+
+/** A package diagram: the web shop's packages and how they import each other. */
+/** An instance: "name : Class", its values under a line, tall enough for them */
+const instance = (x: number, y: number, head: string, ...slots: string[]) =>
+  at("instance", x, y, slots.length ? `${head}\n--\n${slots.join("\n")}` : head, { w: 200, h: slots.length ? 52 + slots.length * 20 : 44 });
+
+function orderObjects(): DocContent {
+  const alex = { ...instance(-20, 40, "alex : Customer", 'name = "Alex"', 'email = "alex@example.com"'), w: 220 };
+  const order = instance(300, 30, "order42 : Order", "number = 42", "status = paid", "total = € 54.89");
+  const l1 = instance(620, -80, "line1 : OrderLine", "quantity = 2", "price = € 19.95");
+  const l2 = instance(620, 160, "line2 : OrderLine", "quantity = 1", "price = € 14.99");
+  const book = instance(920, -80, "book : Product", 'title = "UML Distilled"');
+  const mug = instance(920, 160, "mug : Product", 'title = "Flow mug"');
+  return flow([alex, order, l1, l2, book, mug], [line(alex, order, { label: "placed" }), line(order, l1), line(order, l2), line(l1, book), line(l2, mug)].map((e) => ({ ...e, style: "straight" as const, endCap: "none" as const })));
+}
+
+function orderCommunication(): DocContent {
+  const msg = (seq: string, text: string, back?: boolean) => ({ id: uid(), seq, text, ...(back ? { back } : {}) });
+  const customer = at("actor", 0, 20, "Customer");
+  const front = instance(200, 50, ": ShopFront");
+  const orders = instance(560, 50, ": OrderService");
+  const stock = instance(560, 320, ": Stock");
+  const pay = instance(920, 50, ": PaymentGateway");
+  const link = (a: FlowNode, b: FlowNode, ...messages: ReturnType<typeof msg>[]): FlowEdge => line(a, b, { style: "straight", endCap: "none", messages });
+  return flow(
+    [customer, front, orders, stock, pay],
+    [
+      link(customer, front, msg("1", "checkout()"), msg("1.2", "show(order)", true)),
+      link(front, orders, msg("1.1", "placeOrder(cart)")),
+      link(orders, stock, msg("1.1.1", "reserve(items)")),
+      link(orders, pay, msg("1.1.2", "pay(total)")),
+    ],
+  );
+}
+
+/** An interaction overview: the steps of shopping, each a diagram of its own (picked under Diagram) */
+function shoppingOverview(): DocContent {
+  const ref = (y: number, text: string) => at("interaction", 0, y, text, { w: 240, h: 64 });
+  const start = at("start", 100, 0, "");
+  const login = ref(80, "Log in");
+  const browse = ref(200, "Browse products");
+  const buy = at("diamond", 60, 320, "Buy?", { w: 120, h: 80 });
+  const order = ref(450, "Place an order");
+  const pay = ref(570, "Pay");
+  const end = at("end", 100, 700, "");
+  return flow(
+    [start, login, browse, buy, order, pay, end],
+    [line(start, login), line(login, browse), line(browse, buy), line(buy, order, { label: "yes" }), line(buy, end, { label: "no", style: "elbow" }), line(order, pay), line(pay, end)],
+  );
+}
+
+/** A timing diagram: a user, the app and the server while logging in */
+function loginTiming(): DocContent {
+  const ch = (...pairs: [number, string][]) => pairs.map(([at, state]) => ({ at, state }));
+  const t = at("timing", 0, 0, "Logging in", {
+    w: 720,
+    h: 340,
+    timing: {
+      unit: "s",
+      end: 10,
+      lanes: [
+        { id: uid(), name: ":User", states: ["Logged in", "Waiting", "Typing", "Idle"], changes: ch([0, "Idle"], [1, "Typing"], [4, "Waiting"], [6, "Logged in"]) },
+        { id: uid(), name: ":App", states: ["Sending", "Ready"], changes: ch([0, "Ready"], [4, "Sending"], [6, "Ready"]) },
+        { id: uid(), name: ":Server", states: ["Checking", "Idle"], changes: ch([0, "Idle"], [4.5, "Checking"], [5.5, "Idle"]) },
+      ],
+    },
+  });
+  return flow([t]);
+}
+
+function shopPackages(): DocContent {
+  const pkg = (x: number, y: number, text: string) => at("package", x, y, text, { w: 260, h: 140 });
+  // What everything uses at the bottom, the rest in a row above it
+  const ui = pkg(0, 40, "shop.ui");
+  const orders = pkg(380, 40, "shop.orders");
+  const payments = pkg(760, 40, "shop.payments");
+  const common = pkg(380, 320, "shop.common");
+  const imports = (a: FlowNode, b: FlowNode) => line(a, b, { pattern: "dashed", startCap: "none", endCap: "open", label: "«import»" });
+  const uses = (a: FlowNode, b: FlowNode) => line(a, b, { pattern: "dashed", startCap: "none", endCap: "open" });
+  return flow([ui, orders, common, payments], [imports(ui, orders), imports(orders, payments), uses(ui, common), uses(orders, common), uses(payments, common)]);
+}
+
 /** A state machine: an order from new to delivered (or cancelled). */
 function orderStates(): DocContent {
   const start = at("start", 20, 30, "");
@@ -293,6 +412,13 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "swimlanes", kind: "flow", diagram: "flowchart", name: "Swimlane process", description: "A process across three roles", make: swimlanes },
   { id: "story-map", kind: "flow", diagram: "whiteboard", name: "User story map", description: "Activities across, stories below, releases as rows", make: storyMap },
   { id: "login", kind: "flow", diagram: "sequence", name: "Logging in", description: "A user, an app and a server, with replies", make: loginSequence },
+  { id: "shop-components", kind: "flow", diagram: "component", name: "Web shop components", description: "Its parts, and the interfaces they provide and use", make: shopComponents },
+  { id: "shop-deployment", kind: "flow", diagram: "deployment", name: "Web shop deployment", description: "A browser, a web server and a database server", make: shopDeployment },
+  { id: "shop-packages", kind: "flow", diagram: "package", name: "Web shop packages", description: "Its packages, and how they import each other", make: shopPackages },
+  { id: "order-objects", kind: "flow", diagram: "object", name: "An order, at one moment", description: "A customer, an order, its lines and products, with their values", make: orderObjects },
+  { id: "order-communication", kind: "flow", diagram: "communication", name: "Placing an order", description: "Objects and the numbered messages between them", make: orderCommunication },
+  { id: "shopping-overview", kind: "flow", diagram: "interaction", name: "Shopping, overview", description: "Log in, browse, order and pay, each a diagram of its own", make: shoppingOverview },
+  { id: "login-timing", kind: "flow", diagram: "timing", name: "Logging in, in time", description: "A user, an app and a server, state by state", make: loginTiming },
   { id: "order-states", kind: "flow", diagram: "state", name: "Order states", description: "From new to delivered, or cancelled", make: orderStates },
   { id: "retro", kind: "flow", diagram: "whiteboard", name: "Retrospective", description: "Went well, to improve, actions", make: retrospective },
   { id: "org-chart", kind: "flow", diagram: "flowchart", name: "Org chart", description: "Who reports to whom, as a tree", make: orgChart },
@@ -313,6 +439,8 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "time-report", kind: "report", name: "Time report", description: "Totals, a chart per day, per person and category, each session", make: timeReport },
   { id: "timesheet", kind: "report", name: "Weekly timesheet", description: "The week per person and per card", make: timesheet },
   { id: "sprint-report", kind: "report", name: "Sprint report", description: "Burn-down and burn-up of the active sprint, and the time per person", make: () => sprintReport() },
+  { id: "sprint-review", kind: "report", name: "Sprint review", description: "The Increment, what goes back to the backlog, the burn-up", make: () => sprintReview() },
+  { id: "flow-report", kind: "report", name: "Flow", description: "Velocity, cumulative flow and cycle times of a kanban board", make: flowReport },
   { id: "budget", kind: "report", name: "Budget", description: "Hours against a budget, by category and person", make: budgetReport },
   { id: "meeting", kind: "text", name: "Meeting notes", description: "Agenda, notes, decisions, action items", make: () => text(MEETING) },
   { id: "spec", kind: "text", name: "Feature spec", description: "Problem, goal, proposal, open questions", make: () => text(SPEC) },
@@ -383,6 +511,50 @@ export function sprintReport(of?: { board: string; sprint: { id: string; name: s
         { type: "burn", id: uid(), title: "", chart: "down", board: of?.board ?? null, sprint: s?.id ?? null },
         { type: "burn", id: uid(), title: "", chart: "up", board: of?.board ?? null, sprint: s?.id ?? null },
         { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
+      ],
+    },
+  };
+}
+
+/**
+ * A Sprint Review: what the sprint was for, the Increment (the cards done), what goes
+ * back to the backlog, the burn-up and the time spent. Of a given sprint (from the
+ * kanban board), else of the active one.
+ */
+export function sprintReview(of?: { board: string; sprint: { id: string; name: string; goal?: string; startDate?: string; endDate?: string } }): DocContent {
+  const s = of?.sprint;
+  const day = (d: string, after = 0) => {
+    const [y, m, n] = d.split("-").map(Number);
+    return new Date(y, m - 1, n + after).getTime();
+  };
+  const at = { board: of?.board ?? null, sprint: s?.id ?? null };
+  return {
+    kind: "report",
+    data: {
+      period: s?.startDate && s.endDate ? { kind: "range", from: day(s.startDate), to: day(s.endDate, 1) } : { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: `# ${s ? `${s.name} review` : "Sprint review"}\n\n**Sprint Goal:** ${s?.goal || "…"}\n\nWhat the stakeholders said, and what it means for the Product Backlog.` },
+        { type: "cards", id: uid(), title: "The Increment: done", show: "done", ...at },
+        { type: "cards", id: uid(), title: "Not done: back to the backlog", show: "notDone", ...at },
+        { type: "burn", id: uid(), title: "", chart: "up", ...at },
+        { type: "velocity", id: uid(), title: "", board: of?.board ?? null },
+        { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
+      ],
+    },
+  };
+}
+
+/** How the work flows: velocity, cumulative flow, and cycle and lead times, over this month */
+function flowReport(): DocContent {
+  return {
+    kind: "report",
+    data: {
+      period: { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: "# Flow\n\nHow the work moves: what each sprint got done, where it piles up, and how long a card takes." },
+        { type: "velocity", id: uid(), title: "" },
+        { type: "flow", id: uid(), title: "", show: "cumulative" },
+        { type: "flow", id: uid(), title: "", show: "cycleTime" },
       ],
     },
   };

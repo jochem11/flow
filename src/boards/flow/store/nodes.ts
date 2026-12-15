@@ -1,5 +1,6 @@
 // Node kinds and sizes, and making new nodes. No state here.
 
+import { starterTiming } from "../uml/timing";
 import type { FlowDoc, FlowNode, Lane, NodeColor, NodeKind } from "../../../core/types";
 
 export const uid = (): string =>
@@ -44,7 +45,22 @@ export const SIZES: Record<NodeKind, { w: number; h: number }> = {
   chart: { w: 320, h: 200 },
   topic: { w: 160, h: 48 },
   callout: { w: 220, h: 80 },
+  // UML component and deployment
+  component: { w: 200, h: 80 },
+  interface: { w: 80, h: 60 },
+  port: { w: 16, h: 16 },
+  deploynode: { w: 420, h: 280 },
+  artifact: { w: 180, h: 80 },
+  // UML object and communication
+  instance: { w: 200, h: 100 },
+  // UML interaction overview
+  interaction: { w: 280, h: 180 },
+  // UML timing diagram: one block
+  timing: { w: 640, h: 300 },
 };
+
+/** An interaction use this tall or more shows its diagram's drawing (as in the export, flow_svg.rs) */
+export const INTERACTION_DRAWN = 120;
 
 /** Smallest size when resizing. Bars and activations are thin on purpose. */
 export function minSize(kind: NodeKind) {
@@ -56,17 +72,20 @@ export const MIN_LANE = 60;
 /** @internal Width of a new lane, for the store files */
 export const LANE_SIZE = 240;
 
-const CONTAINERS: NodeKind[] = ["section", "lanes", "boundary", "package", "fragment"];
-const NO_TEXT: NodeKind[] = ["start", "end", "bar", "flowfinal", "activation", "destroy", "pin", "image", "icon", "chart"];
+const CONTAINERS: NodeKind[] = ["section", "lanes", "boundary", "package", "fragment", "deploynode"];
+const NO_TEXT: NodeKind[] = ["start", "end", "bar", "flowfinal", "activation", "destroy", "pin", "port", "image", "icon", "chart"];
+
+/** A small square that sits on the border of a block and moves with it: a pin (activity), a port (component) */
+export const isPinLike = (kind: NodeKind) => kind === "pin" || kind === "port";
 
 /** Frames (sections, swimlanes, ...): drawn behind everything, and they carry the nodes inside them along. */
 export const isContainer = (kind: NodeKind) => CONTAINERS.includes(kind);
 /** Can have arrows to and from it. */
 export const isConnectable = (kind: NodeKind) => !isContainer(kind) && kind !== "label" && kind !== "note";
 /** Can be the block the diagram is about (focal): what is read, not frames or decoration */
-export const canBeFocal = (kind: NodeKind) => !isContainer(kind) && !["label", "note", "callout", "comment", "pin", "image", "icon", "chart"].includes(kind);
+export const canBeFocal = (kind: NodeKind) => !isContainer(kind) && !["label", "note", "callout", "comment", "pin", "port", "image", "icon", "chart"].includes(kind);
 export const hasText = (kind: NodeKind) => !NO_TEXT.includes(kind);
-export const isResizable = (kind: NodeKind) => kind !== "start" && kind !== "end" && kind !== "pin";
+export const isResizable = (kind: NodeKind) => kind !== "start" && kind !== "end" && !isPinLike(kind);
 
 const DEFAULT_COLOR: Record<NodeKind, NodeColor> = {
   box: "white",
@@ -101,6 +120,14 @@ const DEFAULT_COLOR: Record<NodeKind, NodeColor> = {
   chart: "white",
   topic: "white",
   callout: "white",
+  component: "white",
+  interface: "white",
+  port: "white",
+  deploynode: "white",
+  artifact: "white",
+  instance: "white",
+  interaction: "white",
+  timing: "white",
 };
 
 /** Text a new node starts with, so it shows how the shape is meant to be filled in. */
@@ -114,11 +141,12 @@ const DEFAULT_TEXT: Partial<Record<NodeKind, string>> = {
 export function createNode(kind: NodeKind, cx: number, cy: number, partial?: Partial<FlowNode>): FlowNode {
   const { w, h } = SIZES[kind];
   // A pin snaps with its center, so it can sit exactly on the border of a block
-  if (kind === "pin") [cx, cy] = [snap(cx), snap(cy)];
+  if (isPinLike(kind)) [cx, cy] = [snap(cx), snap(cy)];
   const lanes: Lane[] | undefined =
     kind === "lanes" ? Array.from({ length: w / LANE_SIZE }, () => ({ id: uid(), title: "", size: LANE_SIZE })) : undefined;
   return {
     ...(lanes && { lanes }),
+    ...(kind === "timing" && { timing: starterTiming(uid) }),
     id: uid(),
     kind,
     x: snap(cx - w / 2),

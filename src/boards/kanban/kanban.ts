@@ -14,6 +14,7 @@ import { me } from "../../core/auth";
 import { uid } from "../flow/store";
 import type { KanbanCard, KanbanColumn, KanbanDoc, KanbanIcon, KanbanLabel, KanbanTimeEntry, NodeColor, Priority, Sprint } from "../../core/types";
 import { makesLoop, openBlockers, today } from "./planning";
+import { needsDod } from "./scrum";
 import { byRank, cleanKey, keyFromName, lastRank, needsNumbers, nextNumber, nextSprintName, numberCards, openSprints, rankBetween, stateOf, ticketId } from "./tickets";
 
 export const [kanban, setKanban] = createStore<KanbanDoc>({ columns: [], labels: [] });
@@ -315,23 +316,84 @@ export const blockingOf = (cardId: string) => allCards().filter((c) => (c.blocke
  * Moves a card into `toColumnId`, before the card currently at `toIndex`
  * (`toIndex === cards.length` puts it at the bottom).
  */
-export function moveCard(cardId: string, toColumnId: string, toIndex: number) {
+export function moveCard(cardId: string, toColumnId: string, toIndex: number, opts: { anyway?: boolean } = {}) {
   const found = findCard(cardId);
   if (!found) return;
   const sameColumn = found.column.id === toColumnId;
   const to = sameColumn && found.index < toIndex ? toIndex - 1 : toIndex;
   if (sameColumn && to === found.index) return;
+  const target = kanban.columns.find((c) => c.id === toColumnId);
+  if (!target) return;
+  // Into done while the Definition of Done is not met: asked first (DodDialog.tsx)
+  if (opts.anyway === undefined && needsDod(found.column, target, found.card, kanban.definitionOfDone)) {
+    setDodGate({ cardId, toColumnId, toIndex });
+    return;
+  }
 
   setKanban(
     "columns",
     produce((cols) => {
       const source = cols.find((c) => c.id === found.column.id)!;
-      const target = cols.find((c) => c.id === toColumnId);
-      if (!target) return;
+      const into = cols.find((c) => c.id === toColumnId)!;
       const [card] = source.cards.splice(found.index, 1);
-      target.cards.splice(Math.min(to, target.cards.length), 0, card);
+      // Done without meeting all of it is kept; out of done again, it no longer is
+      if (into.done && !source.done) card.doneAnyway = opts.anyway || undefined;
+      if (!into.done) delete card.doneAnyway;
+      into.cards.splice(Math.min(to, into.cards.length), 0, card);
     }),
   );
+  touch();
+}
+
+/** A card on its way into done, waiting for its Definition of Done (DodDialog.tsx) */
+export const [dodGate, setDodGate] = createSignal<{ cardId: string; toColumnId: string; toIndex: number } | null>(null);
+
+/** The card waiting at the Definition of Done goes on: `anyway`, without meeting all of it */
+export function passDodGate(anyway: boolean) {
+  const g = dodGate();
+  setDodGate(null);
+  if (g) moveCard(g.cardId, g.toColumnId, g.toIndex, { anyway });
+}
+
+// ---------- Scrum's commitments ----------
+
+/** The Product Goal: what the product is heading for */
+export function setProductGoal(goal: string) {
+  setKanban("productGoal", goal.trim() || undefined);
+  touch();
+}
+
+/** The Definition of Done, one line each */
+export function setDefinitionOfDone(lines: string[]) {
+  setKanban("definitionOfDone", lines.length ? lines : undefined);
+  touch();
+}
+
+/** The Definition of Ready, one line each */
+export function setDefinitionOfReady(lines: string[]) {
+  setKanban("definitionOfReady", lines.length ? lines : undefined);
+  touch();
+}
+
+/** Checks or unchecks a line of the Definition of Ready on a card */
+export function toggleReadyCheck(cardId: string, line: string) {
+  const card = cardById(cardId);
+  if (!card) return;
+  const checks = card.readyChecks ?? [];
+  updateCard(cardId, { readyChecks: checks.includes(line) ? checks.filter((l) => l !== line) : [...checks, line] });
+}
+
+/** Checks or unchecks a line of the Definition of Done on a card */
+export function toggleDoneCheck(cardId: string, line: string) {
+  const card = cardById(cardId);
+  if (!card) return;
+  const checks = card.doneChecks ?? [];
+  updateCard(cardId, { doneChecks: checks.includes(line) ? checks.filter((l) => l !== line) : [...checks, line] });
+}
+
+/** At most this many cards in a column (none: no limit) */
+export function setWipLimit(columnId: string, limit: number | null) {
+  setKanban("columns", (c) => c.id === columnId, "wipLimit", limit && limit > 0 ? Math.round(limit) : undefined);
   touch();
 }
 
@@ -714,6 +776,129 @@ export function reopenSprint(id: string) {
     }),
   );
   touch();
+}
+
+// ---------- epics and releases ----------
+
+/** The epics on the board: large pieces of work other cards are part of */
+export const epics = () => allCards().filter((c) => c.isEpic);
+export const releases = () => kanban.releases ?? [];
+export const releaseById = (id: string | null | undefined) => (id ? releases().find((r) => r.id === id) : undefined);
+
+/** Makes a card an epic, or not; cards that were part of it no longer are */
+export function setEpic(cardId: string, isEpic: boolean) {
+  setKanban(
+    produce((board) => {
+      for (const card of board.columns.flatMap((c) => c.cards)) {
+        if (card.id === cardId) {
+          card.isEpic = isEpic || undefined;
+          if (isEpic) delete card.epicId;
+        } else if (!isEpic && card.epicId === cardId) delete card.epicId;
+      }
+    }),
+  );
+  touch();
+}
+
+/** The epic a card is part of (null: none) */
+export function setCardEpic(cardId: string, epicId: string | null) {
+  updateCard(cardId, { epicId: epicId ?? undefined });
+}
+
+/** The release a card (or an epic, and so its cards) goes out with (null: none) */
+export function setCardRelease(cardId: string, releaseId: string | null) {
+  updateCard(cardId, { releaseId: releaseId ?? undefined });
+}
+
+export function addRelease(name: string, date: string | null): string | null {
+  const n = name.trim();
+  if (!n) return null;
+  const id = uid();
+  setKanban("releases", (list) => [...(list ?? []), { id, name: n, date: date || undefined }]);
+  touch();
+  return id;
+}
+
+export function updateRelease(id: string, changes: { name?: string; date?: string | null }) {
+  setKanban(
+    "releases",
+    (r) => r.id === id,
+    produce((r) => {
+      if (changes.name !== undefined && changes.name.trim()) r.name = changes.name.trim();
+      if (changes.date !== undefined) r.date = changes.date || undefined;
+    }),
+  );
+  touch();
+}
+
+/** Deletes a release; its cards and epics no longer have one */
+export function deleteRelease(id: string) {
+  setKanban(
+    produce((board) => {
+      board.releases = (board.releases ?? []).filter((r) => r.id !== id);
+      for (const card of board.columns.flatMap((c) => c.cards)) if (card.releaseId === id) delete card.releaseId;
+    }),
+  );
+  touch();
+}
+
+// ---------- Sprint Planning and the Retrospective ----------
+
+/** The hours someone has for a sprint (none: not filled in) */
+export function setCapacity(sprintId: string, userId: string, hours: number | null) {
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      const rest = (sprint.capacity ?? []).filter((c) => c.userId !== userId);
+      sprint.capacity = hours != null && hours >= 0 ? [...rest, { userId, hours }] : rest;
+    }),
+  );
+  touch();
+}
+
+export type RetroList = "wentWell" | "toImprove" | "actions";
+
+/** Something the retrospective brought up, in one of its lists */
+export function addRetroItem(sprintId: string, list: RetroList, text: string) {
+  const t = text.trim();
+  if (!t) return;
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      const retro = sprint.retro ?? { wentWell: [], toImprove: [], actions: [] };
+      retro[list] = [...(retro[list] ?? []), { id: uid(), text: t, author: me()?.user.name }];
+      sprint.retro = retro;
+    }),
+  );
+  touch();
+}
+
+export function removeRetroItem(sprintId: string, list: RetroList, itemId: string) {
+  setKanban(
+    "sprints",
+    (s) => s.id === sprintId,
+    produce((sprint) => {
+      if (sprint.retro) sprint.retro[list] = (sprint.retro[list] ?? []).filter((i) => i.id !== itemId);
+    }),
+  );
+  touch();
+}
+
+/** An action of a retrospective as a card in the backlog, labelled "Retro"; its card's id back */
+export function retroActionToCard(sprintId: string, itemId: string): string | null {
+  const item = sprintById(sprintId)?.retro?.actions?.find((i) => i.id === itemId);
+  const first = kanban.columns[0];
+  if (!item || !first) return null;
+  if (item.cardId && cardById(item.cardId)) return item.cardId;
+  const label = labels().find((l) => l.name.toLowerCase() === "retro")?.id ?? addLabel("Retro");
+  const cardId = addCard(first.id, item.text, undefined, null);
+  if (!cardId) return null;
+  if (label) toggleCardLabel(cardId, label);
+  setKanban("sprints", (s) => s.id === sprintId, "retro", "actions", (i) => i.id === itemId, "cardId", cardId);
+  touch();
+  return cardId;
 }
 
 /** Deletes a sprint; its cards go back to the backlog. */

@@ -5,7 +5,9 @@ import { canEdit } from "../../core/access";
 import { batch } from "solid-js";
 import { panBy, toWorld, viewportRect } from "./camera";
 import { type AutoPan, edgePanner } from "./edgePan";
-import type { FlowEdge } from "../../core/types";
+import type { FlowEdge, NodeKind } from "../../core/types";
+import { boardTypeOf } from "../../workspace/boardTypes";
+import { stepKindsOf } from "./blockKinds";
 import {
   angleAt,
   bounds,
@@ -30,9 +32,11 @@ import {
   createNode,
   dropEdge,
   isBetweenLifelines,
+  hasText,
   isConnectable,
   makeMessage,
   isContainer,
+  isPinLike,
   minSize,
   moveNodesTo,
   nodeById,
@@ -173,7 +177,7 @@ export function beginNodeDrag(e: PointerEvent, grabbedId: string) {
   const grabbed = origin.get(grabbedId);
   // A pin snaps with its center (see createNode), everything else with its top-left corner
   const grabbedNode = nodeById(grabbedId);
-  const snapOffset = grabbedNode?.kind === "pin" ? grabbedNode.w / 2 : 0;
+  const snapOffset = grabbedNode && isPinLike(grabbedNode.kind) ? grabbedNode.w / 2 : 0;
   if (!grabbed) return;
   // The sections as they were: they grow while something is dragged to their edge, and
   // shrink back when it is dragged on, out of them
@@ -542,6 +546,21 @@ function selfMessage(id: string, y: number): Partial<FlowEdge> | undefined {
 }
 
 /**
+ * A new block of this kind out of `fromId`, placed so the line arrives where it was
+ * released (x, y in world coordinates); its text ready to type, if it has text.
+ */
+export function extendWith(kind: NodeKind, fromId: string, x: number, y: number) {
+  const src = nodeById(fromId);
+  if (!src) return;
+  const probe = createNode(kind, x, y);
+  const [, side] = pickSides(src, { x, y, w: 0, h: 0 });
+  const off = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] }[side];
+  const node = createNode(kind, x + (off[0] * probe.w) / 2, y + (off[1] * probe.h) / 2);
+  addConnectedNode(node, fromId, kind === "class" ? { endCap: "open" } : undefined);
+  if (hasText(kind)) setUi("editingNode", node.id);
+}
+
+/**
  * Draws an edge from a node. Releasing on another node connects them;
  * releasing on empty space creates a new block there.
  */
@@ -586,15 +605,11 @@ export function beginConnect(e: PointerEvent, fromId: string) {
         setUi("editingNode", node.id);
         return;
       }
-      // Place the new block so the edge arrives where the pointer was released.
-      // Out of a UML class comes a new class, joined by an association.
-      const kind = src.kind === "class" ? "class" : "box";
-      const probe = createNode(kind, w.x, w.y);
-      const [, side] = pickSides(src, { x: w.x, y: w.y, w: 0, h: 0 });
-      const off = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] }[side];
-      const node = createNode(kind, w.x + (off[0] * probe.w) / 2, w.y + (off[1] * probe.h) / 2);
-      addConnectedNode(node, fromId, kind === "class" ? { endCap: "open" } : undefined);
-      setUi("editingNode", node.id);
+      // Out of a UML class comes a new class, joined by an association; where a board
+      // has more kinds of step, the kind is picked first (ExtendPicker.tsx)
+      const kinds = stepKindsOf(boardTypeOf("flow", board.diagram));
+      if (src.kind !== "class" && kinds.length > 1) return void setUi("extending", { from: fromId, x: w.x, y: w.y });
+      extendWith(src.kind === "class" ? "class" : "box", fromId, w.x, w.y);
     },
     FOLLOW,
   );

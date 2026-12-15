@@ -862,3 +862,108 @@ async fn burn(pool: PgPool) {
     let dan = s.register("dan@example.com", "Dan").await;
     assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn card_events(pool: PgPool) {
+    let db = pool.clone();
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let id = s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Sprints", "kind": "kanban" }))).await["id"].as_str().unwrap().to_string();
+    let path = format!("/documents/{id}/card-events");
+    let kinds = |v: Value| v.as_array().unwrap().iter().map(|e| format!("{}:{}", e["cardId"].as_str().unwrap(), e["kind"].as_str().unwrap())).collect::<Vec<_>>();
+
+    // The first save: both cards added, B (in Done) also done; who saved it is kept
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "todo"))).await;
+    let first = s.ok(&ann, "GET", &path, None).await;
+    assert_eq!(kinds(first.clone()), ["a:added", "b:added", "b:done"]);
+    assert!(first[0]["userId"].is_string());
+
+    // A moves to Done; the same again changes nothing
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "done"))).await;
+    s.ok(&ann, "PUT", &format!("/documents/{id}"), Some(burn_doc(&pid, &id, "done"))).await;
+    let all = s.ok(&ann, "GET", &path, None).await;
+    assert_eq!(kinds(all.clone())[3..], ["a:moved", "a:done"]);
+    assert_eq!((all[3]["from"].as_str(), all[3]["to"].as_str()), (Some("todo"), Some("done")));
+
+    // From a time on
+    let later = s.ok(&ann, "GET", &format!("{path}?from={}", all[3]["at"].as_f64().unwrap() as u64), None).await;
+    assert_eq!(kinds(later), ["a:moved", "a:done"]);
+
+    // A board from before they were kept: its past from its versions
+    sqlx::query("DELETE FROM card_events").execute(&db).await.unwrap();
+    sqlx::query("UPDATE document_versions SET created_at = now() - interval '2 days'").execute(&db).await.unwrap();
+    assert_eq!(kinds(s.ok(&ann, "GET", &path, None).await), ["a:added", "b:added", "b:done", "a:moved", "a:done"]);
+
+    // Only of a kanban board, and only for who may see it
+    assert_eq!(s.status(&ann, "GET", &format!("/documents/{flow}/card-events"), None).await, StatusCode::BAD_REQUEST);
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_eq!(s.status(&dan, "GET", &path, None).await, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn scrum_roles(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, flow) = project(&s, &ann).await;
+    let mut joined = Vec::new();
+    for (email, name) in [("bob@example.com", "Bob"), ("cat@example.com", "Cat")] {
+        s.ok(&ann, "POST", &format!("/projects/{pid}/invites"), Some(json!({ "email": email, "role": "editor" }))).await;
+        let token = s.link_token(email, "/invite/");
+        let who = s.register(email, name).await;
+        s.ok(&who, "POST", "/invites/respond", Some(json!({ "token": token, "accept": true }))).await;
+        let id = s.ok(&who, "GET", "/auth/me", None).await["user"]["id"].as_str().unwrap().to_string();
+        joined.push((who, id));
+    }
+    let (bob, bob_id) = &joined[0];
+    let cat_id = &joined[1].1;
+    let roles = |v: Value| v.as_array().unwrap().iter().map(|m| format!("{}:{}", m["user"]["name"].as_str().unwrap(), m["scrumRole"].as_str().unwrap_or("-"))).collect::<Vec<_>>();
+    let set = |user: &str, role: Value| (format!("/projects/{pid}/members/{user}/scrum-role"), json!({ "scrumRole": role }));
+
+    // Bob is the Product Owner; then Cat is, and Bob becomes a Developer (one Product Owner)
+    let (path, body) = set(bob_id, json!("productOwner"));
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+    let (path, body) = set(cat_id, json!("productOwner"));
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+    assert_eq!(roles(s.ok(&ann, "GET", &format!("/projects/{pid}/members"), None).await), ["Ann:-", "Bob:developer", "Cat:productOwner"]);
+    // None again
+    let (path, body) = set(cat_id, Value::Null);
+    s.ok(&ann, "PUT", &path, Some(body)).await;
+
+    // A board's people carry it too (the kanban board shows it)
+    let access = s.ok(&ann, "GET", &format!("/documents/{flow}/access"), None).await;
+    let bob_there = access["members"].as_array().unwrap().iter().find(|m| m["user"]["name"] == "Bob").unwrap().clone();
+    assert_eq!(bob_there["scrumRole"], "developer");
+
+    // Only who manages the people sets it
+    let (path, body) = set(cat_id, json!("scrumMaster"));
+    assert!(s.status(bob, "PUT", &path, Some(body)).await.is_client_error());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn project_classes(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, _) = project(&s, &ann).await;
+    let board = |nodes: Value| json!({ "kind": "flow", "data": { "camera": { "x": 0, "y": 0, "zoom": 1 }, "edges": [], "nodes": nodes } });
+    let classes = s
+        .ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Domain", "kind": "flow",
+            "content": board(json!([{ "id": "o", "kind": "class", "x": 0, "y": 0, "w": 100, "h": 100, "text": "Order\n--\ntotal: int", "color": "white" }])) })))
+        .await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Checkout", "kind": "flow",
+        "content": board(json!([{ "id": "l", "kind": "lifeline", "x": 0, "y": 0, "w": 100, "h": 300, "text": "order : Order", "color": "white",
+          "modelRef": { "documentId": classes, "nodeId": "o" } }])) })))
+        .await;
+    let list = s.ok(&ann, "GET", &format!("/projects/{pid}/classes"), None).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert_eq!(list[0]["name"], "Order");
+    assert_eq!(list[0]["documentName"], "Domain");
+    assert_eq!(list[0]["usedIn"][0]["documentName"], "Checkout");
+    assert_eq!(list[0]["usedIn"][0]["nodeId"], "l");
+    // Not for who is not in the project
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_ne!(s.status(&dan, "GET", &format!("/projects/{pid}/classes"), None).await, StatusCode::OK);
+}

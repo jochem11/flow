@@ -650,3 +650,703 @@
 .sum-burn-head .spacer {
   flex: 1;
 }
+
+/* Scrum's commitments (ScrumParts.tsx): the Product Goal above the backlog and the
+   summary, the Definition of Done to check off, a column's WIP limit */
+.product-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 14px;
+}
+.product-goal.empty {
+  border-left-color: var(--panel-border);
+}
+.product-goal-label {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.product-goal .kd-link {
+  margin-left: auto;
+}
+.scrum-settings small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.dod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dod-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.dod-line input {
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+.dod-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(420px, 80vw);
+}
+.dod-gate p {
+  margin: 0;
+}
+.badge.dod-skipped {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+.kanban-wip {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.kanban-wip.full {
+  color: var(--text);
+  font-weight: 600;
+}
+.kanban-wip.over {
+  color: var(--danger);
+  font-weight: 650;
+}
+.kanban-menu-wip {
+  align-items: center;
+}
+.kanban-menu-wip .kd-number {
+  width: 64px;
+  margin-left: auto;
+}
+
+/* Sprint Planning (KanbanPlanning.tsx): the backlog beside the sprint */
+.kanban-planning,
+.kanban-daily {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plan-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+.plan-list,
+.plan-retro,
+.daily-head,
+.daily-person {
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.plan-list header,
+.plan-retro header,
+.daily-head header,
+.daily-person header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.plan-list h3,
+.plan-retro h3,
+.daily-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.plan-list h4 {
+  margin: 16px 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+.plan-retro header .kd-link {
+  margin-left: auto;
+}
+.plan-retro-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13.5px;
+}
+.plan-pick {
+  max-width: 220px;
+}
+.plan-rows {
+  display: flex;
+  flex-direction: column;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 13.5px;
+}
+.plan-row:last-child {
+  border-bottom: none;
+}
+.plan-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 550;
+}
+.plan-title:hover {
+  color: var(--accent);
+}
+.plan-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.plan-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.plan-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.plan-meter-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hover);
+  overflow: hidden;
+}
+.plan-meter-bar > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.plan-meter.over .plan-meter-bar > div {
+  background: var(--danger);
+}
+.plan-meter.over span {
+  color: var(--danger);
+}
+.plan-capacity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.plan-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.plan-person-name {
+  flex: 1;
+}
+.plan-person .kd-number {
+  width: 70px;
+}
+.plan-velocity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.plan-velocity strong {
+  color: var(--text);
+}
+@media (max-width: 900px) {
+  .plan-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Daily Scrum (KanbanDaily.tsx) */
+.daily-head header strong.over {
+  color: var(--danger);
+}
+.daily-goal {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.daily-since {
+  margin: 0;
+  font-size: 12.5px;
+}
+.daily-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.daily-part h4 {
+  margin: 10px 0 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.daily-part.stuck h4 {
+  color: var(--danger);
+}
+.daily-card {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 2px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13.5px;
+}
+.daily-card:hover {
+  background: var(--hover);
+}
+.daily-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.daily-card small {
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+/* The Sprint Retrospective (RetroDialog.tsx) */
+.retro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+/* The dialog it is in: wide enough for three lists */
+.share-dialog:has(.retro) {
+  width: min(900px, 100%);
+}
+.retro-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--hover);
+}
+.retro-col h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.retro-wentWell h3 {
+  color: #1baf7a;
+}
+.retro-toImprove h3 {
+  color: #eb6834;
+}
+.retro-actions h3 {
+  color: var(--accent);
+}
+.retro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13.5px;
+}
+.retro-item-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.retro-empty {
+  margin: 0;
+  font-size: 12.5px;
+}
+.sprint-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .retro {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The Product Goal over the whole width of the summary's grid */
+.kanban-summary > .product-goal {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+/* Refinement with planning poker (KanbanRefinement.tsx): the backlog beside the round */
+.kanban-refinement {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: start;
+}
+.plan-row.current {
+  background: var(--hover);
+  border-radius: 6px;
+}
+.badge.points-badge.none {
+  color: var(--text-muted);
+}
+.poker {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+.poker-empty {
+  margin: 24px 0;
+  text-align: center;
+}
+.poker-card {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.poker-card h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.poker-desc {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.poker-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.poker-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 70px;
+  font-size: 12.5px;
+}
+.poker-vote {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 58px;
+  border: 1.5px dashed var(--panel-border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 18px;
+  font-weight: 650;
+}
+.poker-person.voted .poker-vote {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.poker-deck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.poker-card-btn {
+  width: 44px;
+  height: 60px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.poker-card-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.poker-card-btn.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.poker-card-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.poker-actions,
+.poker-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.poker-actions .muted {
+  margin-right: auto;
+  font-size: 13px;
+}
+.poker-result p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.poker-set {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+@media (max-width: 900px) {
+  .kanban-refinement {
+    grid-template-columns: 1fr;
+  }
+  .poker {
+    position: static;
+  }
+}
+
+/* Scrum roles (ScrumParts.tsx) and the Definition of Ready */
+.scrum-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+.scrum-badge.productOwner {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+}
+.badge.not-ready {
+  border: 1px dashed var(--panel-border);
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.product-goal-owner {
+  font-size: 12.5px;
+}
+/* Eight views: on a narrow screen their bar scrolls sideways */
+@media (max-width: 700px) {
+  .kanban-toolbar > .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .kanban-toolbar > .segmented button {
+    flex-shrink: 0;
+  }
+}
+
+/* Epics and the Roadmap (EpicParts.tsx, KanbanRoadmap.tsx) */
+.badge.epic-badge {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-color: color-mix(in srgb, #8e4ec6 45%, transparent);
+  color: #8e4ec6;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.badge.epic-badge.is-epic {
+  background: color-mix(in srgb, #8e4ec6 12%, transparent);
+  font-weight: 650;
+  cursor: default;
+}
+.kd-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.kanban-roadmap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roadmap-line {
+  padding: 18px 28px 34px;
+  box-shadow: none;
+}
+.roadmap-axis {
+  position: relative;
+  height: 2px;
+  margin-top: 30px;
+  background: var(--panel-border);
+}
+.roadmap-today,
+.roadmap-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.roadmap-today {
+  top: -26px;
+  transform: none;
+  color: var(--text-muted);
+}
+.roadmap-mark i {
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.roadmap-mark.past i {
+  background: var(--text-muted);
+}
+.roadmap-mark b {
+  margin-top: 4px;
+  font-weight: 650;
+}
+.roadmap-mark small {
+  color: var(--text-muted);
+}
+.roadmap-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  box-shadow: none;
+  font-size: 13px;
+}
+.roadmap-add .kd-input {
+  width: auto;
+}
+.roadmap-release {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.roadmap-release.none {
+  background: none;
+  border-style: dashed;
+}
+.roadmap-release header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.roadmap-release header h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.roadmap-release header .spacer {
+  flex: 1;
+}
+.roadmap-name {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+}
+.roadmap-name:hover,
+.roadmap-name:focus {
+  border-color: var(--panel-border);
+  outline: none;
+}
+.roadmap-date {
+  width: auto;
+}
+.roadmap-left {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.roadmap-left.over {
+  color: var(--danger);
+}
+.roadmap-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.roadmap-epic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--panel-border);
+}
+.roadmap-cards {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 6px;
+}
+.daily-card-title.done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+@media (max-width: 700px) {
+  .roadmap-epic {
+    grid-template-columns: 1fr;
+  }
+}
+.roadmap-cards .daily-card small {
+  color: var(--text-muted);
+}

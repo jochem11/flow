@@ -75,6 +75,9 @@ fn node_colors(n: &Node) -> (String, String) {
     }
 }
 
+/// How deep a deployment node's box goes back (its top and right side)
+const DEPLOY_DEPTH: f64 = 12.0;
+
 fn is_frame(kind: NodeKind) -> bool {
     matches!(
         kind,
@@ -83,6 +86,7 @@ fn is_frame(kind: NodeKind) -> bool {
             | NodeKind::Boundary
             | NodeKind::Package
             | NodeKind::Fragment
+            | NodeKind::Deploynode
     )
 }
 
@@ -1049,6 +1053,7 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
         }
         s.push_str(&text(cx, cy + 4.5, "middle", 12.5, 600, MUTED, label));
     }
+    s.push_str(&messages_svg(edge, g));
     for (value, at_start) in [(&edge.start_label, true), (&edge.end_label, false)] {
         if let Some(value) = value.as_deref().filter(|v| !v.trim().is_empty()) {
             let p = end_label_point(&g.points, at_start);
@@ -1059,6 +1064,57 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
         s.push('\n');
     }
     s
+}
+
+/// The point halfway along a line, and which way it runs there
+fn halfway(points: &[Pt]) -> Option<(Pt, f64, f64)> {
+    let lengths: Vec<f64> = points.windows(2).map(|w| (w[1].x - w[0].x).hypot(w[1].y - w[0].y)).collect();
+    let total: f64 = lengths.iter().sum();
+    if points.len() < 2 || total <= 0.0 {
+        return None;
+    }
+    let mut left = total / 2.0;
+    for (i, len) in lengths.iter().enumerate() {
+        if left <= *len && *len > 0.0 {
+            let (a, b) = (points[i], points[i + 1]);
+            let t = left / len;
+            return Some((Pt { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, (b.x - a.x) / len, (b.y - a.y) / len));
+        }
+        left -= len;
+    }
+    None
+}
+
+/// An arrow pointing the way (dx, dy): one of eight
+pub fn arrow_char(dx: f64, dy: f64) -> &'static str {
+    const ARROWS: [&str; 8] = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+    let turn = dy.atan2(dx).rem_euclid(std::f64::consts::TAU);
+    ARROWS[((turn / (std::f64::consts::TAU / 8.0)).round() as usize) % 8]
+}
+
+/// A communication diagram's messages along a link: beside its middle, each with an
+/// arrow the way it goes, its number and what it says
+fn messages_svg(edge: &Edge, g: &Geom) -> String {
+    let Some(list) = edge.messages.as_ref().filter(|m| !m.is_empty()) else { return String::new() };
+    let Some((mid, dx, dy)) = halfway(&g.points) else { return String::new() };
+    // To the left of the way it runs (above a line going right), clear of the line:
+    // beside a line that runs up or down, above or below one that runs across
+    let (nx, ny) = (dy, -dx);
+    let n = list.len() as f64;
+    let (anchor, x, top) = if nx.abs() > ny.abs() {
+        (if nx > 0.0 { "start" } else { "end" }, mid.x + nx * 10.0, mid.y - (n - 1.0) * 8.0 + 4.0)
+    } else if ny < 0.0 {
+        ("middle", mid.x, mid.y - 10.0 - (n - 1.0) * 16.0)
+    } else {
+        ("middle", mid.x, mid.y + 20.0)
+    };
+    list.iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let arrow = if m.back { arrow_char(-dx, -dy) } else { arrow_char(dx, dy) };
+            text(x, top + i as f64 * 16.0, anchor, 12.0, 550, TEXT, &format!("{arrow} {}: {}", m.seq, m.text))
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -1164,6 +1220,8 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
         }
         NodeKind::Icon => icon_svg(n, dot),
         NodeKind::Chart => chart_block_svg(n),
+        NodeKind::Interaction => interaction_svg(n, fill, stroke),
+        NodeKind::Timing => timing_svg(n, fill, stroke),
         NodeKind::Topic => rect(h / 2.0) + &centered(w - 28.0),
         NodeKind::Circle => {
             // See-through, as in the app: overlapping circles show it
@@ -1224,7 +1282,58 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
                 + &format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{LIFELINE_HEAD}" rx="2" {border}/>"#)
                 + &centered_text(&n.text, cx, y + LIFELINE_HEAD / 2.0, w - 20.0, FONT_SIZE, 550)
         }
-        NodeKind::Section | NodeKind::Lanes | NodeKind::Boundary | NodeKind::Package | NodeKind::Fragment => {
+        NodeKind::Component => {
+            // The component icon in the top right: a box with two tabs on its left side
+            let (ix, iy) = (x + w - 28.0, y + 9.0);
+            rect(6.0)
+                + &format!(
+                    r#"<rect x="{ix}" y="{iy}" width="16" height="18" rx="1.5" fill="none" stroke="{stroke}" stroke-width="1.25"/><rect x="{}" y="{}" width="8" height="4" fill="{fill}" stroke="{stroke}" stroke-width="1.25"/><rect x="{}" y="{}" width="8" height="4" fill="{fill}" stroke="{stroke}" stroke-width="1.25"/>"#,
+                    ix - 4.0,
+                    iy + 3.5,
+                    ix - 4.0,
+                    iy + 10.5
+                )
+                + &centered(w - 64.0)
+        }
+        NodeKind::Artifact => {
+            // «artifact» over the name, a page with a folded corner in the top right
+            let (ix, iy) = (x + w - 24.0, y + 8.0);
+            rect(4.0)
+                + &format!(
+                    r#"<path d="M {ix} {iy} H {} L {} {} V {} H {ix} Z M {} {iy} V {} H {}" fill="none" stroke="{stroke}" stroke-width="1.25" stroke-linejoin="round"/>"#,
+                    ix + 9.0,
+                    ix + 14.0,
+                    iy + 5.0,
+                    iy + 18.0,
+                    ix + 9.0,
+                    iy + 5.0,
+                    ix + 14.0
+                )
+                + &text(cx, cy - 10.0, "middle", 11.0, 500, TEXT, "«artifact»")
+                + &centered_text(&n.text, cx, cy + 8.0, w - 56.0, FONT_SIZE, 550)
+        }
+        NodeKind::Interface => {
+            // A ball (lollipop) at the top, the name under it
+            format!(r#"<circle cx="{cx}" cy="{}" r="11" {border}/>"#, y + 13.0)
+                + &centered_text(&n.text, cx, y + 40.0, w + 40.0, 13.0, 550)
+        }
+        NodeKind::Instance => {
+            // "name : Class" underlined in the head, the values under a line
+            let (head, slots) = n.text.split_once("\n--\n").or_else(|| n.text.split_once("\n--")).unwrap_or((&n.text, ""));
+            let head = head.trim();
+            let hw = text_width(head, FONT_SIZE).min(w - 16.0);
+            rect(2.0)
+                + &text(cx, y + 22.0, "middle", FONT_SIZE, 600, TEXT, head)
+                + &format!(r#"<path d="M {} {} H {}" stroke="{TEXT}" stroke-width="1"/>"#, cx - hw / 2.0, y + 26.0, cx + hw / 2.0)
+                + &if slots.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<path d="M {x} {} H {}" stroke="{stroke}" stroke-width="1.5"/>"#, y + 36.0, x + w)
+                        + &left_text(slots.trim(), x + 10.0, y + 44.0, w - 20.0, 13.0, 450, TEXT, FONT)
+                }
+        }
+        NodeKind::Port => format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" {border}/>"#),
+        NodeKind::Section | NodeKind::Lanes | NodeKind::Boundary | NodeKind::Package | NodeKind::Fragment | NodeKind::Deploynode => {
             frame_svg(n, fill, stroke)
         }
     };
@@ -1329,17 +1438,105 @@ fn chart_block_svg(n: &Node) -> String {
     let (x, y, w, h) = (n.x, n.y, n.w, n.h);
     let frame = format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#e7e5e0" stroke-width="1"/>"##);
     let svg = n.chart.as_ref().and_then(|c| c.svg.as_deref());
-    let Some((view, inner)) = svg.and_then(|s| {
-        let open_end = s.find('>')?;
-        let head = &s[..open_end];
-        let view = head.split("viewBox=\"").nth(1)?.split('"').next()?.to_string();
-        let inner = s[open_end + 1..].trim_end().strip_suffix("</svg>")?;
-        Some((view, inner))
-    }) else {
+    let Some((view, inner)) = svg.and_then(svg_inner) else {
         return format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{BG}" stroke="#e7e5e0" stroke-width="1"/>"##)
             + &centered_text("Chart", x + w / 2.0, y + h / 2.0, w - 20.0, FONT_SIZE, 450);
     };
     format!(r#"<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{view}" preserveAspectRatio="xMidYMid meet">{inner}</svg>{frame}"#)
+}
+
+/// The parts of a drawing kept as an SVG: its viewBox and what is inside it
+fn svg_inner(s: &str) -> Option<(String, &str)> {
+    let open_end = s.find('>')?;
+    let view = s[..open_end].split("viewBox=\"").nth(1)?.split('"').next()?.to_string();
+    let inner = s[open_end + 1..].trim_end().strip_suffix("</svg>")?;
+    Some((view, inner))
+}
+
+/// A timing diagram: a frame with "sd" and its name, a row per lifeline with its
+/// name and states, the line stepping between them, and the time axis below
+fn timing_svg(n: &Node, fill: &str, stroke: &str) -> String {
+    use crate::timing::{layout, time_label, NAME_W};
+    let (x, y, w, h) = (n.x, n.y, n.w, n.h);
+    let title = format!("sd {}", n.text.trim()).trim().to_string();
+    let (tw, th) = (text_width(&title, 12.0) + 30.0, 24.0);
+    let mut s = format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>"#);
+    s.push_str(&format!(
+        r#"<polygon points="{x},{y} {},{y} {},{} {},{} {x},{}" fill="{fill}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+        x + tw,
+        x + tw,
+        y + th * 0.6,
+        x + tw - 8.0,
+        y + th,
+        y + th
+    ));
+    s.push_str(&text(x + 9.0, y + 16.5, "start", 12.0, 700, TEXT, &title));
+    let Some(t) = n.timing.as_ref() else { return s };
+    let g = layout(t, w, h);
+    let line = |x1: f64, y1: f64, x2: f64, y2: f64, color: &str, width: f64, dash: &str| {
+        format!(r#"<path d="M {} {} L {} {}" stroke="{color}" stroke-width="{width}"{dash}/>"#, x + x1, y + y1, x + x2, y + y2)
+    };
+    for (i, lane) in g.lanes.iter().enumerate() {
+        if i > 0 {
+            s.push_str(&line(0.0, lane.top, w, lane.top, stroke, 1.0, ""));
+        }
+        s.push_str(&centered_text(&t.lanes[i].name, x + NAME_W / 2.0, y + lane.top + lane.height / 2.0, NAME_W - 14.0, 13.0, 650));
+        for (state, ry) in &lane.rows {
+            s.push_str(&text(x + g.x0 - 10.0, y + ry + 4.0, "end", 12.0, 450, MUTED, state));
+            s.push_str(&line(g.x0, *ry, g.x1, *ry, "#d9d7d0", 1.0, r#" stroke-dasharray="2 4""#));
+        }
+        if lane.points.len() > 1 {
+            let d: Vec<String> = lane.points.iter().map(|(px, py)| format!("{} {}", x + px, y + py)).collect();
+            s.push_str(&format!(r#"<path d="M {}" fill="none" stroke="{TEXT}" stroke-width="2" stroke-linejoin="round"/>"#, d.join(" L ")));
+        }
+    }
+    s.push_str(&line(NAME_W, crate::timing::TOP, NAME_W, g.axis_y, stroke, 1.0, ""));
+    s.push_str(&line(g.x0, g.axis_y, g.x1, g.axis_y, stroke, 1.0, ""));
+    for (tx, v) in &g.ticks {
+        s.push_str(&line(*tx, g.axis_y, *tx, g.axis_y + 5.0, stroke, 1.0, ""));
+        s.push_str(&text(x + tx, y + g.axis_y + 18.0, "middle", 11.0, 450, MUTED, &time_label(*v)));
+    }
+    if !t.unit.trim().is_empty() {
+        s.push_str(&text(x + g.x0 - 10.0, y + g.axis_y + 18.0, "end", 11.0, 450, MUTED, &format!("time ({})", t.unit.trim())));
+    }
+    s
+}
+
+/// An interaction use this tall or more shows its diagram's drawing (as in the app, NodeView.tsx)
+const INTERACTION_DRAWN: f64 = 120.0;
+
+/// An interaction use: a frame with a "ref" tag, the name of the diagram it stands
+/// for, and (when linked) that diagram's drawing under the name
+fn interaction_svg(n: &Node, fill: &str, stroke: &str) -> String {
+    let (x, y, w, h) = (n.x, n.y, n.w, n.h);
+    let name = n.text.trim();
+    let (tw, th) = (40.0, 24.0);
+    let mut s = format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>"#);
+    s.push_str(&format!(
+        r#"<polygon points="{x},{y} {},{y} {},{} {},{} {x},{}" fill="{fill}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+        x + tw,
+        x + tw,
+        y + th * 0.6,
+        x + tw * 0.8,
+        y + th,
+        y + th
+    ));
+    s.push_str(&text(x + 9.0, y + 16.5, "start", 12.0, 700, TEXT, "ref"));
+    let drawing = n.diagram_ref.as_ref().and_then(|r| r.svg.as_deref()).and_then(svg_inner);
+    match drawing {
+        Some((view, inner)) if h >= INTERACTION_DRAWN => {
+            s.push_str(&text(x + w / 2.0, y + 18.0, "middle", FONT_SIZE, 650, TEXT, name));
+            s.push_str(&format!(
+                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="{view}" preserveAspectRatio="xMidYMid meet">{inner}</svg>"#,
+                x + 8.0,
+                y + th + 8.0,
+                w - 16.0,
+                h - th - 16.0
+            ));
+        }
+        _ => s.push_str(&centered_text(name, x + w / 2.0, y + (h + th) / 2.0, w - 20.0, FONT_SIZE, 650)),
+    }
+    s
 }
 
 /// A fragment's parts (src/boards/flow/store/fragments.ts): a dashed line above each but
@@ -1394,6 +1591,26 @@ fn frame_svg(n: &Node, fill: &str, stroke: &str) -> String {
                 s.push_str(&text(x + 22.0, y + 26.5, "start", 13.0, 650, TEXT, t));
             }
             s
+        }
+        NodeKind::Deploynode => {
+            // A box seen from the front, its top and right side behind it
+            let d = DEPLOY_DEPTH;
+            format!(
+                r#"<polygon points="{x},{y} {},{} {},{} {},{y}" fill="{fill}" fill-opacity="{opacity}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/><polygon points="{},{y} {},{} {},{} {},{}" fill="{fill}" fill-opacity="{opacity}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+                x + d,
+                y - d,
+                x + w + d,
+                y - d,
+                x + w,
+                x + w,
+                x + w + d,
+                y - d,
+                x + w + d,
+                y + h - d,
+                x + w,
+                y + h
+            ) + &body(0.0, "")
+                + &title.map_or(String::new(), |t| text(x + 12.0, y + 22.0, "start", FONT_SIZE, 650, TEXT, t))
         }
         NodeKind::Boundary => {
             body(2.0, "") + &title.map_or(String::new(), |t| text(x + w / 2.0, y + 22.0, "middle", FONT_SIZE, 650, TEXT, t))
@@ -1644,6 +1861,44 @@ mod tests {
         let svg = to_svg(&flow);
         assert!(svg.contains(r##"<svg x="10" y="20" width="320" height="200" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet"><rect width="640" height="400" fill="#2a78d6"/></svg>"##), "{svg}");
         assert!(svg.contains(">Chart<"), "the block without a drawing shows a placeholder");
+    }
+
+    /// An interaction use shows "ref", its name, and the diagram it stands for; an
+    /// instance and a link with messages draw as valid markup too.
+    #[test]
+    fn interaction_use_and_messages() {
+        let json = r##"{ "camera": { "x": 0, "y": 0, "zoom": 1 },
+          "nodes": [
+            { "id": "i", "kind": "interaction", "x": 0, "y": 0, "w": 300, "h": 200, "text": "Log in", "color": "white",
+              "diagramRef": { "documentId": "d", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect width=\"400\" height=\"300\" fill=\"#2a78d6\"/></svg>" } },
+            { "id": "j", "kind": "interaction", "x": 0, "y": 300, "w": 200, "h": 60, "text": "Pay", "color": "white" },
+            { "id": "a", "kind": "instance", "x": 400, "y": 0, "w": 200, "h": 100, "text": "o : Order\n--\ntotal = 42", "color": "white" },
+            { "id": "b", "kind": "instance", "x": 800, "y": 0, "w": 200, "h": 100, "text": ": Shop", "color": "white" }
+          ],
+          "edges": [ { "id": "l", "from": "a", "to": "b", "endCap": "none",
+            "messages": [ { "id": "m1", "seq": "1", "text": "pay()" }, { "id": "m2", "seq": "1.1", "text": "ok", "back": true } ] } ] }"##;
+        let flow: FlowDoc = serde_json::from_str(json).unwrap();
+        let svg = to_svg(&flow);
+        assert!(resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).is_ok());
+        assert!(svg.contains(">ref<") && svg.contains(">Log in<") && svg.contains(">Pay<"), "{svg}");
+        assert!(svg.contains(r##"viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"><rect width="400" height="300" fill="#2a78d6"/></svg>"##));
+        assert!(svg.contains("→ 1: pay()") && svg.contains("← 1.1: ok") && svg.contains(">o : Order<"), "{svg}");
+    }
+
+    /// A timing diagram: its frame, lanes, states, step line and axis, as valid markup
+    #[test]
+    fn timing_block() {
+        let json = r##"{ "camera": { "x": 0, "y": 0, "zoom": 1 }, "edges": [],
+          "nodes": [ { "id": "t", "kind": "timing", "x": 0, "y": 0, "w": 600, "h": 260, "text": "Login", "color": "white",
+            "timing": { "unit": "s", "end": 10, "lanes": [
+              { "id": "a", "name": "User", "states": ["Logged in", "Waiting", "Idle"], "changes": [ { "at": 0, "state": "Idle" }, { "at": 4, "state": "Waiting" }, { "at": 6, "state": "Logged in" } ] },
+              { "id": "b", "name": "Server", "states": ["Checking", "Idle"], "changes": [ { "at": 0, "state": "Idle" }, { "at": 4, "state": "Checking" }, { "at": 6, "state": "Idle" } ] } ] } } ] }"##;
+        let flow: FlowDoc = serde_json::from_str(json).unwrap();
+        let svg = to_svg(&flow);
+        assert!(resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).is_ok());
+        for t in [">sd Login<", ">User<", ">Server<", ">Waiting<", ">time (s)<", ">10<"] {
+            assert!(svg.contains(t), "{t} in {svg}");
+        }
     }
 
     /// With "Color calls" on, a call, its bar and its return share a color; off, all is plain.

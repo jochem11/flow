@@ -4,11 +4,11 @@ import { batch } from "solid-js";
 import { produce, reconcile, unwrap } from "solid-js/store";
 import { alignRects, bounds, distributeRects, intersects, portAt, type AlignTo, type Pt } from "../../../core/geometry";
 import { cleanHex, type ColorChoice } from "../../../core/colors";
-import type { Arranged, DiagramType, FlowDoc, FlowEdge, FlowNode } from "../../../core/types";
+import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, ModelRef, NodeKind, TimingData } from "../../../core/types";
 import { freeEndsIn, isBetweenLifelines, makeMessage, moveFreeEnds } from "./edges";
 import { assignParents, frameAt, growFrames, updateFrames, withContents } from "./frames";
 import { checkpoint, resetHistory } from "./history";
-import { canBeFocal, createNode, hasText, isConnectable, isContainer, isResizable, snap, uid } from "./nodes";
+import { canBeFocal, createNode, hasText, isConnectable, isContainer, isResizable, minSize, SIZES, snap, uid } from "./nodes";
 import { board, derived, nodeById, setBoard, setUi, touch, touchRemote, ui, type FlowSettings } from "./state";
 
 // ---------- selection ----------
@@ -178,6 +178,35 @@ export function setSelectionColor(choice: ColorChoice) {
       if (choice.tint !== undefined) n.tint = cleanHex(choice.tint) ?? undefined;
     }),
   );
+  touch();
+}
+
+/**
+ * Another kind of block for the selection (a block becomes a decision, a terminal,
+ * an end point): its middle stays where it is, its text, color, lines and section
+ * stay. A block still at its kind's own size gets the new kind's; one made bigger
+ * or smaller keeps its size (a kind of a fixed size gets that). Frames, labels and
+ * notes, and locked blocks, are left as they are: only blocks of a kind in `from`
+ * (the board's steps, blockKinds.ts) change.
+ */
+export function setSelectionKind(kind: NodeKind, from: readonly NodeKind[]) {
+  const sel = derived.selectedSet();
+  const changing = board.nodes.filter((n) => sel.has(n.id) && !n.locked && from.includes(n.kind) && n.kind !== kind);
+  if (!changing.length || !isConnectable(kind)) return;
+  checkpoint();
+  batch(() => {
+    for (const n of changing) {
+      const old = SIZES[n.kind];
+      const min = minSize(kind);
+      const size = !isResizable(kind) || (n.w === old.w && n.h === old.h) ? SIZES[kind] : { w: Math.max(n.w, min.w), h: Math.max(n.h, min.h) };
+      const cx = n.x + n.w / 2;
+      const cy = n.y + n.h / 2;
+      setBoard("nodes", (x) => x.id === n.id, { kind, w: size.w, h: size.h, x: snap(cx - size.w / 2), y: snap(cy - size.h / 2) });
+    }
+    const ids = changing.map((n) => n.id);
+    updateFrames(ids);
+    growFrames(ids);
+  });
   touch();
 }
 
@@ -413,6 +442,48 @@ export function setFocal(ids: string[], on: boolean) {
  */
 export function setChartBlockSvg(id: string, svg: string, save: boolean) {
   setBoard("nodes", (n) => n.id === id && !!n.chart, "chart", (c) => (c ? { ...c, svg } : c));
+  if (save) touch();
+}
+
+/** A block is one of a class (null: no longer), and its text says so. One undo step. */
+export function setModelRef(id: string, ref: ModelRef | null, text: string) {
+  checkpoint();
+  setBoard("nodes", (n) => n.id === id, (n) => ({ ...n, modelRef: ref ?? undefined, text }));
+  touch();
+}
+
+/**
+ * The class a block is one of was renamed: its text follows. Not an undo step;
+ * saved (with `save`) when the one looking may change the board.
+ */
+export function followModelName(id: string, text: string, save: boolean) {
+  setBoard("nodes", (n) => n.id === id, "text", text);
+  if (save) touch();
+}
+
+/** A timing diagram's content. `undoable`: a step of its own (else part of the one before, while typing) */
+export function setTiming(id: string, timing: TimingData, undoable = false) {
+  if (undoable) checkpoint();
+  setBoard("nodes", (n) => n.id === id && n.kind === "timing", "timing", timing);
+  touch();
+}
+
+/**
+ * An interaction use stands for another diagram: its name and drawing go on the
+ * block (null: it stands for none, its name stays). One undo step.
+ */
+export function linkInteraction(id: string, ref: DiagramRef | null, name?: string) {
+  checkpoint();
+  setBoard("nodes", (n) => n.id === id && n.kind === "interaction", (n) => ({ ...n, diagramRef: ref ?? undefined, text: name ?? n.text }));
+  touch();
+}
+
+/**
+ * An interaction use's diagram as it is now: its name and drawing, refreshed from
+ * that board. Not an undo step; saved (with `save`) when the one looking may change the board.
+ */
+export function refreshInteraction(id: string, name: string, svg: string | undefined, save: boolean) {
+  setBoard("nodes", (n) => n.id === id && !!n.diagramRef, (n) => ({ ...n, text: name, diagramRef: { ...n.diagramRef!, svg } }));
   if (save) touch();
 }
 

@@ -7,7 +7,7 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use flow_core::folders::{ensure_folder_exists, next_order};
-use flow_core::models::{ActivityKind, DocContent, Document, DocumentKind, DocumentMeta, PageMeta, Role};
+use flow_core::models::{ActivityKind, DocContent, Document, DocumentKind, DocumentMeta, KanbanDoc, PageMeta, Role};
 use serde::Deserialize;
 use sqlx::types::Json as Db;
 
@@ -193,11 +193,22 @@ async fn save(State(state): State<AppState>, caller: Caller, Path(id): Path<Stri
     if kind != kind_str(doc.content.kind()) {
         return Err(AppError::bad("A board cannot change its kind"));
     }
+    // A kanban board: what it was, to see what happened to its cards
+    let before: Option<KanbanDoc> = if kind == "kanban" {
+        let (old,): (Db<serde_json::Value>,) = sqlx::query_as("SELECT content FROM documents WHERE id = $1").bind(&id).fetch_one(&state.db).await?;
+        match serde_json::from_value::<DocContent>(old.0) {
+            Ok(DocContent::Kanban(k)) => Some(k),
+            _ => None,
+        }
+    } else {
+        None
+    };
     sqlx::query("UPDATE documents SET content = $2, updated_at = now() WHERE id = $1").bind(&id).bind(Db(&doc.content)).execute(&state.db).await?;
     state.rooms.content_saved(&state, &id, &kind).await?;
     // A kanban board: how much of its work is done, for burn charts
     if let DocContent::Kanban(k) = &doc.content {
         super::burn::record(&state, &id, k).await;
+        super::card_events::record(&state, &id, caller.user().ok().map(|u| u.id.as_str()), before.as_ref(), k).await;
     }
     // Now and then the board as it is now goes in its history
     super::history::keep_automatically(&state, &id, &caller.user()?.id).await?;

@@ -4,7 +4,7 @@ import { batch } from "solid-js";
 import { produce } from "solid-js/store";
 import { containsPt, edgeGeom, type EdgeGeom, type Pt, type Shape } from "../../../core/geometry";
 import { analyze, messageLine, messageYAt, SEQUENCE_KINDS } from "../diagrams/sequence";
-import type { FlowEdge } from "../../../core/types";
+import type { EdgeMessage, FlowEdge } from "../../../core/types";
 import { checkpoint } from "./history";
 import { untrack } from "solid-js";
 import { isContainer, uid } from "./nodes";
@@ -281,6 +281,12 @@ export function dropEdge(id: string) {
 /** Text at one end of an edge, while typing: the caller takes the checkpoint (once, on focus). */
 export function setEndLabel(id: string, end: "start" | "end", text: string) {
   setBoard("edges", (e) => e.id === id, end === "start" ? "startLabel" : "endLabel", text.trim() || undefined);
+  touch();
+}
+
+/** A communication diagram's messages on a link (an empty list: none). Called while typing, so no checkpoint here. */
+export function setEdgeMessages(id: string, messages: EdgeMessage[]) {
+  setBoard("edges", (e) => e.id === id, "messages", messages.length ? messages : undefined);
   touch();
 }
 

@@ -16,16 +16,22 @@ import { isFiltering, NO_FILTER, PRIORITIES, priorityRank } from "./planning";
 import type { KanbanCard, Priority } from "../../core/types";
 import { openDoc } from "../../workspace/workspace";
 import { Avatar } from "../../account/AccountMenu";
-import { IconBacklog, IconKanban, IconList, IconSummary, IconTimeline } from "../../ui/icons";
+import { IconBacklog, IconDaily, IconKanban, IconList, IconPlanning, IconPoker, IconRoadmap, IconSummary, IconTimeline } from "../../ui/icons";
 import { LabelContent } from "./KanbanCardDialog";
+import { ScrumButton } from "./ScrumParts";
+import { EpicFilter } from "./EpicParts";
 import { BlockedChip, DueChip, PriorityIcon } from "./PlanningFields";
 
 const VIEWS: { view: KanbanView; label: string; icon: () => any }[] = [
   { view: "summary", label: "Summary", icon: IconSummary },
   { view: "backlog", label: "Backlog", icon: IconBacklog },
+  { view: "refinement", label: "Refinement", icon: IconPoker },
+  { view: "planning", label: "Planning", icon: IconPlanning },
   { view: "board", label: "Board", icon: IconKanban },
+  { view: "daily", label: "Daily", icon: IconDaily },
   { view: "list", label: "List", icon: IconList },
   { view: "timeline", label: "Timeline", icon: IconTimeline },
+  { view: "roadmap", label: "Roadmap", icon: IconRoadmap },
 ];
 
 export function KanbanToolbar() {
@@ -73,6 +79,7 @@ export function KanbanToolbar() {
         <option value="">Any priority</option>
         <For each={PRIORITIES}>{(x) => <option value={x.value}>{x.label}</option>}</For>
       </select>
+      <EpicFilter />
       <button class="chip-toggle" classList={{ on: filter().overdue }} onClick={() => updateFilter({ overdue: !filter().overdue })}>
         Overdue
       </button>
@@ -86,6 +93,7 @@ export function KanbanToolbar() {
       </Show>
       </Show>
       <span class="spacer" />
+      <ScrumButton />
       <TicketKey />
     </div>
   );

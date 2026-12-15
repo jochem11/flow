@@ -157,6 +157,7 @@ export type BoardMember = {
 	user: User,
 	projectRole: Role,
 	boardRole: Role | null,
+	scrumRole?: ScrumRole | null,
 };
 
 /**  A project's own look: an accent color (focal blocks, callouts) and a typeface. */
@@ -240,6 +241,31 @@ export type Camera = {
 	zoom: number,
 };
 
+/**  A change to a card as the server kept it: when, and who saved it */
+export type CardEvent = {
+	cardId: string,
+	kind: CardEventKind,
+	from?: string | null,
+	to?: string | null,
+	/**  Milliseconds since 1970 */
+	at: number,
+	userId?: string | null,
+};
+
+export type CardEventKind = 
+/**  On the board for the first time (`to`: its column) */
+"added" | 
+/**  Into another column (`from`, `to`: the columns) */
+"moved" | 
+/**  Into another sprint (`from`, `to`: the sprints; none: the backlog) */
+"sprint" | 
+/**  Into a done column (also a `Moved`) */
+"done" | 
+/**  Out of a done column again (also a `Moved`) */
+"reopened" | 
+/**  Off the board (`from`: its column) */
+"removed";
+
 /**
  *  A link from a card to a document of the same project, or to a part of one:
  *  a group (section, swimlane, ...) in a flowchart, or a table in an EER diagram.
@@ -260,6 +286,24 @@ export type Cardinality =
 "many" | 
 /**  1 or more */
 "oneOrMany";
+
+/**  The cards of a sprint, as a list with their points: the Increment at a Sprint Review. */
+export type CardsBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  A sprint's id; none: the active sprint, else the last completed one */
+	sprint?: string | null,
+	show?: CardsShow,
+};
+
+/**  Which of a sprint's cards a Cards block lists. */
+export type CardsShow = 
+/**  The Increment: what got done */
+"done" | 
+/**  What was not done (for a completed sprint: what went on to another sprint or the backlog) */
+"notDone" | "all";
 
 /**  A chart board on another board. */
 export type ChartBlock = {
@@ -394,8 +438,31 @@ export type DiagramImport = {
 	skipped: string[],
 };
 
+/**
+ *  Another diagram (a flow board) shown in a block, with its drawing as last seen
+ *  (refreshed when the board opens), so exports need nothing else.
+ */
+export type DiagramRef = {
+	documentId: string,
+	svg?: string | null,
+};
+
 /**  The type of a flow board (see src/workspace/boardTypes.ts for what each shows). */
-export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard";
+export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard" | 
+/**  UML component diagram: components, the interfaces they provide and need, ports */
+"component" | 
+/**  UML deployment diagram: nodes (servers, devices) and what runs on them */
+"deployment" | 
+/**  UML package diagram: packages and how they depend on and import each other */
+"package" | 
+/**  UML object diagram: instances of classes at one moment, with their values */
+"object" | 
+/**  UML communication diagram: objects, their links, and numbered messages along them */
+"communication" | 
+/**  UML interaction overview: an activity flow whose steps are interactions (other diagrams) */
+"interaction" | 
+/**  UML timing diagram: lifelines and their states over time */
+"timing";
 
 /**
  *  The content of a document; each kind has its own data.
@@ -489,6 +556,8 @@ export type Edge = {
 	startLabel?: string | null,
 	/**  Small text at the end of the edge, like `start_label` */
 	endLabel?: string | null,
+	/**  Communication diagram: the messages sent along this link, in order ("1", "1.1", ...) */
+	messages?: EdgeMessage[] | null,
 };
 
 /**  What is drawn at one end of an edge. */
@@ -503,6 +572,18 @@ export type EdgeCap = "none" |
 "diamond" | 
 /**  Hollow diamond: aggregation */
 "hollowDiamond" | "dot";
+
+/**
+ *  A message along a link of a communication diagram: its number, what it says, and
+ *  whether it goes the other way (from `to` to `from`)
+ */
+export type EdgeMessage = {
+	id: string,
+	/**  "1", "2", "2.1": the order they are sent in */
+	seq: string,
+	text: string,
+	back?: boolean,
+};
 
 /**
  *  How a line between arranged nodes is attached after Arrange: its own route
@@ -567,6 +648,19 @@ export type ExportFormat = "svg" | "png" |
 /**  SQL from an EER diagram, for one of these databases */
 "postgres" | "mysql" | "sqlite" | "sqlserver" | "oracle";
 
+/**
+ *  Flow on a kanban board over a period: the cards per column each day (cumulative
+ *  flow), or how long cards took to get done (cycle and lead times).
+ */
+export type FlowBlock = {
+	id: string,
+	title?: string,
+	board?: string | null,
+	show?: FlowShow,
+	/**  Its own period; none: the report's */
+	period?: ReportPeriod | null,
+};
+
 export type FlowDoc = {
 	nodes: Node[],
 	edges: Edge[],
@@ -594,6 +688,12 @@ export type FlowDoc = {
 	 */
 	look?: BoardLook | null,
 };
+
+export type FlowShow = 
+/**  The cards in each column, each day */
+"cumulative" | 
+/**  From started to done (cycle time) and from added to done (lead time), per card */
+"cycleTime";
 
 /**  A folder inside a project. Folders nest via `parent_id`. */
 export type Folder = {
@@ -689,6 +789,18 @@ export type KanbanCard = {
 	priority?: Priority | null,
 	/**  Cards on this board that must be done before this one can be */
 	blockedBy?: string[],
+	/**  The lines of the board's Definition of Done this card meets */
+	doneChecks?: string[],
+	/**  An epic: a large piece of work other cards belong to (`epic_id`) */
+	isEpic?: boolean,
+	/**  The epic this card is part of */
+	epicId?: string | null,
+	/**  The release it goes out with */
+	releaseId?: string | null,
+	/**  The lines of the board's Definition of Ready this card meets */
+	readyChecks?: string[],
+	/**  Moved to done without meeting the whole Definition of Done (someone chose to) */
+	doneAnyway?: boolean,
 };
 
 export type KanbanColumn = {
@@ -700,6 +812,8 @@ export type KanbanColumn = {
 	icon?: KanbanIcon | null,
 	/**  Cards in this column count as done (e.g. "Done", "Archived"). */
 	done?: boolean,
+	/**  At most this many cards in it at a time (work in progress); none: no limit */
+	wipLimit?: number | null,
 	cards: KanbanCard[],
 };
 
@@ -722,6 +836,14 @@ export type KanbanDoc = {
 	nextNumber?: number | null,
 	/**  Sprints, in the order they are planned. A card without a sprint is in the backlog. */
 	sprints?: Sprint[],
+	/**  Scrum: what the product is heading for, the commitment of the Product Backlog */
+	productGoal?: string | null,
+	/**  Scrum: what a card must meet to be done, the commitment of the Increment (one line each) */
+	definitionOfDone?: string[],
+	/**  Scrum: what a card must meet to be taken into a sprint (refined enough), one line each */
+	definitionOfReady?: string[],
+	/**  Releases: what goes out when (cards and epics are planned into one) */
+	releases?: Release[],
 };
 
 /**
@@ -788,6 +910,14 @@ export type Me = {
 export type Member = {
 	user: User,
 	role: Role,
+	/**  Their accountability in the Scrum Team, if the project uses Scrum */
+	scrumRole?: ScrumRole | null,
+};
+
+/**  A block on another board of the project: one model over several diagrams. */
+export type ModelRef = {
+	documentId: string,
+	nodeId: string,
 };
 
 export type Node = {
@@ -830,6 +960,15 @@ export type Node = {
 	 *  One or two per board at most, or nothing stands out.
 	 */
 	focal?: boolean | null,
+	/**  Only for `Interaction`: the diagram it stands for, and its drawing as last seen */
+	diagramRef?: DiagramRef | null,
+	/**  Only for `Timing`: its lifelines, their states and when they change */
+	timing?: TimingData | null,
+	/**
+	 *  For a lifeline, an instance or an object: the class (on a class diagram of the
+	 *  project) it is one of; its name follows that class
+	 */
+	modelRef?: ModelRef | null,
 };
 
 export type NodeColor = "white" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | "orange" | "teal" | "gray";
@@ -876,6 +1015,21 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
 "class" | 
 /**  Package: a frame with its name in a tab */
 "package" | 
+/**  Component: a box with the component icon in its corner */
+"component" | 
+/**  Interface a component provides: a ball (lollipop), the name under it */
+"interface" | 
+/**  Port: a small square on the edge of a component */
+"port" | 
+/**  Deployment node (server, device, environment): a 3D box that holds what runs on it */
+"deploynode" | 
+/**  Artifact (a file, a build, a database): a box with a page icon and «artifact» */
+"artifact" | 
+/**
+ *  An instance of a class: "name : Class" underlined, then `--`, then its values
+ *  ("total = 42"), one per line
+ */
+"instance" | 
 /**  Lifeline: a head with the name and a dashed line below it */
 "lifeline" | 
 /**  Activation bar on a lifeline */
@@ -884,6 +1038,16 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
 "fragment" | 
 /**  Destruction of a lifeline: a cross */
 "destroy" | 
+/**
+ *  An interaction use: a frame tagged "ref" with the name of another diagram
+ *  (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
+ */
+"interaction" | 
+/**
+ *  A timing diagram in one block: per lifeline its states, and a line stepping
+ *  between them over a time axis (`timing`); its name in `text`
+ */
+"timing" | 
 /**  A picture uploaded to the board (`image` is its file, `text` its name) */
 "image" | 
 /**  A line drawing from the icon set (`icon` has its shapes) */
@@ -1047,6 +1211,14 @@ export type Relation = {
 	onUpdate?: RefAction,
 };
 
+/**  A release: a version that goes out, by a date */
+export type Release = {
+	id: string,
+	name: string,
+	/**  `YYYY-MM-DD`; none: no date yet */
+	date?: string | null,
+};
+
 /**  One block of a report. */
 export type ReportBlock = {
 	type: "text",
@@ -1056,7 +1228,13 @@ export type ReportBlock = {
 	type: "budget",
 } & BudgetBlock | {
 	type: "burn",
-} & BurnBlock;
+} & BurnBlock | {
+	type: "cards",
+} & CardsBlock | {
+	type: "velocity",
+} & VelocityBlock | {
+	type: "flow",
+} & FlowBlock;
 
 /**  A report board. */
 export type ReportDoc = {
@@ -1074,6 +1252,15 @@ export type ReportPeriod =
 /**  Everything there is */
 { kind: "all" };
 
+export type RetroItem = {
+	id: string,
+	text: string,
+	/**  Who wrote it (their name then) */
+	author?: string | null,
+	/**  An action that became a card on the board */
+	cardId?: string | null,
+};
+
 /**
  *  What someone may do with a project or a board. Each role can do everything
  *  the ones before it can (`Role::Editor >= Role::Commenter`).
@@ -1090,6 +1277,12 @@ export type Role =
 "coOwner" | 
 /**  Edit, and decide who has access */
 "owner";
+
+/**
+ *  The three accountabilities of a Scrum Team (Scrum Guide 2020). Not access: a
+ *  role here gives no rights; it says who does what (one Product Owner).
+ */
+export type ScrumRole = "productOwner" | "scrumMaster" | "developer";
 
 /**  A board whose content matches a search (Cmd+K), with the matching text. */
 export type SearchHit = {
@@ -1134,6 +1327,23 @@ export type Sprint = {
 	completedOn?: string | null,
 	/**  How many cards were not done when it was completed (they moved on) */
 	carriedOver?: number | null,
+	/**  Sprint Planning: the hours each person has for it */
+	capacity?: SprintCapacity[],
+	/**  Sprint Retrospective: what went well, what to improve, and what to do about it */
+	retro?: SprintRetro | null,
+};
+
+/**  The hours someone has for a sprint (after days off and other work) */
+export type SprintCapacity = {
+	userId: string,
+	hours: number,
+};
+
+/**  What a sprint's retrospective brought up */
+export type SprintRetro = {
+	wentWell?: RetroItem[],
+	toImprove?: RetroItem[],
+	actions?: RetroItem[],
 };
 
 export type SprintState = 
@@ -1316,6 +1526,29 @@ export type TimeView =
 /**  Each session */
 "detailed";
 
+export type TimingChange = {
+	at: number,
+	state: string,
+};
+
+/**  A timing diagram: lifelines with their states over one time axis, from 0 to `end`. */
+export type TimingData = {
+	/**  The unit of time on the axis ("ms", "s", "min", "day") */
+	unit: string,
+	end: number,
+	lanes: TimingLane[],
+};
+
+/**  One lifeline of a timing diagram. */
+export type TimingLane = {
+	id: string,
+	name: string,
+	/**  Its states, top to bottom */
+	states: string[],
+	/**  When it goes into which state (the first: where it starts) */
+	changes: TimingChange[],
+};
+
 /**  A deleted board or project, which can be restored for 30 days. */
 export type TrashItem = {
 	id: string,
@@ -1336,6 +1569,16 @@ export type User = {
 	email: string,
 	name: string,
 	avatarUrl: string | null,
+};
+
+/**  How a kanban board's work went over the sprints: the points done in each completed one. */
+export type VelocityBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  How many of the last completed sprints; none: 6 */
+	count?: number | null,
 };
 
 /**  A saved state of a board, with its content. */

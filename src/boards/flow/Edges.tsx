@@ -6,6 +6,7 @@ import { SEQUENCE_KINDS } from "./diagrams/sequence";
 import { beginEdgeMove, beginEndDrag, beginLabelDrag, blurActive } from "./interactions";
 import { board, callColorOf, checkpoint, DEFAULT_CAPS, edgeLine, isFreeEnd, nodeById, selectEdge, setEdgeEnd, setEdgeLabel, setUi, ui, setEdgeLabelLive } from "./store";
 import { versionMark } from "../../workspace/workspace";
+import { arrowChar, compareSeq, halfway, messagesPlace } from "./uml/umlMessages";
 
 /**
  * The line of an edge, computed once and shared by everything that draws it (the
@@ -81,7 +82,8 @@ export const CAP_PATHS: Record<EdgeCap, string> = {
 /** SVG layer in screen space; the camera is applied via the <g transform>. */
 export function EdgesLayer() {
   const connectingPath = createMemo(() => {
-    const c = ui.connecting;
+    // While the kind of a new block is picked, the line stays where it was released
+    const c = ui.connecting ?? (ui.extending && { ...ui.extending, target: null });
     if (!c) return null;
     const from = nodeById(c.from);
     if (!from) return null;
@@ -206,9 +208,51 @@ export function EdgeLabels() {
         <>
           <EdgeLabel edge={e} />
           <EndLabels edge={e} />
+          <Show when={e.messages?.length}>
+            <EdgeMessages edge={e} />
+          </Show>
         </>
       )}
     </For>
+  );
+}
+
+/** Communication diagram: the numbered messages along a link, each with an arrow the way it goes */
+function EdgeMessages(p: { edge: FlowEdge }) {
+  const geom = useGeom(p.edge);
+  const mid = createMemo(() => {
+    const g = geom();
+    return g ? halfway(g.points) : null;
+  });
+  const OFFSET = { left: "translate(-10px, 0) translate(-100%, -50%)", right: "translate(10px, 0) translate(0, -50%)", above: "translate(0, -6px) translate(-50%, -100%)", below: "translate(0, 6px) translate(-50%, 0)" };
+  return (
+    <Show when={mid()}>
+      {(m) => {
+        const place = () => messagesPlace(m().dx, m().dy);
+        return (
+          <div
+            class="edge-messages"
+            classList={{ [place()]: true, selected: ui.selectedEdge === p.edge.id }}
+            style={{ transform: `translate(${m().x}px, ${m().y}px) ${OFFSET[place()]}` }}
+            title="Messages along this link: select the line, then Messages to edit them"
+            onPointerDown={(e) => {
+              if (e.button !== 0 || ui.spaceDown) return;
+              e.stopPropagation();
+              blurActive();
+              selectEdge(p.edge.id);
+            }}
+          >
+            <For each={[...(p.edge.messages ?? [])].sort((a, b) => compareSeq(a.seq, b.seq))}>
+              {(msg) => (
+                <div class="edge-message">
+                  <span class="edge-message-arrow">{msg.back ? arrowChar(-m().dx, -m().dy) : arrowChar(m().dx, m().dy)}</span> {msg.seq}: {msg.text}
+                </div>
+              )}
+            </For>
+          </div>
+        );
+      }}
+    </Show>
   );
 }
 

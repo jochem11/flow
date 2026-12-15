@@ -3,6 +3,10 @@
 // dragged between them and into order. And the dialogs for a sprint: its name
 // and dates (also to start it), and completing it.
 
+import { NotReadyChip, ProductGoal } from "./ScrumParts";
+import { EpicChip } from "./EpicParts";
+import { openRetro } from "./RetroDialog";
+import { newSprintReview } from "./review";
 import { colorClass, tintVars } from "../../core/colors";
 import { createSignal, For, Show } from "solid-js";
 import { canEdit } from "../../core/access";
@@ -98,7 +102,7 @@ function SprintDialog(p: { sprint: Sprint; start: boolean; onClose: () => void }
   const count = () => cardsIn(p.sprint.id).length;
   const save = (e: Event) => {
     e.preventDefault();
-    if (!name().trim()) return;
+    if (!name().trim() || (p.start && !goal().trim())) return;
     updateSprint(p.sprint.id, { name: name(), goal: goal().trim(), startDate: from() || null, endDate: to() || null });
     if (p.start) {
       startSprint(p.sprint.id);
@@ -165,14 +169,19 @@ function SprintDialog(p: { sprint: Sprint; start: boolean; onClose: () => void }
           </label>
         </div>
         <label>
-          <span>Goal</span>
+          <span>Sprint Goal{p.start ? "" : " (needed to start it)"}</span>
           <textarea class="kd-input sprint-goal-input" rows={3} value={goal()} placeholder="What should be done when this sprint ends?" onInput={(e) => setGoal(e.currentTarget.value)} />
         </label>
         <div class="sprint-form-actions">
           <button type="button" class="text-btn" onClick={p.onClose}>
             Cancel
           </button>
-          <button type="submit" class="text-btn primary" disabled={!name().trim()}>
+          <button
+            type="submit"
+            class="text-btn primary"
+            disabled={!name().trim() || (p.start && !goal().trim())}
+            title={p.start && !goal().trim() ? "A sprint starts with a Sprint Goal: why this sprint is worth doing" : undefined}
+          >
             {p.start ? "Start sprint" : "Save"}
           </button>
         </div>
@@ -188,13 +197,24 @@ function CompleteDialog(p: { sprint: Sprint; onClose: () => void }) {
   const others = () => plannedSprints().filter((s) => s.id !== p.sprint.id);
   // As in Jira: on to the next sprint when there is one
   const [moveTo, setMoveTo] = createSignal<string>(others()[0]?.id ?? "backlog");
+  const [retro, setRetro] = createSignal(true);
+  // A report of it, for the Sprint Review (on the server only: it reads the board there)
+  const [review, setReview] = createSignal(false);
+  const onServer = () => !!openDoc()?.role;
   const complete = () => {
     const target = moveTo();
+    const id = p.sprint.id;
+    const holdRetro = retro();
+    const makeReview = review() && onServer();
+    const sprint = { ...p.sprint };
     const name = p.sprint.name;
     const where = target === "backlog" ? "the backlog" : target === "new" ? "a new sprint" : (sprintById(target)?.name ?? "the backlog");
     const moved = completeSprint(p.sprint.id, target === "backlog" ? null : target);
     toast(moved ? `${name} completed: ${moved} ${moved === 1 ? "card" : "cards"} moved to ${where}` : `${name} completed`);
     p.onClose();
+    // The report opens in its own place; the retrospective is then in the Summary
+    if (makeReview) newSprintReview({ ...sprint, state: "done" });
+    else if (holdRetro) openRetro(id);
   };
   return (
     <Dialog title={`Complete ${p.sprint.name}`} onClose={p.onClose}>
@@ -222,6 +242,16 @@ function CompleteDialog(p: { sprint: Sprint; onClose: () => void }) {
             </select>
           </label>
         </Show>
+        <Show when={onServer()}>
+          <label class="sprint-check">
+            <input type="checkbox" checked={review()} onChange={(e) => setReview(e.currentTarget.checked)} />
+            <span>Make a Sprint Review report of it</span>
+          </label>
+        </Show>
+        <label class="sprint-check">
+          <input type="checkbox" checked={retro()} disabled={review()} onChange={(e) => setRetro(e.currentTarget.checked)} />
+          <span>Then hold the retrospective{review() ? " (from the Summary, after the review)" : ""}</span>
+        </label>
         <div class="sprint-form-actions">
           <button class="text-btn" onClick={p.onClose}>
             Cancel
@@ -274,6 +304,7 @@ export function KanbanBacklog() {
   };
   return (
     <div class="kanban-backlog" onDragEnd={endDrag}>
+      <ProductGoal />
       <For each={plannedSprints()}>{(s) => <List sprint={s} folded={folded().has(s.id)} onToggle={() => toggle(s.id)} />}</For>
       <List sprint={null} folded={folded().has(BACKLOG)} onToggle={() => toggle(BACKLOG)} />
     </div>
@@ -526,6 +557,8 @@ function Row(p: { card: KanbanCard; dropBefore: boolean; onOver: (firstHalf: boo
         <BlockedChip card={p.card} />
       </span>
       <DueChip card={p.card} />
+      <EpicChip card={p.card} />
+      <NotReadyChip card={p.card} />
       <Show when={p.card.points != null}>
         <span class="badge points-badge" title="Story points">
           {formatPoints(p.card.points!)} pt
@@ -549,7 +582,12 @@ function Row(p: { card: KanbanCard; dropBefore: boolean; onOver: (firstHalf: boo
         disabled={!canEdit()}
         draggable={false}
         onClick={(e) => e.stopPropagation()}
-        onChange={(e) => moveCardToColumn(p.card.id, e.currentTarget.value)}
+        onChange={(e) => {
+          const select = e.currentTarget;
+          moveCardToColumn(p.card.id, select.value);
+          // Not moved (yet): waiting for its Definition of Done, or cancelled
+          select.value = findCard(p.card.id)?.column.id ?? select.value;
+        }}
       >
         <For each={kanban.columns}>{(c) => <option value={c.id}>{c.title}</option>}</For>
       </select>

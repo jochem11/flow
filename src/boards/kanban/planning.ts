@@ -71,9 +71,11 @@ export interface CardFilter {
   labelId: string | null;
   priority: Priority | null;
   overdue: boolean;
+  /** Only an epic and the cards that are part of it */
+  epicId?: string | null;
 }
-export const NO_FILTER: CardFilter = { text: "", mine: null, labelId: null, priority: null, overdue: false };
-export const isFiltering = (f: CardFilter) => !!(f.text.trim() || f.mine || f.labelId || f.priority || f.overdue);
+export const NO_FILTER: CardFilter = { text: "", mine: null, labelId: null, priority: null, overdue: false, epicId: null };
+export const isFiltering = (f: CardFilter) => !!(f.text.trim() || f.mine || f.labelId || f.priority || f.overdue || f.epicId);
 
 export function matches(card: KanbanCard, f: CardFilter, done: boolean, now = today()): boolean {
   const text = f.text.trim().toLowerCase();
@@ -82,6 +84,7 @@ export function matches(card: KanbanCard, f: CardFilter, done: boolean, now = to
   if (f.labelId && !(card.labelIds ?? []).includes(f.labelId)) return false;
   if (f.priority && card.priority !== f.priority) return false;
   if (f.overdue && !isOverdue(card, done, now)) return false;
+  if (f.epicId && card.epicId !== f.epicId && card.id !== f.epicId) return false;
   return true;
 }
 

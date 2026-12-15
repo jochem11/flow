@@ -68,6 +68,20 @@ pub enum DiagramType {
     Activity,
     State,
     Whiteboard,
+    /// UML component diagram: components, the interfaces they provide and need, ports
+    Component,
+    /// UML deployment diagram: nodes (servers, devices) and what runs on them
+    Deployment,
+    /// UML package diagram: packages and how they depend on and import each other
+    Package,
+    /// UML object diagram: instances of classes at one moment, with their values
+    Object,
+    /// UML communication diagram: objects, their links, and numbered messages along them
+    Communication,
+    /// UML interaction overview: an activity flow whose steps are interactions (other diagrams)
+    Interaction,
+    /// UML timing diagram: lifelines and their states over time
+    Timing,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -123,6 +137,23 @@ pub enum NodeKind {
     /// Package: a frame with its name in a tab
     Package,
 
+    // UML component and deployment diagrams
+    /// Component: a box with the component icon in its corner
+    Component,
+    /// Interface a component provides: a ball (lollipop), the name under it
+    Interface,
+    /// Port: a small square on the edge of a component
+    Port,
+    /// Deployment node (server, device, environment): a 3D box that holds what runs on it
+    Deploynode,
+    /// Artifact (a file, a build, a database): a box with a page icon and «artifact»
+    Artifact,
+
+    // UML object and communication diagrams
+    /// An instance of a class: "name : Class" underlined, then `--`, then its values
+    /// ("total = 42"), one per line
+    Instance,
+
     // UML sequence diagram
     /// Lifeline: a head with the name and a dashed line below it
     Lifeline,
@@ -132,6 +163,14 @@ pub enum NodeKind {
     Fragment,
     /// Destruction of a lifeline: a cross
     Destroy,
+    // UML interaction overview
+    /// An interaction use: a frame tagged "ref" with the name of another diagram
+    /// (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
+    Interaction,
+    // UML timing diagram
+    /// A timing diagram in one block: per lifeline its states, and a line stepping
+    /// between them over a time axis (`timing`); its name in `text`
+    Timing,
     // Content
     /// A picture uploaded to the board (`image` is its file, `text` its name)
     Image,
@@ -212,6 +251,67 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub focal: Option<bool>,
+    /// Only for `Interaction`: the diagram it stands for, and its drawing as last seen
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub diagram_ref: Option<DiagramRef>,
+    /// Only for `Timing`: its lifelines, their states and when they change
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub timing: Option<TimingData>,
+    /// For a lifeline, an instance or an object: the class (on a class diagram of the
+    /// project) it is one of; its name follows that class
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub model_ref: Option<ModelRef>,
+}
+
+/// A block on another board of the project: one model over several diagrams.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelRef {
+    pub document_id: String,
+    pub node_id: String,
+}
+
+/// A timing diagram: lifelines with their states over one time axis, from 0 to `end`.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingData {
+    /// The unit of time on the axis ("ms", "s", "min", "day")
+    pub unit: String,
+    pub end: f64,
+    pub lanes: Vec<TimingLane>,
+}
+
+/// One lifeline of a timing diagram.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingLane {
+    pub id: String,
+    pub name: String,
+    /// Its states, top to bottom
+    pub states: Vec<String>,
+    /// When it goes into which state (the first: where it starts)
+    pub changes: Vec<TimingChange>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TimingChange {
+    pub at: f64,
+    pub state: String,
+}
+
+/// Another diagram (a flow board) shown in a block, with its drawing as last seen
+/// (refreshed when the board opens), so exports need nothing else.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagramRef {
+    pub document_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub svg: Option<String>,
 }
 
 /// A chart board on another board.
@@ -343,6 +443,24 @@ pub struct Edge {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub end_label: Option<String>,
+    /// Communication diagram: the messages sent along this link, in order ("1", "1.1", ...)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub messages: Option<Vec<EdgeMessage>>,
+}
+
+/// A message along a link of a communication diagram: its number, what it says, and
+/// whether it goes the other way (from `to` to `from`)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeMessage {
+    pub id: String,
+    /// "1", "2", "2.1": the order they are sent in
+    pub seq: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub back: bool,
 }
 
 /// Where an edge label sits relative to the line. On a vertical part of the

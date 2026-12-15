@@ -7,7 +7,7 @@ import { createMemo, createSignal, For, Match, Show, Switch, type JSX } from "so
 import type { ReportBlock, ReportPeriod, TimeFilters, TimeGroup, TimeView } from "../../core/types";
 import { formatHours } from "../kanban/kanban";
 import { MarkdownView, onMarkdownKeyDown } from "../../ui/markdown/Markdown";
-import { IconChart, IconClock, IconSummary, IconText } from "../../ui/icons";
+import { IconChart, IconClock, IconKanban, IconSummary, IconText } from "../../ui/icons";
 import { GROUP_NAMES, HOUR, pieces, startOfWeek, summarize, totalMs, type Filters } from "../../workspace/time/sums";
 import { Detailed, FilterSelect, filterOptions, GROUPS, hrs, openCardOf, pct, Summary, TimeChart, Totals, Weekly } from "../../workspace/time/views";
 import { PeriodPicker, periodRange, PRESETS } from "./period";
@@ -15,6 +15,8 @@ import { report, uid, updateBlock } from "./store";
 import { effectivePeriod, useNow, useTimeData } from "./timeData";
 import { budgetState } from "./budget";
 import { BurnBlockSettings, BurnBlockView, burnTitle } from "./burnBlock";
+import { CardsBlockSettings, CardsBlockView, cardsTitle } from "./cardsBlock";
+import { FlowBlockSettings, FlowBlockView, flowTitle, VelocityBlockSettings, VelocityBlockView, velocityTitle } from "./insightBlocks";
 
 export type BlockType = ReportBlock["type"];
 export type BlockOf<T extends BlockType> = Extract<ReportBlock, { type: T }>;
@@ -369,6 +371,33 @@ export const BLOCKS: { [T in BlockType]?: BlockKind<T> } = {
     title: burnTitle,
     View: BurnBlockView,
     Settings: BurnBlockSettings,
+  },
+  cards: {
+    label: "Cards",
+    description: "The cards of a sprint: what got done (the Increment), what did not",
+    icon: IconKanban,
+    make: () => ({ type: "cards", id: uid(), title: "", show: "done" }),
+    title: cardsTitle,
+    View: CardsBlockView,
+    Settings: CardsBlockSettings,
+  },
+  velocity: {
+    label: "Velocity",
+    description: "The points done in each completed sprint, and what the next can take on",
+    icon: IconChart,
+    make: () => ({ type: "velocity", id: uid(), title: "" }),
+    title: velocityTitle,
+    View: VelocityBlockView,
+    Settings: VelocityBlockSettings,
+  },
+  flow: {
+    label: "Flow",
+    description: "Cumulative flow of a kanban board, or how long cards take to get done",
+    icon: IconSummary,
+    make: () => ({ type: "flow", id: uid(), title: "", show: "cumulative" }),
+    title: flowTitle,
+    View: FlowBlockView,
+    Settings: FlowBlockSettings,
   },
 };
 

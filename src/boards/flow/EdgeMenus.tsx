@@ -1,10 +1,12 @@
 // The parts of the edge bar: line styles, arrowheads, UML relations, label sides, end texts.
 
-import { For, type JSX } from "solid-js";
-import type { EdgeCap, EdgeStyle, FlowEdge, LabelSide, LinePattern } from "../../core/types";
-import { checkpoint, DEFAULT_CAPS, setEdgeProps, setEndLabel } from "./store";
+import { For, Show, type JSX } from "solid-js";
+import type { EdgeCap, EdgeMessage, EdgeStyle, FlowEdge, LabelSide, LinePattern } from "../../core/types";
+import { board, checkpoint, DEFAULT_CAPS, nodeById, setEdgeMessages, setEdgeProps, setEndLabel, uid } from "./store";
+import { nextSeq } from "./uml/umlMessages";
+import { instanceParts } from "./uml/umlInstance";
 import { Menu } from "../../ui/Menu";
-import { IconCap, IconEndLabels, IconCurved, IconElbow, IconStraight } from "../../ui/icons";
+import { IconCap, IconEndLabels, IconMessages, IconTrash, IconCurved, IconElbow, IconStraight } from "../../ui/icons";
 
 export const STYLES: { style: EdgeStyle; title: string; icon: () => JSX.Element }[] = [
   { style: "curved", title: "Curved", icon: IconCurved },
@@ -41,6 +43,14 @@ export const RELATIONS: Relation[][] = [
   [
     { name: "Include", hint: "use case", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«include»" } },
     { name: "Extend", hint: "use case", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«extend»" } },
+  ],
+  [
+    { name: "Provides", hint: "interface", props: { pattern: "solid", startCap: "none", endCap: "none" } },
+    { name: "Requires", hint: "uses an interface", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«use»" } },
+    { name: "Deploy", hint: "runs on a node", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«deploy»" } },
+    { name: "Manifest", hint: "artifact of a component", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«manifest»" } },
+    { name: "Communication path", hint: "between nodes", props: { pattern: "solid", startCap: "none", endCap: "none" } },
+    { name: "Import", hint: "package", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«import»" } },
   ],
   [
     { name: "Synchronous message", hint: "sequence", props: { pattern: "solid", startCap: "none", endCap: "arrow", style: "straight" } },
@@ -91,6 +101,92 @@ export function EndLabelsMenu(p: { edge: FlowEdge }) {
           {field("start")}
           {field("end")}
         </>
+      )}
+    </Menu>
+  );
+}
+
+/** The short name of a block at an end of a link: its own name, else its class */
+function endName(id: string): string {
+  const n = nodeById(id);
+  if (!n) return "?";
+  const p = instanceParts(n.text);
+  return p.name || (p.className ? `:${p.className}` : n.text.split("\n")[0].trim() || "?");
+}
+
+/**
+ * Communication diagram: the messages along a link, numbered in the order they are
+ * sent over the whole diagram (1, 1.1, 2…). Each goes the way of the line, or back.
+ */
+export function MessagesMenu(p: { edge: FlowEdge }) {
+  // By id, in the order they were added: a row stays while its message is typed in
+  const ids = () => (p.edge.messages ?? []).map((m) => m.id);
+  const byId = (id: string) => (p.edge.messages ?? []).find((m) => m.id === id);
+  const change = (id: string, changes: Partial<EdgeMessage>) => setEdgeMessages(p.edge.id, (p.edge.messages ?? []).map((m) => (m.id === id ? { ...m, ...changes } : m)));
+  const add = () => {
+    checkpoint();
+    setEdgeMessages(p.edge.id, [...(p.edge.messages ?? []), { id: uid(), seq: nextSeq(board.edges), text: "" }]);
+    // Into its text, to type it
+    queueMicrotask(() => [...document.querySelectorAll<HTMLInputElement>(".message-row .message-text")].pop()?.focus());
+  };
+  /** Where it goes (the way back: to the start of the line) */
+  const way = (back?: boolean) => `to ${endName(back ? p.edge.from : p.edge.to)}`;
+  return (
+    <Menu
+      button={(toggle, open) => (
+        <button class="icon-btn" classList={{ pressed: open() }} title="Messages along this link (communication diagram)" onClick={toggle}>
+          <IconMessages />
+        </button>
+      )}
+    >
+      {() => (
+        <div class="messages-menu">
+          <div class="menu-title">Messages</div>
+          <Show when={ids().length} fallback={<p class="menu-note">None yet: each message gets a number in the order they are sent.</p>}>
+            <For each={ids()}>
+              {(id) => {
+                const m = () => byId(id) ?? { id, seq: "", text: "" };
+                return (
+                  <div class="message-row">
+                    <input class="rename-input message-seq" value={m().seq} aria-label="Number" onFocus={checkpoint} onInput={(e) => change(id, { seq: e.currentTarget.value })} />
+                    <input
+                      class="rename-input message-text"
+                      value={m().text}
+                      placeholder="placeOrder()"
+                      aria-label="Message"
+                      onFocus={checkpoint}
+                      onInput={(e) => change(id, { text: e.currentTarget.value })}
+                      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                    />
+                    <button
+                      class="text-btn message-way"
+                      title="Which way it is sent: click to turn it around"
+                      onClick={() => {
+                        checkpoint();
+                        change(id, { back: !m().back || undefined });
+                      }}
+                    >
+                      {way(m().back)}
+                    </button>
+                    <button
+                      class="icon-btn small"
+                      title="Remove this message"
+                      onClick={() => {
+                        checkpoint();
+                        setEdgeMessages(p.edge.id, (p.edge.messages ?? []).filter((x) => x.id !== id));
+                      }}
+                    >
+                      <IconTrash />
+                    </button>
+                  </div>
+                );
+              }}
+            </For>
+          </Show>
+          <button class="menu-item" onClick={add}>
+            Add message {nextSeq(board.edges)}
+          </button>
+        </div>
       )}
     </Menu>
   );

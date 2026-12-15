@@ -14,6 +14,8 @@ pub mod flow_svg;
 pub mod folders;
 pub mod import;
 pub mod mermaid;
+pub mod model;
 pub mod models;
 pub mod sql_import;
+pub mod timing;
 pub mod uml;

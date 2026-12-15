@@ -6,6 +6,7 @@ import { addChartBlock, addNewChartBlock, docsOf, openDoc } from "../../workspac
 import type { NodeKind } from "../../core/types";
 import { board, setUi, ui, type Tool } from "./store";
 import { boardTypeOf, offersTool, type BoardType } from "../../workspace/boardTypes";
+import { stepKindsOf } from "./blockKinds";
 import {
   IconChart,
   IconUml,
@@ -86,12 +87,28 @@ const UML: { title: string; items: { kind: NodeKind; label: string }[] }[] = [
     ],
   },
   {
+    title: "Object and communication",
+    items: [{ kind: "instance", label: "Instance (object)" }],
+  },
+  {
+    title: "Component and deployment",
+    items: [
+      { kind: "component", label: "Component" },
+      { kind: "interface", label: "Interface (provided)" },
+      { kind: "port", label: "Port (put it on the border of a component)" },
+      { kind: "deploynode", label: "Node (server, device)" },
+      { kind: "artifact", label: "Artifact" },
+    ],
+  },
+  {
     title: "Sequence",
     items: [
       { kind: "lifeline", label: "Lifeline" },
       { kind: "activation", label: "Activation" },
       { kind: "fragment", label: "Fragment (alt, loop, opt)" },
       { kind: "destroy", label: "Destroy" },
+      { kind: "interaction", label: "Interaction use (ref)" },
+      { kind: "timing", label: "Timing diagram" },
     ],
   },
 ];
@@ -167,6 +184,20 @@ const ALL_TOOLS = new Map<Tool, ToolDef>([
   ...GROUPS.flat().map((t): [Tool, ToolDef] => [t.tool, t]),
   ...UML.flatMap((g) => g.items).map((i): [Tool, ToolDef] => [i.kind, { tool: i.kind, label: i.label, key: "", icon: () => UML_ICONS[i.kind]!() }]),
 ]);
+
+/** A kind of block a step can be on this board, as its toolbar shows it */
+export interface StepKind {
+  kind: NodeKind;
+  label: string;
+  icon: () => JSX.Element;
+}
+
+/** The kinds of block a step can be on the open board (see blockKinds.ts) */
+export const blockKinds = (): StepKind[] =>
+  stepKindsOf(currentFlowType()).flatMap(({ kind, label }) => {
+    const def = ALL_TOOLS.get(kind);
+    return def ? [{ kind, label: label ?? def.label, icon: def.icon }] : [];
+  });
 
 /** A typed board's toolbar: select, then the type's own groups, with their names on that board. */
 function typedGroups(type: BoardType): ToolDef[][] {

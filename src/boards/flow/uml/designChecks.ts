@@ -5,6 +5,9 @@
 // Pure: the board in, the problems out.
 
 import { parseClass } from "./classModel";
+import { instanceParts } from "./umlInstance";
+import { seqProblems } from "./umlMessages";
+import { timingProblems } from "./timing";
 import type { DiagramType, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
 
 export interface DesignProblem {
@@ -16,7 +19,7 @@ export interface DesignProblem {
 }
 
 /** Blocks that are steps of a flow: they are meant to be joined by lines */
-const STEPS: NodeKind[] = ["box", "diamond", "pill", "start", "end", "bar", "flowfinal", "object", "sendsignal", "receivesignal", "timeevent", "usecase", "actor", "topic"];
+const STEPS: NodeKind[] = ["box", "diamond", "pill", "start", "end", "bar", "flowfinal", "object", "sendsignal", "receivesignal", "timeevent", "usecase", "actor", "topic", "interaction"];
 /** Frames that group blocks */
 const GROUPS: NodeKind[] = ["section", "lanes", "boundary", "package"];
 
@@ -67,7 +70,13 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (focal.length > MAX_FOCAL)
     out.push({ nodeIds: focal.map((n) => n.id), level: "tip", message: `${focal.length} blocks are in focus: one or two stand out, more do not` });
 
+  if (type === "component" || type === "deployment" || type === "package") return checkArchitecture(nodes, lines, type, out, degree);
   if (type === "class") return checkClasses(nodes, out);
+  if (type === "object" || type === "communication") return checkInstances(nodes, lines, type, out, degree);
+  if (type === "timing") {
+    for (const n of nodes.filter((x) => x.kind === "timing" && x.timing)) for (const message of timingProblems(n.timing!)) out.push({ nodeIds: [n.id], level: "warning", message });
+    return out;
+  }
   if (type === "sequence") return checkSequence(nodes, edges, out);
 
   const steps = nodes.filter((n) => STEPS.includes(n.kind));
@@ -79,7 +88,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
     }
   }
 
-  if (type === "flowchart" || type === "activity" || type === "state") {
+  if (type === "flowchart" || type === "activity" || type === "state" || type === "interaction") {
     for (const n of steps) {
       const o = outs.get(n.id) ?? [];
       const i = ins.get(n.id) ?? [];
@@ -93,6 +102,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
       if (n.kind === "start" && i.length) out.push({ nodeIds: [n.id], level: "warning", message: "A line goes into the start" });
       if ((n.kind === "end" || n.kind === "flowfinal") && o.length) out.push({ nodeIds: [n.id], level: "warning", message: "A line leaves an end" });
       // A choice in a state machine has its conditions on its lines, not in it
+      if (n.kind === "interaction" && !n.text.trim() && !n.diagramRef) out.push({ nodeIds: [n.id], level: "tip", message: "An interaction stands for no diagram: pick one under Diagram, or give it a name" });
       if (!n.text.trim() && ["box", "diamond", "pill", "usecase"].includes(n.kind) && !(type === "state" && n.kind === "diamond"))
         out.push({
           nodeIds: [n.id],
@@ -144,6 +154,117 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (!groups.length && loose.length > MAX_PER_GROUP * 2 && type !== "mindmap")
     out.push({ nodeIds: [], level: "tip", message: `${loose.length} blocks without sections: grouping them helps the eye` });
 
+  return out;
+}
+
+/** Object and communication diagrams: each instance says its class, its values are
+ *  "name = value", it is linked to something; messages are numbered without gaps */
+function checkInstances(nodes: FlowNode[], lines: FlowEdge[], type: DiagramType, out: DesignProblem[], degree: (id: string) => number): DesignProblem[] {
+  const instances = nodes.filter((n) => n.kind === "instance");
+  const seen = new Map<string, FlowNode>();
+  for (const n of instances) {
+    const p = instanceParts(n.text);
+    if (!p.head) out.push({ nodeIds: [n.id], level: "warning", message: "An instance has no name or class" });
+    else if (!p.className) out.push({ nodeIds: [n.id], level: "tip", message: `Say the class of ${name(n)}: “${p.name} : Class”` });
+    if (type === "object") {
+      const loose = p.slots.filter((s) => !s.includes("="));
+      if (loose.length) out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} has a value without “=”: write “${loose[0]} = …”` });
+    }
+    // Two of the same name are the same object (anonymous ones are allowed twice)
+    if (p.name) {
+      const key = `${p.name}:${p.className}`.toLowerCase();
+      const twin = seen.get(key);
+      if (twin) out.push({ nodeIds: [twin.id, n.id], level: "warning", message: `There are two called ${name(n)}` });
+      else seen.set(key, n);
+    }
+    if (lines.length && degree(n.id) === 0) out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} is linked to nothing` });
+  }
+  if (type === "communication") {
+    const byId = new Map(lines.map((e) => [e.id, e]));
+    for (const p of seqProblems(lines)) out.push({ nodeIds: [...new Set(p.edgeIds.flatMap((id) => [byId.get(id)!.from, byId.get(id)!.to]))], level: "warning", message: p.message });
+    if (lines.length && !lines.some((e) => e.messages?.length))
+      out.push({ nodeIds: [], level: "tip", message: "No link carries a message yet: select a link, then Messages" });
+    for (const e of lines) for (const m of e.messages ?? []) if (!m.text.trim()) out.push({ nodeIds: [e.from, e.to], level: "tip", message: `Message ${m.seq || "?"} says nothing` });
+  }
+  return out;
+}
+
+/** Component, deployment and package diagrams: names, what provides an interface, what runs where, circles of dependencies */
+function checkArchitecture(nodes: FlowNode[], lines: FlowEdge[], type: DiagramType, out: DesignProblem[], degree: (id: string) => number): DesignProblem[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const named = (kind: FlowNode["kind"], what: string) => {
+    for (const n of nodes.filter((x) => x.kind === kind)) if (!n.text.trim()) out.push({ nodeIds: [n.id], level: "warning", message: `${what} has no name` });
+    // The same name twice: one of them is meant, or they need telling apart
+    const seen = new Map<string, FlowNode>();
+    for (const n of nodes.filter((x) => x.kind === kind && x.text.trim())) {
+      const key = n.text.trim().split("\n")[0].toLowerCase();
+      const twin = seen.get(key);
+      if (twin) out.push({ nodeIds: [twin.id, n.id], level: "warning", message: `There are two called ${name(n)}` });
+      else seen.set(key, n);
+    }
+  };
+
+  if (type === "component") {
+    named("component", "A component");
+    named("interface", "An interface");
+    for (const n of nodes.filter((x) => x.kind === "component" && degree(x.id) === 0))
+      out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} provides and uses nothing: join it to the interfaces it provides or needs` });
+    for (const i of nodes.filter((x) => x.kind === "interface")) {
+      const at = lines.filter((e) => e.from === i.id || e.to === i.id);
+      if (!at.length) out.push({ nodeIds: [i.id], level: "tip", message: `${Name(i)} is joined to nothing` });
+      // Provided: a solid line to it; needed: a dashed «use» line. Only needs and nothing provides it:
+      else if (at.every((e) => e.pattern === "dashed")) out.push({ nodeIds: [i.id], level: "warning", message: `Nothing provides ${name(i)}: join the component that does with a solid line` });
+    }
+    // A port belongs on the border of a component
+    for (const p of nodes.filter((x) => x.kind === "port")) {
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      const onBorder = nodes.some(
+        (c) => c.kind === "component" && cx >= c.x - 10 && cx <= c.x + c.w + 10 && cy >= c.y - 10 && cy <= c.y + c.h + 10 && !(cx > c.x + 10 && cx < c.x + c.w - 10 && cy > c.y + 10 && cy < c.y + c.h - 10),
+      );
+      if (!onBorder) out.push({ nodeIds: [p.id], level: "tip", message: "A port goes on the border of a component" });
+    }
+  }
+
+  if (type === "deployment") {
+    named("deploynode", "A node");
+    // What runs somewhere is inside the node it runs on
+    for (const n of nodes.filter((x) => (x.kind === "artifact" || x.kind === "component") && !x.parent))
+      out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} does not run on a node: put it inside the node it is deployed to` });
+    for (const n of nodes.filter((x) => x.kind === "deploynode" && !nodes.some((c) => c.parent === x.id)))
+      out.push({ nodeIds: [n.id], level: "tip", message: `Nothing runs on ${name(n)} yet` });
+  }
+
+  if (type === "package") {
+    named("package", "A package");
+    // Packages that depend on each other in a circle: neither can change alone
+    const deps = new Map<string, string[]>();
+    for (const e of lines) {
+      const a = byId.get(e.from);
+      const b = byId.get(e.to);
+      if (a?.kind === "package" && b?.kind === "package" && a.id !== b.id) deps.set(a.id, [...(deps.get(a.id) ?? []), b.id]);
+    }
+    const reported = new Set<string>();
+    for (const start of deps.keys()) {
+      const path: string[] = [];
+      const walk = (id: string): string[] | null => {
+        if (path.includes(id)) return path.slice(path.indexOf(id));
+        path.push(id);
+        for (const next of deps.get(id) ?? []) {
+          const loop = walk(next);
+          if (loop) return loop;
+        }
+        path.pop();
+        return null;
+      };
+      const loop = walk(start);
+      const key = loop && [...loop].sort().join("|");
+      if (loop && key && !reported.has(key)) {
+        reported.add(key);
+        out.push({ nodeIds: loop, level: "warning", message: `${loop.map((id) => name(byId.get(id)!)).join(" → ")} → ${name(byId.get(loop[0])!)}: packages that depend on each other in a circle cannot change on their own` });
+      }
+    }
+  }
   return out;
 }
 
