@@ -78,6 +78,8 @@ pub enum DiagramType {
     Object,
     /// UML communication diagram: objects, their links, and numbered messages along them
     Communication,
+    /// UML interaction overview: an activity flow whose steps are interactions (other diagrams)
+    Interaction,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -159,6 +161,10 @@ pub enum NodeKind {
     Fragment,
     /// Destruction of a lifeline: a cross
     Destroy,
+    // UML interaction overview
+    /// An interaction use: a frame tagged "ref" with the name of another diagram
+    /// (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
+    Interaction,
     // Content
     /// A picture uploaded to the board (`image` is its file, `text` its name)
     Image,
@@ -239,6 +245,21 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub focal: Option<bool>,
+    /// Only for `Interaction`: the diagram it stands for, and its drawing as last seen
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub diagram_ref: Option<DiagramRef>,
+}
+
+/// Another diagram (a flow board) shown in a block, with its drawing as last seen
+/// (refreshed when the board opens), so exports need nothing else.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagramRef {
+    pub document_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub svg: Option<String>,
 }
 
 /// A chart board on another board.

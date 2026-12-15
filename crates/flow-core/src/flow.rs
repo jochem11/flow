@@ -344,6 +344,7 @@ mod tests {
             chart: None,
             person: None,
             focal: None,
+            diagram_ref: None,
         }
     }
 

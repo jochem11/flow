@@ -57,6 +57,7 @@ export type {
   BudgetBlock,
   BurnBlock,
   EdgeMessage,
+  DiagramRef,
   CardsBlock,
   VelocityBlock,
   FlowBlock,

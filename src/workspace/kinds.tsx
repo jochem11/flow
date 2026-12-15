@@ -39,6 +39,7 @@ const TYPE_ICONS: Record<BoardTypeId, () => JSX.Element> = {
   package: UML_ICONS.package!,
   object: UML_ICONS.instance!,
   communication: IconCommunication,
+  interaction: UML_ICONS.interaction!,
   state: IconPill,
   whiteboard: IconSection,
   text: IconText,

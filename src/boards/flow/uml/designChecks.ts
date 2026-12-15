@@ -18,7 +18,7 @@ export interface DesignProblem {
 }
 
 /** Blocks that are steps of a flow: they are meant to be joined by lines */
-const STEPS: NodeKind[] = ["box", "diamond", "pill", "start", "end", "bar", "flowfinal", "object", "sendsignal", "receivesignal", "timeevent", "usecase", "actor", "topic"];
+const STEPS: NodeKind[] = ["box", "diamond", "pill", "start", "end", "bar", "flowfinal", "object", "sendsignal", "receivesignal", "timeevent", "usecase", "actor", "topic", "interaction"];
 /** Frames that group blocks */
 const GROUPS: NodeKind[] = ["section", "lanes", "boundary", "package"];
 
@@ -83,7 +83,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
     }
   }
 
-  if (type === "flowchart" || type === "activity" || type === "state") {
+  if (type === "flowchart" || type === "activity" || type === "state" || type === "interaction") {
     for (const n of steps) {
       const o = outs.get(n.id) ?? [];
       const i = ins.get(n.id) ?? [];
@@ -97,6 +97,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
       if (n.kind === "start" && i.length) out.push({ nodeIds: [n.id], level: "warning", message: "A line goes into the start" });
       if ((n.kind === "end" || n.kind === "flowfinal") && o.length) out.push({ nodeIds: [n.id], level: "warning", message: "A line leaves an end" });
       // A choice in a state machine has its conditions on its lines, not in it
+      if (n.kind === "interaction" && !n.text.trim() && !n.diagramRef) out.push({ nodeIds: [n.id], level: "tip", message: "An interaction stands for no diagram: pick one under Diagram, or give it a name" });
       if (!n.text.trim() && ["box", "diamond", "pill", "usecase"].includes(n.kind) && !(type === "state" && n.kind === "diamond"))
         out.push({
           nodeIds: [n.id],

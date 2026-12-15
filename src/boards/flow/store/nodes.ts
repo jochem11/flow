@@ -52,7 +52,12 @@ export const SIZES: Record<NodeKind, { w: number; h: number }> = {
   artifact: { w: 180, h: 80 },
   // UML object and communication
   instance: { w: 200, h: 100 },
+  // UML interaction overview
+  interaction: { w: 280, h: 180 },
 };
+
+/** An interaction use this tall or more shows its diagram's drawing (as in the export, flow_svg.rs) */
+export const INTERACTION_DRAWN = 120;
 
 /** Smallest size when resizing. Bars and activations are thin on purpose. */
 export function minSize(kind: NodeKind) {
@@ -118,6 +123,7 @@ const DEFAULT_COLOR: Record<NodeKind, NodeColor> = {
   deploynode: "white",
   artifact: "white",
   instance: "white",
+  interaction: "white",
 };
 
 /** Text a new node starts with, so it shows how the shape is meant to be filled in. */

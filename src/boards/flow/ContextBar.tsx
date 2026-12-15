@@ -42,6 +42,7 @@ import { blockKinds, currentFlowType, type StepKind } from "./Toolbar";
 import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal, IconCheck } from "../../ui/icons";
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
+import { InteractionMenu } from "./uml/InteractionMenu";
 import { CapMenu, EndLabelsMenu, MessagesMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
 
@@ -144,6 +145,11 @@ export function ContextBar() {
   };
 
   /** The selected section (or other frame), if that is the only thing selected. */
+  const interaction = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "interaction" ? sel[0] : null;
+  };
+
   const frame = () => {
     const sel = selectedNodes();
     return sel.length === 1 && FRAMES.includes(sel[0].kind) ? sel[0] : null;
@@ -213,6 +219,14 @@ export function ContextBar() {
                   <IconRename />
                   <span>Rename</span>
                 </button>
+              )}
+            </Show>
+            <Show when={interaction()}>
+              {(n) => (
+                <>
+                  <InteractionMenu node={n()} />
+                  <span class="divider" />
+                </>
               )}
             </Show>
             <Show when={group()}>

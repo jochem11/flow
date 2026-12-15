@@ -757,3 +757,69 @@
   font-size: 12px;
   text-align: left;
 }
+
+/* ---------- an interaction use (interaction overview) ---------- */
+.interaction-body {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.interaction-tag {
+  position: absolute;
+  left: -0.75px;
+  top: -0.75px;
+  width: 40px;
+  height: 24px;
+  isolation: isolate;
+}
+.interaction-tag .outline-shape {
+  z-index: -1;
+}
+.interaction-tag b {
+  display: block;
+  padding: 4px 0 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.interaction-name {
+  padding: 6px 12px 0 48px;
+  min-height: 28px;
+  font-weight: 650;
+  text-align: center;
+}
+.interaction-name.alone {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px 0;
+}
+.interaction-drawing {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 8px 8px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+.interaction-drawing img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.interaction-menu {
+  width: min(300px, calc(100vw - 32px));
+}
+.interaction-menu .menu-note {
+  margin: 2px 10px 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.interaction-list {
+  max-height: 260px;
+  overflow-y: auto;
+}

@@ -200,6 +200,21 @@ export const BOARD_TYPES: BoardType[] = [
     hint: "Link the instances, then select a link and add its messages (1, 1.1, 2…) under Messages.",
   },
   {
+    id: "interaction",
+    kind: "flow",
+    diagram: "interaction",
+    label: "Interaction overview",
+    description: "A flow whose steps are other diagrams",
+    newName: "Interaction overview",
+    tools: [
+      [{ tool: "start", label: "Initial node" }, { tool: "interaction", label: "Interaction (ref)" }, { tool: "diamond", label: "Decision / merge" }, { tool: "bar" }, { tool: "end" }],
+      [{ tool: "comment" }, { tool: "label" }],
+      [{ tool: "line" }],
+    ],
+    umlLines: true,
+    hint: "Add a frame per interaction and pick the diagram it stands for under Diagram; join them like an activity.",
+  },
+  {
     id: "whiteboard",
     kind: "flow",
     diagram: "whiteboard",

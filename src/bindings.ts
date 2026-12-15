@@ -438,6 +438,15 @@ export type DiagramImport = {
 	skipped: string[],
 };
 
+/**
+ *  Another diagram (a flow board) shown in a block, with its drawing as last seen
+ *  (refreshed when the board opens), so exports need nothing else.
+ */
+export type DiagramRef = {
+	documentId: string,
+	svg?: string | null,
+};
+
 /**  The type of a flow board (see src/workspace/boardTypes.ts for what each shows). */
 export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usecase" | "activity" | "state" | "whiteboard" | 
 /**  UML component diagram: components, the interfaces they provide and need, ports */
@@ -449,7 +458,9 @@ export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usec
 /**  UML object diagram: instances of classes at one moment, with their values */
 "object" | 
 /**  UML communication diagram: objects, their links, and numbered messages along them */
-"communication";
+"communication" | 
+/**  UML interaction overview: an activity flow whose steps are interactions (other diagrams) */
+"interaction";
 
 /**
  *  The content of a document; each kind has its own data.
@@ -941,6 +952,8 @@ export type Node = {
 	 *  One or two per board at most, or nothing stands out.
 	 */
 	focal?: boolean | null,
+	/**  Only for `Interaction`: the diagram it stands for, and its drawing as last seen */
+	diagramRef?: DiagramRef | null,
 };
 
 export type NodeColor = "white" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | "orange" | "teal" | "gray";
@@ -1010,6 +1023,11 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
 "fragment" | 
 /**  Destruction of a lifeline: a cross */
 "destroy" | 
+/**
+ *  An interaction use: a frame tagged "ref" with the name of another diagram
+ *  (`text`), showing that diagram's drawing when it is linked (`diagram_ref`)
+ */
+"interaction" | 
 /**  A picture uploaded to the board (`image` is its file, `text` its name) */
 "image" | 
 /**  A line drawing from the icon set (`icon` has its shapes) */
