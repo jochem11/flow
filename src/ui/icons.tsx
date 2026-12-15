@@ -378,6 +378,16 @@ export const IconBacklog = () => (
     <path d="M4 13.5h16M4 18.5h10" />
   </Svg>
 );
+/** The roadmap: milestones on a line */
+export const IconRoadmap = () => (
+  <Svg size={16}>
+    <path d="M3 12h18" />
+    <path d="M7 12V7M14 12V5M19 12V8" />
+    <circle cx="7" cy="6" r="1.4" />
+    <circle cx="14" cy="4" r="1.4" />
+    <circle cx="19" cy="7" r="1.4" />
+  </Svg>
+);
 /** Refinement: playing cards (planning poker) */
 export const IconPoker = () => (
   <Svg size={16}>
