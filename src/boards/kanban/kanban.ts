@@ -778,6 +778,70 @@ export function reopenSprint(id: string) {
   touch();
 }
 
+// ---------- epics and releases ----------
+
+/** The epics on the board: large pieces of work other cards are part of */
+export const epics = () => allCards().filter((c) => c.isEpic);
+export const releases = () => kanban.releases ?? [];
+export const releaseById = (id: string | null | undefined) => (id ? releases().find((r) => r.id === id) : undefined);
+
+/** Makes a card an epic, or not; cards that were part of it no longer are */
+export function setEpic(cardId: string, isEpic: boolean) {
+  setKanban(
+    produce((board) => {
+      for (const card of board.columns.flatMap((c) => c.cards)) {
+        if (card.id === cardId) {
+          card.isEpic = isEpic || undefined;
+          if (isEpic) delete card.epicId;
+        } else if (!isEpic && card.epicId === cardId) delete card.epicId;
+      }
+    }),
+  );
+  touch();
+}
+
+/** The epic a card is part of (null: none) */
+export function setCardEpic(cardId: string, epicId: string | null) {
+  updateCard(cardId, { epicId: epicId ?? undefined });
+}
+
+/** The release a card (or an epic, and so its cards) goes out with (null: none) */
+export function setCardRelease(cardId: string, releaseId: string | null) {
+  updateCard(cardId, { releaseId: releaseId ?? undefined });
+}
+
+export function addRelease(name: string, date: string | null): string | null {
+  const n = name.trim();
+  if (!n) return null;
+  const id = uid();
+  setKanban("releases", (list) => [...(list ?? []), { id, name: n, date: date || undefined }]);
+  touch();
+  return id;
+}
+
+export function updateRelease(id: string, changes: { name?: string; date?: string | null }) {
+  setKanban(
+    "releases",
+    (r) => r.id === id,
+    produce((r) => {
+      if (changes.name !== undefined && changes.name.trim()) r.name = changes.name.trim();
+      if (changes.date !== undefined) r.date = changes.date || undefined;
+    }),
+  );
+  touch();
+}
+
+/** Deletes a release; its cards and epics no longer have one */
+export function deleteRelease(id: string) {
+  setKanban(
+    produce((board) => {
+      board.releases = (board.releases ?? []).filter((r) => r.id !== id);
+      for (const card of board.columns.flatMap((c) => c.cards)) if (card.releaseId === id) delete card.releaseId;
+    }),
+  );
+  touch();
+}
+
 // ---------- Sprint Planning and the Retrospective ----------
 
 /** The hours someone has for a sprint (none: not filled in) */

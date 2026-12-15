@@ -59,6 +59,7 @@ import { RichTextEditor } from "../text/RichTextEditor";
 import { Links } from "./CardLinks";
 import { PlanningFields } from "./PlanningFields";
 import { DodChecklist, ReadyChecklist } from "./ScrumParts";
+import { EpicFields } from "./EpicParts";
 import { openDod, openDor } from "./scrum";
 
 
@@ -181,6 +182,7 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                         <For each={possibleParents(p.cardId)}>{(c) => <option value={c.id}>{c.title}</option>}</For>
                       </select>
                     </Field>
+                    <EpicFields card={card()} />
                     <Labels card={card()} />
                     <Links card={card()} />
                     <Points card={card()} />

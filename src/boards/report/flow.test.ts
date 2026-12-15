@@ -22,13 +22,13 @@ const events = [
 ];
 
 describe("cumulative flow", () => {
-  it("counts the cards in each column at the end of each day, done first", () => {
+  it("counts the cards in each column at the end of each day, done first, then back through the board", () => {
     const f = cumulativeFlow(cols, events, { from: D, to: D + 4 * day });
     expect(f.days).toHaveLength(4);
     expect(f.series.map((s) => [s.column, s.counts])).toEqual([
       ["done", [0, 0, 0, 1]],
-      ["todo", [2, 1, 1, 0]],
       ["doing", [0, 1, 2, 1]],
+      ["todo", [2, 1, 1, 0]],
     ]);
   });
 });

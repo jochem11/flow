@@ -160,7 +160,11 @@ export function renderChart(doc: ChartDoc, width: number, height: number, t: The
     for (const item of legendItems) {
       const name = clip(item.name, 140, 12);
       const w = 18 + textWidth(name, 12) + 16;
-      if (x + w > width - 16) break;
+      // On to the next line when it does not fit (a narrow chart, many series)
+      if (x + w > width - 16 && x > 16) {
+        x = 16;
+        top += 18;
+      }
       out.push(
         item.key === "line"
           ? `<line x1="${x}" y1="${top + 6}" x2="${x + 12}" y2="${top + 6}" stroke="${item.color}" stroke-width="2" stroke-linecap="round"/>`
@@ -264,6 +268,9 @@ export function renderChart(doc: ChartDoc, width: number, height: number, t: The
     const groupW = groups * thick + (groups - 1) * 2;
     const oneSeries = series.length === 1 && !stacked;
     const labelAll = oneSeries && n <= 12;
+    // Totals over stacked bars only when they fit side by side (never a row of digits)
+    const maxTotal = stacked ? Math.max(0, ...doc.rows.map((r) => series.reduce((s, _, i) => s + Math.max(0, value(r, i) ?? 0), 0))) : 0;
+    const totalsFit = stacked && band >= textWidth(formatNumber(maxTotal), 11) + 8;
     const maxRow = oneSeries ? doc.rows.reduce((m, r, i) => ((value(r, 0) ?? -Infinity) > (value(doc.rows[m], 0) ?? -Infinity) ? i : m), 0) : -1;
     doc.rows.forEach((r, ri) => {
       const start = (horizontal ? plot.y : plot.x) + ri * band + (band - groupW) / 2;
@@ -287,7 +294,7 @@ export function renderChart(doc: ChartDoc, width: number, height: number, t: The
           const [y, h] = [b + gap, a - b - gap];
           out.push(`<path d="${i === lastIdx ? barPath(start, y, thick, h, "top") : `M${start},${y}h${thick}v${h}h${-thick}Z`}" fill="${colorOf(i)}"/>`);
         });
-        if (acc > 0) out.push(`<text x="${start + thick / 2}" y="${scale(acc) - 6}" text-anchor="middle" font-size="11" fill="${t.secondary}" ${FONT}>${formatNumber(acc)}</text>`);
+        if (acc > 0 && totalsFit) out.push(`<text x="${start + thick / 2}" y="${scale(acc) - 6}" text-anchor="middle" font-size="11" fill="${t.secondary}" ${FONT}>${formatNumber(acc)}</text>`);
         hits.push({ x: start - 6, y: plot.y, w: thick + 12, h: plot.h, title: r.label, rows: tipRows(r) });
         return;
       }

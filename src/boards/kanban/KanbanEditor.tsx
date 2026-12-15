@@ -16,6 +16,7 @@ import { KanbanBacklog, SprintDialogs } from "./KanbanBacklog";
 import { KanbanSummary } from "./KanbanSummary";
 import { KanbanPlanning } from "./KanbanPlanning";
 import { KanbanRefinement } from "./KanbanRefinement";
+import { KanbanRoadmap } from "./KanbanRoadmap";
 import { KanbanDaily } from "./KanbanDaily";
 import { RetroDialog } from "./RetroDialog";
 import {
@@ -47,6 +48,7 @@ import {
 import { formatPoints } from "./tickets";
 import { wip } from "./scrum";
 import { DodDialog } from "./ScrumParts";
+import { EpicChip } from "./EpicParts";
 import { activeTimer, now, startTimer, stopTimer, syncTimerWithBoard } from "./timer";
 import type { KanbanCard, KanbanColumn } from "../../core/types";
 import { openDoc, versionMark } from "../../workspace/workspace";
@@ -187,6 +189,9 @@ export function KanbanEditor() {
           </Match>
           <Match when={view() === "list"}>
             <KanbanList />
+          </Match>
+          <Match when={view() === "roadmap"}>
+            <KanbanRoadmap />
           </Match>
           <Match when={view() === "timeline"}>
             <KanbanTimeline />
@@ -535,6 +540,7 @@ function Card(p: { card: KanbanCard; columnId: string; index: number; indicator:
             <span class="ticket-key">{cardKey(p.card)}</span>
           </Show>
           <BlockedChip card={p.card} />
+          <EpicChip card={p.card} />
           <Show when={p.card.doneAnyway}>
             <span class="badge dod-skipped" title="Moved to done without meeting the whole Definition of Done">
               Not to DoD

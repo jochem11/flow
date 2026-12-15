@@ -11,7 +11,7 @@ const DAY = 86_400_000;
 export interface CumulativeFlow {
   /** The start of each day (local midnight) */
   days: number[];
-  /** Per column in board order (done ones first, so they sit at the bottom): its cards at the end of each day */
+  /** Per column, from the bottom of the chart up: done first, then back through the board (the last step nearest to done) */
   series: { column: string; title: string; done: boolean; counts: number[] }[];
 }
 
@@ -20,7 +20,7 @@ export function cumulativeFlow(columns: Pick<KanbanColumn, "id" | "title" | "don
   const where = new Map<string, string>();
   const days: number[] = [];
   for (let d = startOfDay(period.from); d < period.to; d = addDays(d, 1)) days.push(d);
-  const ordered = [...columns.filter((c) => c.done), ...columns.filter((c) => !c.done)];
+  const ordered = [...columns.filter((c) => c.done), ...columns.filter((c) => !c.done).reverse()];
   const counts = new Map(ordered.map((c) => [c.id, [] as number[]]));
   let i = 0;
   for (const day of days) {

@@ -77,7 +77,7 @@ export function VelocityBlockView(p: BlockProps<"velocity">) {
           <ReportChart doc={doc()} height={220} />
           <p class="report-burn-line">
             {list().length} completed {list().length === 1 ? "sprint" : "sprints"}
-            <Show when={fc() != null}> · the next sprint can take on about {formatPoints(fc()!)} points (the average of the last {Math.min(3, list().length)})</Show>
+            <Show when={fc() != null}> · the next sprint can take on about {formatPoints(fc()!)} points ({list().length === 1 ? "what the last one did" : `the average of the last ${Math.min(3, list().length)}`})</Show>
           </p>
         </section>
       </Show>
@@ -180,6 +180,7 @@ export function FlowBlockView(p: BlockProps<"flow">) {
               </div>
             </div>
             <Show when={times().length} fallback={<p class="muted">No card got done in this period.</p>}>
+              <div class="sum-table-wrap">
               <table class="sum-table">
                 <thead>
                   <tr>
@@ -206,6 +207,7 @@ export function FlowBlockView(p: BlockProps<"flow">) {
                   </For>
                 </tbody>
               </table>
+              </div>
             </Show>
           </section>
         </Show>

@@ -1179,3 +1179,174 @@
     flex-shrink: 0;
   }
 }
+
+/* Epics and the Roadmap (EpicParts.tsx, KanbanRoadmap.tsx) */
+.badge.epic-badge {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-color: color-mix(in srgb, #8e4ec6 45%, transparent);
+  color: #8e4ec6;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.badge.epic-badge.is-epic {
+  background: color-mix(in srgb, #8e4ec6 12%, transparent);
+  font-weight: 650;
+  cursor: default;
+}
+.kd-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.kanban-roadmap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roadmap-line {
+  padding: 18px 28px 34px;
+  box-shadow: none;
+}
+.roadmap-axis {
+  position: relative;
+  height: 2px;
+  margin-top: 30px;
+  background: var(--panel-border);
+}
+.roadmap-today,
+.roadmap-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.roadmap-today {
+  top: -26px;
+  transform: none;
+  color: var(--text-muted);
+}
+.roadmap-mark i {
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.roadmap-mark.past i {
+  background: var(--text-muted);
+}
+.roadmap-mark b {
+  margin-top: 4px;
+  font-weight: 650;
+}
+.roadmap-mark small {
+  color: var(--text-muted);
+}
+.roadmap-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  box-shadow: none;
+  font-size: 13px;
+}
+.roadmap-add .kd-input {
+  width: auto;
+}
+.roadmap-release {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  box-shadow: none;
+}
+.roadmap-release.none {
+  background: none;
+  border-style: dashed;
+}
+.roadmap-release header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.roadmap-release header h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.roadmap-release header .spacer {
+  flex: 1;
+}
+.roadmap-name {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+}
+.roadmap-name:hover,
+.roadmap-name:focus {
+  border-color: var(--panel-border);
+  outline: none;
+}
+.roadmap-date {
+  width: auto;
+}
+.roadmap-left {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.roadmap-left.over {
+  color: var(--danger);
+}
+.roadmap-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.roadmap-epic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--panel-border);
+}
+.roadmap-cards {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 6px;
+}
+.daily-card-title.done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+@media (max-width: 700px) {
+  .roadmap-epic {
+    grid-template-columns: 1fr;
+  }
+}
+.roadmap-cards .daily-card small {
+  color: var(--text-muted);
+}
