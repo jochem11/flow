@@ -16,6 +16,7 @@ import { effectivePeriod, useNow, useTimeData } from "./timeData";
 import { budgetState } from "./budget";
 import { BurnBlockSettings, BurnBlockView, burnTitle } from "./burnBlock";
 import { CardsBlockSettings, CardsBlockView, cardsTitle } from "./cardsBlock";
+import { FlowBlockSettings, FlowBlockView, flowTitle, VelocityBlockSettings, VelocityBlockView, velocityTitle } from "./insightBlocks";
 
 export type BlockType = ReportBlock["type"];
 export type BlockOf<T extends BlockType> = Extract<ReportBlock, { type: T }>;
@@ -379,6 +380,24 @@ export const BLOCKS: { [T in BlockType]?: BlockKind<T> } = {
     title: cardsTitle,
     View: CardsBlockView,
     Settings: CardsBlockSettings,
+  },
+  velocity: {
+    label: "Velocity",
+    description: "The points done in each completed sprint, and what the next can take on",
+    icon: IconChart,
+    make: () => ({ type: "velocity", id: uid(), title: "" }),
+    title: velocityTitle,
+    View: VelocityBlockView,
+    Settings: VelocityBlockSettings,
+  },
+  flow: {
+    label: "Flow",
+    description: "Cumulative flow of a kanban board, or how long cards take to get done",
+    icon: IconSummary,
+    make: () => ({ type: "flow", id: uid(), title: "", show: "cumulative" }),
+    title: flowTitle,
+    View: FlowBlockView,
+    Settings: FlowBlockSettings,
   },
 };
 

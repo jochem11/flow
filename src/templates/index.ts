@@ -314,6 +314,7 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "timesheet", kind: "report", name: "Weekly timesheet", description: "The week per person and per card", make: timesheet },
   { id: "sprint-report", kind: "report", name: "Sprint report", description: "Burn-down and burn-up of the active sprint, and the time per person", make: () => sprintReport() },
   { id: "sprint-review", kind: "report", name: "Sprint review", description: "The Increment, what goes back to the backlog, the burn-up", make: () => sprintReview() },
+  { id: "flow-report", kind: "report", name: "Flow", description: "Velocity, cumulative flow and cycle times of a kanban board", make: flowReport },
   { id: "budget", kind: "report", name: "Budget", description: "Hours against a budget, by category and person", make: budgetReport },
   { id: "meeting", kind: "text", name: "Meeting notes", description: "Agenda, notes, decisions, action items", make: () => text(MEETING) },
   { id: "spec", kind: "text", name: "Feature spec", description: "Problem, goal, proposal, open questions", make: () => text(SPEC) },
@@ -410,7 +411,24 @@ export function sprintReview(of?: { board: string; sprint: { id: string; name: s
         { type: "cards", id: uid(), title: "The Increment: done", show: "done", ...at },
         { type: "cards", id: uid(), title: "Not done: back to the backlog", show: "notDone", ...at },
         { type: "burn", id: uid(), title: "", chart: "up", ...at },
+        { type: "velocity", id: uid(), title: "", board: of?.board ?? null },
         { type: "time", id: uid(), title: "Time per person", view: "summary", groupBy: "person", subBy: "card", filters: s ? { sprint: s.id } : {} },
+      ],
+    },
+  };
+}
+
+/** How the work flows: velocity, cumulative flow, and cycle and lead times, over this month */
+function flowReport(): DocContent {
+  return {
+    kind: "report",
+    data: {
+      period: { kind: "preset", preset: "thisMonth" },
+      blocks: [
+        { type: "text", id: uid(), markdown: "# Flow\n\nHow the work moves: what each sprint got done, where it piles up, and how long a card takes." },
+        { type: "velocity", id: uid(), title: "" },
+        { type: "flow", id: uid(), title: "", show: "cumulative" },
+        { type: "flow", id: uid(), title: "", show: "cycleTime" },
       ],
     },
   };

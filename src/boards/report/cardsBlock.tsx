@@ -2,16 +2,13 @@
 // project, done (the Increment, for the Sprint Review), not done, or all, with their
 // points and where they are. Which ones: cards.ts.
 
-import { createMemo, createResource, For, Match, Show, Switch } from "solid-js";
-import { get } from "../../core/server";
-import type { CardsShow, Document, KanbanDoc } from "../../core/types";
-import { projectById } from "../../workspace/workspace";
+import { createMemo, For, Match, Show, Switch } from "solid-js";
+import type { CardsShow } from "../../core/types";
 import { ticketId, formatPoints } from "../kanban/tickets";
 import { useCardEvents } from "../kanban/cardEvents";
 import { type BlockOf, type BlockProps } from "./blocks";
 import { kanbanBoards } from "./burnBlock";
-import { savedRev } from "./burnData";
-import { focusRev } from "./timeData";
+import { useKanbanBoard } from "./kanbanData";
 import { sprintCards, sprintFor } from "./cards";
 import { updateBlock } from "./store";
 
@@ -24,20 +21,7 @@ const SHOWS: { id: CardsShow; label: string; title: string }[] = [
 export const cardsTitle = (b: BlockOf<"cards">) => b.title?.trim() || (SHOWS.find((s) => s.id === (b.show ?? "done"))?.label.replace(" (the Increment)", "") ?? "Cards");
 
 function useBoard(p: BlockProps<"cards">) {
-  const onServer = () => !!projectById(p.projectId)?.role;
-  const boardId = () => {
-    const boards = kanbanBoards(p.projectId);
-    return (boards.find((b) => b.id === p.block.board) ?? boards[0])?.id ?? null;
-  };
-  const [doc] = createResource(
-    () => (onServer() && boardId() ? `${boardId()}|${savedRev()}|${focusRev()}` : null),
-    async (key) => (await get<Document>(`/documents/${key.split("|")[0]}`)).content,
-  );
-  const board = (): KanbanDoc | null => {
-    const c = doc();
-    return c?.kind === "kanban" ? c.data : null;
-  };
-  return { onServer, boardId, doc, board };
+  return useKanbanBoard(() => p.projectId, () => p.block.board);
 }
 
 export function CardsBlockView(p: BlockProps<"cards">) {
