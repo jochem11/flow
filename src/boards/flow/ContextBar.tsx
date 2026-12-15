@@ -1,7 +1,8 @@
 import { ColorPicker } from "../../ui/ColorPicker";
 import { createMemo, For, Show } from "solid-js";
+import { Dynamic } from "solid-js/web";
 import { bounds, type Rect } from "../../core/geometry";
-import type { FlowEdge } from "../../core/types";
+import type { FlowEdge, NodeKind } from "../../core/types";
 import {
   addLane,
   board,
@@ -28,6 +29,7 @@ import {
   addCondition,
   canBeFocal,
   setFocal,
+  setSelectionKind,
 } from "./store";
 import { AlignMenu } from "./AlignMenu";
 import { deleteSelectionTidy } from "./diagrams/mindmap";
@@ -36,13 +38,56 @@ import { Menu } from "../../ui/Menu";
 import { classKind, classParts, ROW_NAMES, withClassKind, type ClassKind } from "./uml/umlClass";
 import { isLinkable } from "../kanban/links";
 import { FRAMES } from "./NodeView";
-import { currentFlowType } from "./Toolbar";
-import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal } from "../../ui/icons";
+import { blockKinds, currentFlowType, type StepKind } from "./Toolbar";
+import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal, IconCheck } from "../../ui/icons";
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
 import { CapMenu, EndLabelsMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
 
+
+/** The kind of the selected blocks: a block, a decision, a terminal... (blockKinds.ts) */
+function ShapeMenu(p: { kinds: StepKind[]; current: NodeKind | null }) {
+  const now = () => p.kinds.find((k) => k.kind === p.current);
+  return (
+    <Menu
+      button={(toggle, open) => (
+        <button class="icon-btn" classList={{ pressed: open() }} title="Shape: turn it into another kind of block" onClick={toggle}>
+          <Show when={now()} fallback={<span>Shape</span>}>
+            {(k) => (
+              <>
+                <Dynamic component={k().icon} />
+                <span>{k().label}</span>
+              </>
+            )}
+          </Show>
+        </button>
+      )}
+    >
+      {(close) => (
+        <For each={p.kinds}>
+          {(k) => (
+            <button
+              class="menu-item"
+              classList={{ checked: k.kind === p.current }}
+              onClick={() => {
+                close();
+                setSelectionKind(k.kind, p.kinds.map((x) => x.kind));
+              }}
+            >
+              <span class="with-icon">
+                <Dynamic component={k.icon} /> {k.label}
+              </span>
+              <Show when={k.kind === p.current}>
+                <IconCheck />
+              </Show>
+            </button>
+          )}
+        </For>
+      )}
+    </Menu>
+  );
+}
 
 /** Floating bar above the selection: color, duplicate, delete; for an edge its style and arrowheads. */
 export function ContextBar() {
@@ -50,6 +95,7 @@ export function ContextBar() {
     ui.dragging ||
     !!ui.marquee ||
     !!ui.connecting ||
+    !!ui.extending ||
     ui.panning ||
     !!ui.editingNode ||
     !!ui.editingLane ||
@@ -124,6 +170,18 @@ export function ContextBar() {
     </>
   );
 
+  /**
+   * Shape: the kinds of block a step can be on this board, when the selection has
+   * blocks that are steps (and there is more than one kind to pick)
+   */
+  const shapes = createMemo(() => {
+    const kinds = blockKinds();
+    const steps = selectedNodes().filter((n) => !n.locked && kinds.some((k) => k.kind === n.kind));
+    if (kinds.length < 2 || !steps.length) return null;
+    const current = steps.every((n) => n.kind === steps[0].kind) ? steps[0].kind : null;
+    return { kinds, current };
+  });
+
   const currentColor = () => {
     const sel = selectedNodes();
     return sel.length && sel.every((n) => n.color === sel[0].color) ? sel[0].color : null;
@@ -141,6 +199,14 @@ export function ContextBar() {
           <FloatingBar box={box()}>
             <ColorPicker compact color={currentColor()} tint={currentTint()} onPick={setSelectionColor} />
             <span class="divider" />
+            <Show when={shapes()}>
+              {(s) => (
+                <>
+                  <ShapeMenu kinds={s().kinds} current={s().current} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
             <Show when={frame()}>
               {(n) => (
                 <button class="icon-btn" title="Rename (Enter)" onClick={() => setUi("editingNode", n().id)}>

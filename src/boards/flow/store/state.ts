@@ -36,6 +36,8 @@ export interface UiState {
   dragging: boolean;
   /** The edge being drawn from a handle (world coordinates) */
   connecting: { from: string; x: number; y: number; target: string | null } | null;
+  /** A line released on empty canvas, waiting for the kind of block to put there (ExtendPicker.tsx) */
+  extending: { from: string; x: number; y: number } | null;
   /** Selection rectangle (world coordinates) */
   marquee: { x0: number; y0: number; x1: number; y1: number } | null;
   /** While moving or resizing: what the dragged items line up with (see snapping.ts) */
@@ -56,6 +58,7 @@ export const [ui, setUi] = createStore<UiState>({
   panning: false,
   dragging: false,
   connecting: null,
+  extending: null,
   marquee: null,
   guides: [],
 });
