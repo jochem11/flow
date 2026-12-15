@@ -50,6 +50,8 @@ export const SIZES: Record<NodeKind, { w: number; h: number }> = {
   port: { w: 16, h: 16 },
   deploynode: { w: 420, h: 280 },
   artifact: { w: 180, h: 80 },
+  // UML object and communication
+  instance: { w: 200, h: 100 },
 };
 
 /** Smallest size when resizing. Bars and activations are thin on purpose. */
@@ -115,6 +117,7 @@ const DEFAULT_COLOR: Record<NodeKind, NodeColor> = {
   port: "white",
   deploynode: "white",
   artifact: "white",
+  instance: "white",
 };
 
 /** Text a new node starts with, so it shows how the shape is meant to be filled in. */

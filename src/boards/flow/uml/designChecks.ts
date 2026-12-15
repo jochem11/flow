@@ -5,6 +5,8 @@
 // Pure: the board in, the problems out.
 
 import { parseClass } from "./classModel";
+import { instanceParts } from "./umlInstance";
+import { seqProblems } from "./umlMessages";
 import type { DiagramType, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
 
 export interface DesignProblem {
@@ -69,6 +71,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
 
   if (type === "component" || type === "deployment" || type === "package") return checkArchitecture(nodes, lines, type, out, degree);
   if (type === "class") return checkClasses(nodes, out);
+  if (type === "object" || type === "communication") return checkInstances(nodes, lines, type, out, degree);
   if (type === "sequence") return checkSequence(nodes, edges, out);
 
   const steps = nodes.filter((n) => STEPS.includes(n.kind));
@@ -145,6 +148,38 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (!groups.length && loose.length > MAX_PER_GROUP * 2 && type !== "mindmap")
     out.push({ nodeIds: [], level: "tip", message: `${loose.length} blocks without sections: grouping them helps the eye` });
 
+  return out;
+}
+
+/** Object and communication diagrams: each instance says its class, its values are
+ *  "name = value", it is linked to something; messages are numbered without gaps */
+function checkInstances(nodes: FlowNode[], lines: FlowEdge[], type: DiagramType, out: DesignProblem[], degree: (id: string) => number): DesignProblem[] {
+  const instances = nodes.filter((n) => n.kind === "instance");
+  const seen = new Map<string, FlowNode>();
+  for (const n of instances) {
+    const p = instanceParts(n.text);
+    if (!p.head) out.push({ nodeIds: [n.id], level: "warning", message: "An instance has no name or class" });
+    else if (!p.className) out.push({ nodeIds: [n.id], level: "tip", message: `Say the class of ${name(n)}: “${p.name} : Class”` });
+    if (type === "object") {
+      const loose = p.slots.filter((s) => !s.includes("="));
+      if (loose.length) out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} has a value without “=”: write “${loose[0]} = …”` });
+    }
+    // Two of the same name are the same object (anonymous ones are allowed twice)
+    if (p.name) {
+      const key = `${p.name}:${p.className}`.toLowerCase();
+      const twin = seen.get(key);
+      if (twin) out.push({ nodeIds: [twin.id, n.id], level: "warning", message: `There are two called ${name(n)}` });
+      else seen.set(key, n);
+    }
+    if (lines.length && degree(n.id) === 0) out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} is linked to nothing` });
+  }
+  if (type === "communication") {
+    const byId = new Map(lines.map((e) => [e.id, e]));
+    for (const p of seqProblems(lines)) out.push({ nodeIds: [...new Set(p.edgeIds.flatMap((id) => [byId.get(id)!.from, byId.get(id)!.to]))], level: "warning", message: p.message });
+    if (lines.length && !lines.some((e) => e.messages?.length))
+      out.push({ nodeIds: [], level: "tip", message: "No link carries a message yet: select a link, then Messages" });
+    for (const e of lines) for (const m of e.messages ?? []) if (!m.text.trim()) out.push({ nodeIds: [e.from, e.to], level: "tip", message: `Message ${m.seq || "?"} says nothing` });
+  }
   return out;
 }
 

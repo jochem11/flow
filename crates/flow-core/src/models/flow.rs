@@ -74,6 +74,10 @@ pub enum DiagramType {
     Deployment,
     /// UML package diagram: packages and how they depend on and import each other
     Package,
+    /// UML object diagram: instances of classes at one moment, with their values
+    Object,
+    /// UML communication diagram: objects, their links, and numbered messages along them
+    Communication,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -140,6 +144,11 @@ pub enum NodeKind {
     Deploynode,
     /// Artifact (a file, a build, a database): a box with a page icon and «artifact»
     Artifact,
+
+    // UML object and communication diagrams
+    /// An instance of a class: "name : Class" underlined, then `--`, then its values
+    /// ("total = 42"), one per line
+    Instance,
 
     // UML sequence diagram
     /// Lifeline: a head with the name and a dashed line below it
@@ -361,6 +370,24 @@ pub struct Edge {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub end_label: Option<String>,
+    /// Communication diagram: the messages sent along this link, in order ("1", "1.1", ...)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub messages: Option<Vec<EdgeMessage>>,
+}
+
+/// A message along a link of a communication diagram: its number, what it says, and
+/// whether it goes the other way (from `to` to `from`)
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeMessage {
+    pub id: String,
+    /// "1", "2", "2.1": the order they are sent in
+    pub seq: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub back: bool,
 }
 
 /// Where an edge label sits relative to the line. On a vertical part of the

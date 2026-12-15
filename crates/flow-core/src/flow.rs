@@ -367,6 +367,7 @@ mod tests {
             label_side: None,
             start_label: None,
             end_label: None,
+            messages: None,
         }
     }
 

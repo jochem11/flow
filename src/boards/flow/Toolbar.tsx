@@ -87,6 +87,10 @@ const UML: { title: string; items: { kind: NodeKind; label: string }[] }[] = [
     ],
   },
   {
+    title: "Object and communication",
+    items: [{ kind: "instance", label: "Instance (object)" }],
+  },
+  {
     title: "Component and deployment",
     items: [
       { kind: "component", label: "Component" },

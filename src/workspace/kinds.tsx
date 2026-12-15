@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import type { DiagramType, DocumentKind } from "../core/types";
 import { boardType, boardTypeOf, type BoardTypeId } from "./boardTypes";
-import { IconChart, IconEer, IconFlow, IconKanban, IconPill, IconReport, IconSection, IconText, IconTopic, UML_ICONS } from "../ui/icons";
+import { IconChart, IconCommunication, IconEer, IconFlow, IconKanban, IconPill, IconReport, IconSection, IconText, IconTopic, UML_ICONS } from "../ui/icons";
 
 export const KINDS: DocumentKind[] = ["flow", "text", "kanban", "eer"];
 
@@ -37,6 +37,8 @@ const TYPE_ICONS: Record<BoardTypeId, () => JSX.Element> = {
   component: UML_ICONS.component!,
   deployment: UML_ICONS.deploynode!,
   package: UML_ICONS.package!,
+  object: UML_ICONS.instance!,
+  communication: IconCommunication,
   state: IconPill,
   whiteboard: IconSection,
   text: IconText,

@@ -445,7 +445,11 @@ export type DiagramType = "flowchart" | "mindmap" | "sequence" | "class" | "usec
 /**  UML deployment diagram: nodes (servers, devices) and what runs on them */
 "deployment" | 
 /**  UML package diagram: packages and how they depend on and import each other */
-"package";
+"package" | 
+/**  UML object diagram: instances of classes at one moment, with their values */
+"object" | 
+/**  UML communication diagram: objects, their links, and numbered messages along them */
+"communication";
 
 /**
  *  The content of a document; each kind has its own data.
@@ -539,6 +543,8 @@ export type Edge = {
 	startLabel?: string | null,
 	/**  Small text at the end of the edge, like `start_label` */
 	endLabel?: string | null,
+	/**  Communication diagram: the messages sent along this link, in order ("1", "1.1", ...) */
+	messages?: EdgeMessage[] | null,
 };
 
 /**  What is drawn at one end of an edge. */
@@ -553,6 +559,18 @@ export type EdgeCap = "none" |
 "diamond" | 
 /**  Hollow diamond: aggregation */
 "hollowDiamond" | "dot";
+
+/**
+ *  A message along a link of a communication diagram: its number, what it says, and
+ *  whether it goes the other way (from `to` to `from`)
+ */
+export type EdgeMessage = {
+	id: string,
+	/**  "1", "2", "2.1": the order they are sent in */
+	seq: string,
+	text: string,
+	back?: boolean,
+};
 
 /**
  *  How a line between arranged nodes is attached after Arrange: its own route
@@ -979,6 +997,11 @@ export type NodeKind = "box" | "diamond" | "note" | "pill" |
 "deploynode" | 
 /**  Artifact (a file, a build, a database): a box with a page icon and «artifact» */
 "artifact" | 
+/**
+ *  An instance of a class: "name : Class" underlined, then `--`, then its values
+ *  ("total = 42"), one per line
+ */
+"instance" | 
 /**  Lifeline: a head with the name and a dashed line below it */
 "lifeline" | 
 /**  Activation bar on a lifeline */

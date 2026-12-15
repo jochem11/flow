@@ -660,3 +660,100 @@
 .node-deploynode .frame-title .node-text {
   font-weight: 650;
 }
+
+/* ---------- an instance (object and communication diagrams) ---------- */
+.node-instance .node-body {
+  border-radius: 2px;
+}
+.instance-body {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+}
+.instance-head {
+  padding: 8px 10px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.instance-head.placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.instance-slots {
+  flex: 1;
+  padding: 6px 10px;
+  border-top: 1.5px solid var(--stroke);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+}
+.node-instance.color-white .instance-slots {
+  border-top-color: var(--edge);
+}
+.instance-edit .node-text {
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* ---------- messages along a link (communication diagram) ---------- */
+.edge-messages {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 16px;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+  z-index: 1;
+}
+.edge-messages.left {
+  text-align: right;
+}
+.edge-messages.above,
+.edge-messages.below {
+  text-align: center;
+}
+.edge-messages.selected {
+  color: var(--accent);
+}
+.edge-message-arrow {
+  font-weight: 700;
+}
+.messages-menu {
+  width: min(420px, calc(100vw - 32px));
+  padding-bottom: 4px;
+}
+.messages-menu .menu-note {
+  margin: 2px 10px 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.message-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+}
+.message-row .message-seq {
+  width: 44px;
+  flex: none;
+  text-align: center;
+}
+.message-row .message-text {
+  flex: 1;
+  min-width: 0;
+}
+.message-row .message-way {
+  flex: none;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  text-align: left;
+}
