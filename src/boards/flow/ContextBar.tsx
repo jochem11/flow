@@ -42,7 +42,7 @@ import { blockKinds, currentFlowType, type StepKind } from "./Toolbar";
 import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, IconPattern, IconLabel, IconPlus, IconSection, IconTrash, IconFocal, IconCheck } from "../../ui/icons";
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
-import { CapMenu, EndLabelsMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
+import { CapMenu, EndLabelsMenu, MessagesMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
 
 
@@ -393,6 +393,10 @@ export function ContextBar() {
             <CapMenu side="start" edge={selectedEdge()!} />
             <CapMenu side="end" edge={selectedEdge()!} />
             <EndLabelsMenu edge={selectedEdge()!} />
+            {/* Numbered messages along a link, on the boards that send them */}
+            <Show when={["communication", "whiteboard"].includes(currentFlowType().id) || selectedEdge()?.messages?.length}>
+              <MessagesMenu edge={selectedEdge()!} />
+            </Show>
             {/* UML arrow presets, on the board types that use them */}
             <Show when={currentFlowType().umlLines}>
               <Menu

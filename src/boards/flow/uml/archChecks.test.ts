@@ -41,10 +41,29 @@ describe("package diagrams", () => {
 
 describe("the architecture templates", () => {
   it("have nothing to point out", () => {
-    for (const id of ["shop-components", "shop-deployment", "shop-packages"]) {
+    for (const id of ["shop-components", "shop-deployment", "shop-packages", "order-objects", "order-communication"]) {
       const t = BUILT_IN.find((b) => b.id === id)!;
       const c = t.make() as Extract<DocContent, { kind: "flow" }>;
       expect([id, messages(checkDesign(c.data.nodes, c.data.edges, t.diagram))]).toEqual([id, []]);
     }
+  });
+});
+
+describe("object and communication diagrams", () => {
+  it("want a class, values with =, and links", () => {
+    const a = n("a", "instance", 0, 0, 200, 100, { text: "order42\n--\ntotal 42" });
+    const b = n("b", "instance", 300, 0, 200, 100, { text: "x : Customer" });
+    const c = n("c", "instance", 600, 0, 200, 100, { text: "y : Product" });
+    expect(messages(checkDesign([a, b, c], [e("a", "b")], "object"))).toEqual([
+      "Say the class of “order42”: “order42 : Class”",
+      "“order42” has a value without “=”: write “total 42 = …”",
+      "“y : Product” is linked to nothing",
+    ]);
+  });
+  it("want messages numbered without gaps", () => {
+    const a = n("a", "instance", 0, 0, 200, 100, { text: ": A" });
+    const b = n("b", "instance", 300, 0, 200, 100, { text: ": B" });
+    const m = (seq: string) => ({ id: seq, seq, text: "go()" });
+    expect(messages(checkDesign([a, b], [e("a", "b", { messages: [m("1"), m("3")] })], "communication"))).toEqual(["Message 3 comes without 2"]);
   });
 });

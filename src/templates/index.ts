@@ -125,6 +125,39 @@ function shopDeployment(): DocContent {
 }
 
 /** A package diagram: the web shop's packages and how they import each other. */
+/** An instance: "name : Class", its values under a line, tall enough for them */
+const instance = (x: number, y: number, head: string, ...slots: string[]) =>
+  at("instance", x, y, slots.length ? `${head}\n--\n${slots.join("\n")}` : head, { w: 200, h: slots.length ? 52 + slots.length * 20 : 44 });
+
+function orderObjects(): DocContent {
+  const alex = { ...instance(-20, 40, "alex : Customer", 'name = "Alex"', 'email = "alex@example.com"'), w: 220 };
+  const order = instance(300, 30, "order42 : Order", "number = 42", "status = paid", "total = € 54.89");
+  const l1 = instance(620, -80, "line1 : OrderLine", "quantity = 2", "price = € 19.95");
+  const l2 = instance(620, 160, "line2 : OrderLine", "quantity = 1", "price = € 14.99");
+  const book = instance(920, -80, "book : Product", 'title = "UML Distilled"');
+  const mug = instance(920, 160, "mug : Product", 'title = "Flow mug"');
+  return flow([alex, order, l1, l2, book, mug], [line(alex, order, { label: "placed" }), line(order, l1), line(order, l2), line(l1, book), line(l2, mug)].map((e) => ({ ...e, style: "straight" as const, endCap: "none" as const })));
+}
+
+function orderCommunication(): DocContent {
+  const msg = (seq: string, text: string, back?: boolean) => ({ id: uid(), seq, text, ...(back ? { back } : {}) });
+  const customer = at("actor", 0, 20, "Customer");
+  const front = instance(200, 50, ": ShopFront");
+  const orders = instance(560, 50, ": OrderService");
+  const stock = instance(560, 320, ": Stock");
+  const pay = instance(920, 50, ": PaymentGateway");
+  const link = (a: FlowNode, b: FlowNode, ...messages: ReturnType<typeof msg>[]): FlowEdge => line(a, b, { style: "straight", endCap: "none", messages });
+  return flow(
+    [customer, front, orders, stock, pay],
+    [
+      link(customer, front, msg("1", "checkout()"), msg("1.2", "show(order)", true)),
+      link(front, orders, msg("1.1", "placeOrder(cart)")),
+      link(orders, stock, msg("1.1.1", "reserve(items)")),
+      link(orders, pay, msg("1.1.2", "pay(total)")),
+    ],
+  );
+}
+
 function shopPackages(): DocContent {
   const pkg = (x: number, y: number, text: string) => at("package", x, y, text, { w: 260, h: 140 });
   // What everything uses at the bottom, the rest in a row above it
@@ -347,6 +380,8 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "shop-components", kind: "flow", diagram: "component", name: "Web shop components", description: "Its parts, and the interfaces they provide and use", make: shopComponents },
   { id: "shop-deployment", kind: "flow", diagram: "deployment", name: "Web shop deployment", description: "A browser, a web server and a database server", make: shopDeployment },
   { id: "shop-packages", kind: "flow", diagram: "package", name: "Web shop packages", description: "Its packages, and how they import each other", make: shopPackages },
+  { id: "order-objects", kind: "flow", diagram: "object", name: "An order, at one moment", description: "A customer, an order, its lines and products, with their values", make: orderObjects },
+  { id: "order-communication", kind: "flow", diagram: "communication", name: "Placing an order", description: "Objects and the numbered messages between them", make: orderCommunication },
   { id: "order-states", kind: "flow", diagram: "state", name: "Order states", description: "From new to delivered, or cancelled", make: orderStates },
   { id: "retro", kind: "flow", diagram: "whiteboard", name: "Retrospective", description: "Went well, to improve, actions", make: retrospective },
   { id: "org-chart", kind: "flow", diagram: "flowchart", name: "Org chart", description: "Who reports to whom, as a tree", make: orgChart },

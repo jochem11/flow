@@ -199,6 +199,12 @@ export const UML_ICONS: Partial<Record<NodeKind, () => JSX.Element>> = {
       <path d="M15 3v4h4" />
     </UmlSvg>
   ),
+  instance: () => (
+    <UmlSvg>
+      <rect x="3.5" y="5" width="17" height="14" rx="1" />
+      <path d="M7 10h10M3.5 13h17" />
+    </UmlSvg>
+  ),
   lifeline: () => (
     <UmlSvg>
       <rect x="6" y="2.5" width="12" height="6" rx="1" />
@@ -928,4 +934,22 @@ export const IconArrowDown = () => (
   <Svg size={16}>
     <path d="M12 5v14M6 13l6 6 6-6" />
   </Svg>
+);
+
+/** A communication diagram: two objects, a link and a message arrow along it */
+export const IconCommunication = () => (
+  <UmlSvg>
+    <rect x="2.5" y="4" width="7" height="5" rx="1" />
+    <rect x="14.5" y="15" width="7" height="5" rx="1" />
+    <path d="M6 9v8.5h8.5M12 13.5l2.5-2.5M12 11h2.5v2.5" />
+  </UmlSvg>
+);
+
+/** Messages along a link: a line with a small arrow and text beside it */
+export const IconMessages = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 18h18" />
+    <path d="M5 10h8M10.5 7.5 13 10l-2.5 2.5" />
+    <path d="M16 8h4M16 11h3" />
+  </svg>
 );

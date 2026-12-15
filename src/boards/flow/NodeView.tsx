@@ -1,4 +1,5 @@
 import { colorClass, tintVars } from "../../core/colors";
+import { instanceParts } from "./uml/umlInstance";
 import { createEffect, createMemo, createSignal, For, Index, Match, on, onCleanup, onMount, Show, Switch } from "solid-js";
 import { cardsLinkedTo, openLinkedCard } from "../kanban/links";
 import { IconCheck, IconKanban, IconLock } from "../../ui/icons";
@@ -60,6 +61,7 @@ const PLACEHOLDER: Partial<Record<NodeKind, string>> = {
   interface: "Interface",
   deploynode: "Node",
   artifact: "Artifact",
+  instance: "name : Class",
   lifeline: ":Object",
   fragment: "alt",
 };
@@ -239,6 +241,12 @@ export function NodeView(p: { node: FlowNode }) {
             {text()}
           </div>
         </Match>
+        <Match when={n.kind === "instance"}>
+          {/* "name : Class" underlined, its values under a line; typed as one text (a line `--` between) */}
+          <Show when={!editing()} fallback={<div class="node-body instance-edit">{text()}</div>}>
+            <InstanceBody text={n.text} />
+          </Show>
+        </Match>
         <Match when={n.kind === "interface"}>
           {/* A ball (lollipop), the name under it */}
           <div class="node-figure interface-ball">
@@ -376,6 +384,22 @@ export function NodeView(p: { node: FlowNode }) {
  * (double-click it), the context bar adds rows, and a row left empty is removed.
  * The node grows to fit. Stored in `text` (see umlClass.ts).
  */
+function InstanceBody(p: { text: string }) {
+  const parts = createMemo(() => instanceParts(p.text));
+  return (
+    <div class="node-body instance-body">
+      <div class="instance-head" classList={{ placeholder: !parts().head }}>
+        {parts().head || "name : Class"}
+      </div>
+      <Show when={parts().slots.length}>
+        <div class="instance-slots">
+          <For each={parts().slots}>{(s) => <div>{s}</div>}</For>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
 function ClassBody(p: { node: FlowNode }) {
   const parts = createMemo(() => classParts(p.node.text));
   /** The row being edited, if it is in this class */
@@ -672,7 +696,7 @@ export function renameOnClick(onlySelected: () => boolean, start: () => void) {
 }
 
 /** Blocks holding a remark of several lines: Enter starts a new line in them */
-const MULTILINE: NodeKind[] = ["note", "callout", "comment"];
+const MULTILINE: NodeKind[] = ["note", "callout", "comment", "instance"];
 
 /**
  * Plain-text editor that commits on blur. Enter finishes, Shift+Enter inserts a new line;

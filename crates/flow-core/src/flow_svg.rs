@@ -1053,6 +1053,7 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
         }
         s.push_str(&text(cx, cy + 4.5, "middle", 12.5, 600, MUTED, label));
     }
+    s.push_str(&messages_svg(edge, g));
     for (value, at_start) in [(&edge.start_label, true), (&edge.end_label, false)] {
         if let Some(value) = value.as_deref().filter(|v| !v.trim().is_empty()) {
             let p = end_label_point(&g.points, at_start);
@@ -1063,6 +1064,57 @@ fn edge_labels_svg(edge: &Edge, g: &Geom) -> String {
         s.push('\n');
     }
     s
+}
+
+/// The point halfway along a line, and which way it runs there
+fn halfway(points: &[Pt]) -> Option<(Pt, f64, f64)> {
+    let lengths: Vec<f64> = points.windows(2).map(|w| (w[1].x - w[0].x).hypot(w[1].y - w[0].y)).collect();
+    let total: f64 = lengths.iter().sum();
+    if points.len() < 2 || total <= 0.0 {
+        return None;
+    }
+    let mut left = total / 2.0;
+    for (i, len) in lengths.iter().enumerate() {
+        if left <= *len && *len > 0.0 {
+            let (a, b) = (points[i], points[i + 1]);
+            let t = left / len;
+            return Some((Pt { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, (b.x - a.x) / len, (b.y - a.y) / len));
+        }
+        left -= len;
+    }
+    None
+}
+
+/// An arrow pointing the way (dx, dy): one of eight
+pub fn arrow_char(dx: f64, dy: f64) -> &'static str {
+    const ARROWS: [&str; 8] = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"];
+    let turn = dy.atan2(dx).rem_euclid(std::f64::consts::TAU);
+    ARROWS[((turn / (std::f64::consts::TAU / 8.0)).round() as usize) % 8]
+}
+
+/// A communication diagram's messages along a link: beside its middle, each with an
+/// arrow the way it goes, its number and what it says
+fn messages_svg(edge: &Edge, g: &Geom) -> String {
+    let Some(list) = edge.messages.as_ref().filter(|m| !m.is_empty()) else { return String::new() };
+    let Some((mid, dx, dy)) = halfway(&g.points) else { return String::new() };
+    // To the left of the way it runs (above a line going right), clear of the line:
+    // beside a line that runs up or down, above or below one that runs across
+    let (nx, ny) = (dy, -dx);
+    let n = list.len() as f64;
+    let (anchor, x, top) = if nx.abs() > ny.abs() {
+        (if nx > 0.0 { "start" } else { "end" }, mid.x + nx * 10.0, mid.y - (n - 1.0) * 8.0 + 4.0)
+    } else if ny < 0.0 {
+        ("middle", mid.x, mid.y - 10.0 - (n - 1.0) * 16.0)
+    } else {
+        ("middle", mid.x, mid.y + 20.0)
+    };
+    list.iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let arrow = if m.back { arrow_char(-dx, -dy) } else { arrow_char(dx, dy) };
+            text(x, top + i as f64 * 16.0, anchor, 12.0, 550, TEXT, &format!("{arrow} {}: {}", m.seq, m.text))
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -1262,6 +1314,21 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
             // A ball (lollipop) at the top, the name under it
             format!(r#"<circle cx="{cx}" cy="{}" r="11" {border}/>"#, y + 13.0)
                 + &centered_text(&n.text, cx, y + 40.0, w + 40.0, 13.0, 550)
+        }
+        NodeKind::Instance => {
+            // "name : Class" underlined in the head, the values under a line
+            let (head, slots) = n.text.split_once("\n--\n").or_else(|| n.text.split_once("\n--")).unwrap_or((&n.text, ""));
+            let head = head.trim();
+            let hw = text_width(head, FONT_SIZE).min(w - 16.0);
+            rect(2.0)
+                + &text(cx, y + 22.0, "middle", FONT_SIZE, 600, TEXT, head)
+                + &format!(r#"<path d="M {} {} H {}" stroke="{TEXT}" stroke-width="1"/>"#, cx - hw / 2.0, y + 26.0, cx + hw / 2.0)
+                + &if slots.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<path d="M {x} {} H {}" stroke="{stroke}" stroke-width="1.5"/>"#, y + 36.0, x + w)
+                        + &left_text(slots.trim(), x + 10.0, y + 44.0, w - 20.0, 13.0, 450, TEXT, FONT)
+                }
         }
         NodeKind::Port => format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" {border}/>"#),
         NodeKind::Section | NodeKind::Lanes | NodeKind::Boundary | NodeKind::Package | NodeKind::Fragment | NodeKind::Deploynode => {
