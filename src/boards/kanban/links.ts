@@ -102,7 +102,8 @@ async function loadParts(docId: string) {
 }
 
 /** Can cards be linked to this flowchart block? Only groups (sections, swimlanes, ...). */
-export const isLinkable = (n: FlowNode) => isContainer(n.kind);
+/** Groups, and use cases and actors (the work they stand for) */
+export const isLinkable = (n: FlowNode) => isContainer(n.kind) || n.kind === "usecase" || n.kind === "actor";
 
 /** Documents a card on the open board can link to: everything in the project but the board itself. */
 export const linkableDocs = (): DocumentMeta[] =>

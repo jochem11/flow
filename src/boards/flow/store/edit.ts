@@ -4,7 +4,7 @@ import { batch } from "solid-js";
 import { produce, reconcile, unwrap } from "solid-js/store";
 import { alignRects, bounds, distributeRects, intersects, portAt, type AlignTo, type Pt } from "../../../core/geometry";
 import { cleanHex, type ColorChoice } from "../../../core/colors";
-import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, NodeKind, TimingData } from "../../../core/types";
+import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, ModelRef, NodeKind, TimingData } from "../../../core/types";
 import { freeEndsIn, isBetweenLifelines, makeMessage, moveFreeEnds } from "./edges";
 import { assignParents, frameAt, growFrames, updateFrames, withContents } from "./frames";
 import { checkpoint, resetHistory } from "./history";
@@ -442,6 +442,22 @@ export function setFocal(ids: string[], on: boolean) {
  */
 export function setChartBlockSvg(id: string, svg: string, save: boolean) {
   setBoard("nodes", (n) => n.id === id && !!n.chart, "chart", (c) => (c ? { ...c, svg } : c));
+  if (save) touch();
+}
+
+/** A block is one of a class (null: no longer), and its text says so. One undo step. */
+export function setModelRef(id: string, ref: ModelRef | null, text: string) {
+  checkpoint();
+  setBoard("nodes", (n) => n.id === id, (n) => ({ ...n, modelRef: ref ?? undefined, text }));
+  touch();
+}
+
+/**
+ * The class a block is one of was renamed: its text follows. Not an undo step;
+ * saved (with `save`) when the one looking may change the board.
+ */
+export function followModelName(id: string, text: string, save: boolean) {
+  setBoard("nodes", (n) => n.id === id, "text", text);
   if (save) touch();
 }
 

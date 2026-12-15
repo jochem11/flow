@@ -58,6 +58,7 @@ export type {
   BurnBlock,
   EdgeMessage,
   DiagramRef,
+  ModelRef,
   TimingData,
   TimingLane,
   TimingChange,

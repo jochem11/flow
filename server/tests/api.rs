@@ -939,3 +939,31 @@ async fn scrum_roles(pool: PgPool) {
     let (path, body) = set(cat_id, json!("scrumMaster"));
     assert!(s.status(bob, "PUT", &path, Some(body)).await.is_client_error());
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn project_classes(pool: PgPool) {
+    let s = Server::new(pool);
+    let ann = s.register("ann@example.com", "Ann").await;
+    let (pid, _) = project(&s, &ann).await;
+    let board = |nodes: Value| json!({ "kind": "flow", "data": { "camera": { "x": 0, "y": 0, "zoom": 1 }, "edges": [], "nodes": nodes } });
+    let classes = s
+        .ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Domain", "kind": "flow",
+            "content": board(json!([{ "id": "o", "kind": "class", "x": 0, "y": 0, "w": 100, "h": 100, "text": "Order\n--\ntotal: int", "color": "white" }])) })))
+        .await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.ok(&ann, "POST", &format!("/projects/{pid}/documents"), Some(json!({ "folderId": null, "name": "Checkout", "kind": "flow",
+        "content": board(json!([{ "id": "l", "kind": "lifeline", "x": 0, "y": 0, "w": 100, "h": 300, "text": "order : Order", "color": "white",
+          "modelRef": { "documentId": classes, "nodeId": "o" } }])) })))
+        .await;
+    let list = s.ok(&ann, "GET", &format!("/projects/{pid}/classes"), None).await;
+    assert_eq!(list.as_array().unwrap().len(), 1);
+    assert_eq!(list[0]["name"], "Order");
+    assert_eq!(list[0]["documentName"], "Domain");
+    assert_eq!(list[0]["usedIn"][0]["documentName"], "Checkout");
+    assert_eq!(list[0]["usedIn"][0]["nodeId"], "l");
+    // Not for who is not in the project
+    let dan = s.register("dan@example.com", "Dan").await;
+    assert_ne!(s.status(&dan, "GET", &format!("/projects/{pid}/classes"), None).await, StatusCode::OK);
+}

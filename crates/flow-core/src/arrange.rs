@@ -1050,6 +1050,7 @@ mod tests {
             focal: None,
             diagram_ref: None,
             timing: None,
+            model_ref: None,
         }
     }
 
