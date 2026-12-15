@@ -31,7 +31,7 @@ import { applyRemoteChart, chartSnapshot } from "../boards/chart/store";
 import { applyRemoteReport, reportSnapshot } from "../boards/report/store";
 import { currentShareToken, inTauri, serverUrl, sessionToken } from "../core/server";
 import { applyRemoteFlow, board, type FlowSettings, historyChanged, touch, useSharedUndo, type SharedUndo } from "../boards/flow/store";
-import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Sprint } from "../core/types";
+import type { DocContent, Document, EerSection, Entity, FlowEdge, FlowNode, KanbanCard, KanbanColumn, KanbanLabel, Relation, Release, Sprint } from "../core/types";
 import { checkOpenAccess, docsOf, markDirty, openDoc, type OpenDoc } from "../workspace/workspace";
 import { api } from "../core/api";
 import { unsavedBase } from "../core/offline";
@@ -158,6 +158,7 @@ function bindingFor(kind: string): Binding | null {
             columns: cols,
             labels: s.lists.labels as unknown as KanbanLabel[],
             sprints: (s.lists.sprints ?? []) as unknown as Sprint[],
+            releases: (s.lists.releases ?? []) as unknown as Release[],
             // What the shared document does not have yet stays as loaded
             key: (s.values.key as string | undefined) ?? kanban.key,
             nextNumber: (s.values.nextNumber as number | undefined) ?? kanban.nextNumber,

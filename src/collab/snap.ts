@@ -21,7 +21,7 @@ const ATTRIBUTES: Shape = { children: { attributes: {} } };
 const KINDS: Record<LiveKind, { root: string; lists: Record<string, [string, Shape]> }> = {
   flow: { root: "flow", lists: { nodes: ["flow.nodes", {}], edges: ["flow.edges", {}] } },
   eer: { root: "eer", lists: { entities: ["eer.entities", ATTRIBUTES], relations: ["eer.relations", {}], sections: ["eer.sections", {}] } },
-  kanban: { root: "kanban", lists: { columns: ["kanban.columns", {}], cards: ["kanban.cards", {}], labels: ["kanban.labels", {}], sprints: ["kanban.sprints", {}] } },
+  kanban: { root: "kanban", lists: { columns: ["kanban.columns", {}], cards: ["kanban.cards", {}], labels: ["kanban.labels", {}], sprints: ["kanban.sprints", {}], releases: ["kanban.releases", {}] } },
   chart: { root: "chart", lists: {} },
   report: { root: "report", lists: {} },
 };
@@ -82,6 +82,7 @@ export function snapOf(content: DocContent, copy = true): Snap | null {
           cards: plain(d.columns.flatMap((c) => c.cards.map((card) => ({ ...card, _column: c.id })))) as unknown as Items,
           labels: plain(d.labels ?? []) as unknown as Items,
           sprints: plain(d.sprints ?? []) as unknown as Items,
+          releases: plain(d.releases ?? []) as unknown as Items,
         },
         // The ticket ids' key and counter, once the board has them
         values: Object.fromEntries(KANBAN_VALUES.filter((k) => d[k] != null || KANBAN_ALWAYS.has(k)).map((k) => [k, KANBAN_ALWAYS.has(k) ? kanbanValue(k, d[k]) : d[k]])),

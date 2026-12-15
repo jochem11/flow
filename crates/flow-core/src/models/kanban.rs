@@ -43,6 +43,22 @@ pub struct KanbanDoc {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub definition_of_ready: Vec<String>,
+    /// Releases: what goes out when (cards and epics are planned into one)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[specta(optional)]
+    pub releases: Vec<Release>,
+}
+
+/// A release: a version that goes out, by a date
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Release {
+    pub id: String,
+    pub name: String,
+    /// `YYYY-MM-DD`; none: no date yet
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub date: Option<String>,
 }
 
 /// A sprint: a few weeks of work, with the cards picked for it (`KanbanCard::sprint_id`).
@@ -234,6 +250,18 @@ pub struct KanbanCard {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]
     pub done_checks: Vec<String>,
+    /// An epic: a large piece of work other cards belong to (`epic_id`)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[specta(optional)]
+    pub is_epic: bool,
+    /// The epic this card is part of
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub epic_id: Option<String>,
+    /// The release it goes out with
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub release_id: Option<String>,
     /// The lines of the board's Definition of Ready this card meets
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[specta(optional)]

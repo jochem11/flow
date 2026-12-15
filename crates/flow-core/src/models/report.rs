@@ -227,6 +227,52 @@ pub struct CardsBlock {
     pub show: CardsShow,
 }
 
+/// How a kanban board's work went over the sprints: the points done in each completed one.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct VelocityBlock {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    /// The kanban board; none: the project's first
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub board: Option<String>,
+    /// How many of the last completed sprints; none: 6
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub count: Option<u32>,
+}
+
+/// Flow on a kanban board over a period: the cards per column each day (cumulative
+/// flow), or how long cards took to get done (cycle and lead times).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FlowBlock {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub board: Option<String>,
+    #[serde(default)]
+    pub show: FlowShow,
+    /// Its own period; none: the report's
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub period: Option<ReportPeriod>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FlowShow {
+    /// The cards in each column, each day
+    #[default]
+    Cumulative,
+    /// From started to done (cycle time) and from added to done (lead time), per card
+    CycleTime,
+}
+
 /// One block of a report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -236,6 +282,8 @@ pub enum ReportBlock {
     Budget(BudgetBlock),
     Burn(BurnBlock),
     Cards(CardsBlock),
+    Velocity(VelocityBlock),
+    Flow(FlowBlock),
 }
 
 /// A report board.

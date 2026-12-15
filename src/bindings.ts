@@ -611,6 +611,19 @@ export type ExportFormat = "svg" | "png" |
 /**  SQL from an EER diagram, for one of these databases */
 "postgres" | "mysql" | "sqlite" | "sqlserver" | "oracle";
 
+/**
+ *  Flow on a kanban board over a period: the cards per column each day (cumulative
+ *  flow), or how long cards took to get done (cycle and lead times).
+ */
+export type FlowBlock = {
+	id: string,
+	title?: string,
+	board?: string | null,
+	show?: FlowShow,
+	/**  Its own period; none: the report's */
+	period?: ReportPeriod | null,
+};
+
 export type FlowDoc = {
 	nodes: Node[],
 	edges: Edge[],
@@ -638,6 +651,12 @@ export type FlowDoc = {
 	 */
 	look?: BoardLook | null,
 };
+
+export type FlowShow = 
+/**  The cards in each column, each day */
+"cumulative" | 
+/**  From started to done (cycle time) and from added to done (lead time), per card */
+"cycleTime";
 
 /**  A folder inside a project. Folders nest via `parent_id`. */
 export type Folder = {
@@ -735,6 +754,12 @@ export type KanbanCard = {
 	blockedBy?: string[],
 	/**  The lines of the board's Definition of Done this card meets */
 	doneChecks?: string[],
+	/**  An epic: a large piece of work other cards belong to (`epic_id`) */
+	isEpic?: boolean,
+	/**  The epic this card is part of */
+	epicId?: string | null,
+	/**  The release it goes out with */
+	releaseId?: string | null,
 	/**  The lines of the board's Definition of Ready this card meets */
 	readyChecks?: string[],
 	/**  Moved to done without meeting the whole Definition of Done (someone chose to) */
@@ -780,6 +805,8 @@ export type KanbanDoc = {
 	definitionOfDone?: string[],
 	/**  Scrum: what a card must meet to be taken into a sprint (refined enough), one line each */
 	definitionOfReady?: string[],
+	/**  Releases: what goes out when (cards and epics are planned into one) */
+	releases?: Release[],
 };
 
 /**
@@ -1107,6 +1134,14 @@ export type Relation = {
 	onUpdate?: RefAction,
 };
 
+/**  A release: a version that goes out, by a date */
+export type Release = {
+	id: string,
+	name: string,
+	/**  `YYYY-MM-DD`; none: no date yet */
+	date?: string | null,
+};
+
 /**  One block of a report. */
 export type ReportBlock = {
 	type: "text",
@@ -1118,7 +1153,11 @@ export type ReportBlock = {
 	type: "burn",
 } & BurnBlock | {
 	type: "cards",
-} & CardsBlock;
+} & CardsBlock | {
+	type: "velocity",
+} & VelocityBlock | {
+	type: "flow",
+} & FlowBlock;
 
 /**  A report board. */
 export type ReportDoc = {
@@ -1430,6 +1469,16 @@ export type User = {
 	email: string,
 	name: string,
 	avatarUrl: string | null,
+};
+
+/**  How a kanban board's work went over the sprints: the points done in each completed one. */
+export type VelocityBlock = {
+	id: string,
+	title?: string,
+	/**  The kanban board; none: the project's first */
+	board?: string | null,
+	/**  How many of the last completed sprints; none: 6 */
+	count?: number | null,
 };
 
 /**  A saved state of a board, with its content. */

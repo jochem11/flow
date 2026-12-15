@@ -14,6 +14,7 @@ import { formatPoints, pointsText, progressOf, stateOf } from "./tickets";
 import { SprintBurn } from "./SprintBurn";
 import { ProductGoal } from "./ScrumParts";
 import { openRetro } from "./RetroDialog";
+import { forecast, velocities } from "./events";
 import { newSprintReview } from "./review";
 import type { KanbanCard, Sprint } from "../../core/types";
 import { openDoc, openTimeReport, projectById } from "../../workspace/workspace";
@@ -31,6 +32,7 @@ export function KanbanSummary() {
   const open = createMemo(() => cards().filter((c) => !done(c)));
   const total = createMemo(() => progressOf(cards(), done));
   const project = () => projectById(openDoc()?.projectId ?? "");
+  const velocity = createMemo(() => velocities(sprints(), cards(), done));
   const overdue = createMemo(() => open().filter((c) => isOverdue(c, false)));
   const blocked = createMemo(() => open().filter((c) => blockersOf(c.id).length));
   const active = () => sprints().filter((s) => stateOf(s) === "active");
@@ -161,6 +163,11 @@ export function KanbanSummary() {
               </Show>
             </div>
           </Show>
+        </Panel>
+      </Show>
+      <Show when={velocity().length}>
+        <Panel title="Velocity" note={`Points done in each completed sprint${forecast(velocity()) != null ? ` · the next can take on about ${formatPoints(forecast(velocity())!)}` : ""}`}>
+          <Bars rows={velocity().slice(-6).map((v) => ({ label: v.sprint.name, value: v.points }))} unit={["point", "points"]} />
         </Panel>
       </Show>
       <Show when={attention().length}>
