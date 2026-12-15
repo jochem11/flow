@@ -68,6 +68,12 @@ pub enum DiagramType {
     Activity,
     State,
     Whiteboard,
+    /// UML component diagram: components, the interfaces they provide and need, ports
+    Component,
+    /// UML deployment diagram: nodes (servers, devices) and what runs on them
+    Deployment,
+    /// UML package diagram: packages and how they depend on and import each other
+    Package,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -122,6 +128,18 @@ pub enum NodeKind {
     Class,
     /// Package: a frame with its name in a tab
     Package,
+
+    // UML component and deployment diagrams
+    /// Component: a box with the component icon in its corner
+    Component,
+    /// Interface a component provides: a ball (lollipop), the name under it
+    Interface,
+    /// Port: a small square on the edge of a component
+    Port,
+    /// Deployment node (server, device, environment): a 3D box that holds what runs on it
+    Deploynode,
+    /// Artifact (a file, a build, a database): a box with a page icon and «artifact»
+    Artifact,
 
     // UML sequence diagram
     /// Lifeline: a head with the name and a dashed line below it

@@ -87,6 +87,16 @@ const UML: { title: string; items: { kind: NodeKind; label: string }[] }[] = [
     ],
   },
   {
+    title: "Component and deployment",
+    items: [
+      { kind: "component", label: "Component" },
+      { kind: "interface", label: "Interface (provided)" },
+      { kind: "port", label: "Port (put it on the border of a component)" },
+      { kind: "deploynode", label: "Node (server, device)" },
+      { kind: "artifact", label: "Artifact" },
+    ],
+  },
+  {
     title: "Sequence",
     items: [
       { kind: "lifeline", label: "Lifeline" },

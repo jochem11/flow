@@ -136,6 +136,7 @@ pub fn to_mermaid(flow: &FlowDoc) -> String {
             | NodeKind::Lanes
             | NodeKind::Boundary
             | NodeKind::Package
+            | NodeKind::Deploynode
             | NodeKind::Fragment
             | NodeKind::Class
             | NodeKind::Lifeline

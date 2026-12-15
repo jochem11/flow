@@ -43,6 +43,14 @@ export const RELATIONS: Relation[][] = [
     { name: "Extend", hint: "use case", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«extend»" } },
   ],
   [
+    { name: "Provides", hint: "interface", props: { pattern: "solid", startCap: "none", endCap: "none" } },
+    { name: "Requires", hint: "uses an interface", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«use»" } },
+    { name: "Deploy", hint: "runs on a node", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«deploy»" } },
+    { name: "Manifest", hint: "artifact of a component", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«manifest»" } },
+    { name: "Communication path", hint: "between nodes", props: { pattern: "solid", startCap: "none", endCap: "none" } },
+    { name: "Import", hint: "package", props: { pattern: "dashed", startCap: "none", endCap: "open", label: "«import»" } },
+  ],
+  [
     { name: "Synchronous message", hint: "sequence", props: { pattern: "solid", startCap: "none", endCap: "arrow", style: "straight" } },
     { name: "Asynchronous message", hint: "sequence", props: { pattern: "solid", startCap: "none", endCap: "open", style: "straight" } },
     { name: "Reply message", hint: "sequence", props: { pattern: "dashed", startCap: "none", endCap: "open", style: "straight" } },

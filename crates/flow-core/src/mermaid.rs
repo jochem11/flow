@@ -51,6 +51,7 @@ pub fn is_flowchart_node(kind: NodeKind) -> bool {
             | NodeKind::Section
             | NodeKind::Lanes
             | NodeKind::Boundary
+            | NodeKind::Deploynode
     )
 }
 

@@ -67,6 +67,7 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (focal.length > MAX_FOCAL)
     out.push({ nodeIds: focal.map((n) => n.id), level: "tip", message: `${focal.length} blocks are in focus: one or two stand out, more do not` });
 
+  if (type === "component" || type === "deployment" || type === "package") return checkArchitecture(nodes, lines, type, out, degree);
   if (type === "class") return checkClasses(nodes, out);
   if (type === "sequence") return checkSequence(nodes, edges, out);
 
@@ -144,6 +145,85 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (!groups.length && loose.length > MAX_PER_GROUP * 2 && type !== "mindmap")
     out.push({ nodeIds: [], level: "tip", message: `${loose.length} blocks without sections: grouping them helps the eye` });
 
+  return out;
+}
+
+/** Component, deployment and package diagrams: names, what provides an interface, what runs where, circles of dependencies */
+function checkArchitecture(nodes: FlowNode[], lines: FlowEdge[], type: DiagramType, out: DesignProblem[], degree: (id: string) => number): DesignProblem[] {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const named = (kind: FlowNode["kind"], what: string) => {
+    for (const n of nodes.filter((x) => x.kind === kind)) if (!n.text.trim()) out.push({ nodeIds: [n.id], level: "warning", message: `${what} has no name` });
+    // The same name twice: one of them is meant, or they need telling apart
+    const seen = new Map<string, FlowNode>();
+    for (const n of nodes.filter((x) => x.kind === kind && x.text.trim())) {
+      const key = n.text.trim().split("\n")[0].toLowerCase();
+      const twin = seen.get(key);
+      if (twin) out.push({ nodeIds: [twin.id, n.id], level: "warning", message: `There are two called ${name(n)}` });
+      else seen.set(key, n);
+    }
+  };
+
+  if (type === "component") {
+    named("component", "A component");
+    named("interface", "An interface");
+    for (const n of nodes.filter((x) => x.kind === "component" && degree(x.id) === 0))
+      out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} provides and uses nothing: join it to the interfaces it provides or needs` });
+    for (const i of nodes.filter((x) => x.kind === "interface")) {
+      const at = lines.filter((e) => e.from === i.id || e.to === i.id);
+      if (!at.length) out.push({ nodeIds: [i.id], level: "tip", message: `${Name(i)} is joined to nothing` });
+      // Provided: a solid line to it; needed: a dashed «use» line. Only needs and nothing provides it:
+      else if (at.every((e) => e.pattern === "dashed")) out.push({ nodeIds: [i.id], level: "warning", message: `Nothing provides ${name(i)}: join the component that does with a solid line` });
+    }
+    // A port belongs on the border of a component
+    for (const p of nodes.filter((x) => x.kind === "port")) {
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      const onBorder = nodes.some(
+        (c) => c.kind === "component" && cx >= c.x - 10 && cx <= c.x + c.w + 10 && cy >= c.y - 10 && cy <= c.y + c.h + 10 && !(cx > c.x + 10 && cx < c.x + c.w - 10 && cy > c.y + 10 && cy < c.y + c.h - 10),
+      );
+      if (!onBorder) out.push({ nodeIds: [p.id], level: "tip", message: "A port goes on the border of a component" });
+    }
+  }
+
+  if (type === "deployment") {
+    named("deploynode", "A node");
+    // What runs somewhere is inside the node it runs on
+    for (const n of nodes.filter((x) => (x.kind === "artifact" || x.kind === "component") && !x.parent))
+      out.push({ nodeIds: [n.id], level: "tip", message: `${Name(n)} does not run on a node: put it inside the node it is deployed to` });
+    for (const n of nodes.filter((x) => x.kind === "deploynode" && !nodes.some((c) => c.parent === x.id)))
+      out.push({ nodeIds: [n.id], level: "tip", message: `Nothing runs on ${name(n)} yet` });
+  }
+
+  if (type === "package") {
+    named("package", "A package");
+    // Packages that depend on each other in a circle: neither can change alone
+    const deps = new Map<string, string[]>();
+    for (const e of lines) {
+      const a = byId.get(e.from);
+      const b = byId.get(e.to);
+      if (a?.kind === "package" && b?.kind === "package" && a.id !== b.id) deps.set(a.id, [...(deps.get(a.id) ?? []), b.id]);
+    }
+    const reported = new Set<string>();
+    for (const start of deps.keys()) {
+      const path: string[] = [];
+      const walk = (id: string): string[] | null => {
+        if (path.includes(id)) return path.slice(path.indexOf(id));
+        path.push(id);
+        for (const next of deps.get(id) ?? []) {
+          const loop = walk(next);
+          if (loop) return loop;
+        }
+        path.pop();
+        return null;
+      };
+      const loop = walk(start);
+      const key = loop && [...loop].sort().join("|");
+      if (loop && key && !reported.has(key)) {
+        reported.add(key);
+        out.push({ nodeIds: loop, level: "warning", message: `${loop.map((id) => name(byId.get(id)!)).join(" → ")} → ${name(byId.get(loop[0])!)}: packages that depend on each other in a circle cannot change on their own` });
+      }
+    }
+  }
   return out;
 }
 
