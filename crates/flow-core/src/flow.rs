@@ -345,6 +345,7 @@ mod tests {
             person: None,
             focal: None,
             diagram_ref: None,
+            timing: None,
         }
     }
 

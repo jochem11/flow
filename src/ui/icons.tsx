@@ -230,6 +230,13 @@ export const UML_ICONS: Partial<Record<NodeKind, () => JSX.Element>> = {
       <path d="M8 14.5h8" />
     </UmlSvg>
   ),
+  timing: () => (
+    <UmlSvg>
+      <rect x="3" y="4" width="18" height="16" rx="1" />
+      <path d="M3 12h18" />
+      <path d="M6 9.5h4v-3h5v3h3M6 17.5h6v-3h6" />
+    </UmlSvg>
+  ),
   destroy: () => (
     <UmlSvg>
       <path d="M6 6l12 12M18 6L6 18" stroke-width="2.4" />

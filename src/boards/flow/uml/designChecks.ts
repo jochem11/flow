@@ -7,6 +7,7 @@
 import { parseClass } from "./classModel";
 import { instanceParts } from "./umlInstance";
 import { seqProblems } from "./umlMessages";
+import { timingProblems } from "./timing";
 import type { DiagramType, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
 
 export interface DesignProblem {
@@ -72,6 +73,10 @@ export function checkDesign(nodes: FlowNode[], edges: FlowEdge[], diagram: Diagr
   if (type === "component" || type === "deployment" || type === "package") return checkArchitecture(nodes, lines, type, out, degree);
   if (type === "class") return checkClasses(nodes, out);
   if (type === "object" || type === "communication") return checkInstances(nodes, lines, type, out, degree);
+  if (type === "timing") {
+    for (const n of nodes.filter((x) => x.kind === "timing" && x.timing)) for (const message of timingProblems(n.timing!)) out.push({ nodeIds: [n.id], level: "warning", message });
+    return out;
+  }
   if (type === "sequence") return checkSequence(nodes, edges, out);
 
   const steps = nodes.filter((n) => STEPS.includes(n.kind));

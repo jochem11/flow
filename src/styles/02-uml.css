@@ -823,3 +823,124 @@
   max-height: 260px;
   overflow-y: auto;
 }
+
+/* ---------- a timing diagram (one block) ---------- */
+.timing-body {
+  padding: 0;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.timing-svg {
+  position: absolute;
+  /* the block's own coordinates, as the export has them (not inside its border) */
+  left: -1.5px;
+  top: -1.5px;
+  overflow: visible;
+}
+.timing-tag {
+  fill: var(--fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.timing-title {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.timing-rule {
+  stroke: var(--stroke);
+  stroke-width: 1;
+}
+.timing-grid {
+  stroke: var(--edge);
+  stroke-opacity: 0.25;
+  stroke-dasharray: 2 4;
+}
+.timing-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.timing-state {
+  font-size: 12px;
+  fill: var(--text-muted);
+  text-anchor: end;
+}
+.timing-tick {
+  font-size: 11px;
+  fill: var(--text-muted);
+  text-anchor: middle;
+}
+.timing-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.share-dialog:has(.timing-dialog) {
+  width: min(640px, calc(100vw - 32px));
+}
+.timing-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+.timing-dialog > .text-btn,
+.timing-lane > .text-btn {
+  align-self: flex-start;
+}
+.timing-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.timing-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.timing-fields label.grow {
+  flex: 1;
+  min-width: 180px;
+}
+.timing-unit {
+  width: 70px;
+}
+.timing-num {
+  width: 90px;
+}
+.timing-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.timing-table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.timing-table th {
+  padding: 2px 8px 4px 0;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: left;
+}
+.timing-table td {
+  padding: 2px 8px 2px 0;
+}
+@media (max-width: 600px) {
+  .timing-dialog {
+    max-height: calc(100dvh - 90px);
+  }
+}

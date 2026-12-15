@@ -1,5 +1,6 @@
 // Node kinds and sizes, and making new nodes. No state here.
 
+import { starterTiming } from "../uml/timing";
 import type { FlowDoc, FlowNode, Lane, NodeColor, NodeKind } from "../../../core/types";
 
 export const uid = (): string =>
@@ -54,6 +55,8 @@ export const SIZES: Record<NodeKind, { w: number; h: number }> = {
   instance: { w: 200, h: 100 },
   // UML interaction overview
   interaction: { w: 280, h: 180 },
+  // UML timing diagram: one block
+  timing: { w: 640, h: 300 },
 };
 
 /** An interaction use this tall or more shows its diagram's drawing (as in the export, flow_svg.rs) */
@@ -124,6 +127,7 @@ const DEFAULT_COLOR: Record<NodeKind, NodeColor> = {
   artifact: "white",
   instance: "white",
   interaction: "white",
+  timing: "white",
 };
 
 /** Text a new node starts with, so it shows how the shape is meant to be filled in. */
@@ -142,6 +146,7 @@ export function createNode(kind: NodeKind, cx: number, cy: number, partial?: Par
     kind === "lanes" ? Array.from({ length: w / LANE_SIZE }, () => ({ id: uid(), title: "", size: LANE_SIZE })) : undefined;
   return {
     ...(lanes && { lanes }),
+    ...(kind === "timing" && { timing: starterTiming(uid) }),
     id: uid(),
     kind,
     x: snap(cx - w / 2),

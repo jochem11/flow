@@ -1221,6 +1221,7 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
         NodeKind::Icon => icon_svg(n, dot),
         NodeKind::Chart => chart_block_svg(n),
         NodeKind::Interaction => interaction_svg(n, fill, stroke),
+        NodeKind::Timing => timing_svg(n, fill, stroke),
         NodeKind::Topic => rect(h / 2.0) + &centered(w - 28.0),
         NodeKind::Circle => {
             // See-through, as in the app: overlapping circles show it
@@ -1450,6 +1451,55 @@ fn svg_inner(s: &str) -> Option<(String, &str)> {
     let view = s[..open_end].split("viewBox=\"").nth(1)?.split('"').next()?.to_string();
     let inner = s[open_end + 1..].trim_end().strip_suffix("</svg>")?;
     Some((view, inner))
+}
+
+/// A timing diagram: a frame with "sd" and its name, a row per lifeline with its
+/// name and states, the line stepping between them, and the time axis below
+fn timing_svg(n: &Node, fill: &str, stroke: &str) -> String {
+    use crate::timing::{layout, time_label, NAME_W};
+    let (x, y, w, h) = (n.x, n.y, n.w, n.h);
+    let title = format!("sd {}", n.text.trim()).trim().to_string();
+    let (tw, th) = (text_width(&title, 12.0) + 30.0, 24.0);
+    let mut s = format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>"#);
+    s.push_str(&format!(
+        r#"<polygon points="{x},{y} {},{y} {},{} {},{} {x},{}" fill="{fill}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+        x + tw,
+        x + tw,
+        y + th * 0.6,
+        x + tw - 8.0,
+        y + th,
+        y + th
+    ));
+    s.push_str(&text(x + 9.0, y + 16.5, "start", 12.0, 700, TEXT, &title));
+    let Some(t) = n.timing.as_ref() else { return s };
+    let g = layout(t, w, h);
+    let line = |x1: f64, y1: f64, x2: f64, y2: f64, color: &str, width: f64, dash: &str| {
+        format!(r#"<path d="M {} {} L {} {}" stroke="{color}" stroke-width="{width}"{dash}/>"#, x + x1, y + y1, x + x2, y + y2)
+    };
+    for (i, lane) in g.lanes.iter().enumerate() {
+        if i > 0 {
+            s.push_str(&line(0.0, lane.top, w, lane.top, stroke, 1.0, ""));
+        }
+        s.push_str(&centered_text(&t.lanes[i].name, x + NAME_W / 2.0, y + lane.top + lane.height / 2.0, NAME_W - 14.0, 13.0, 650));
+        for (state, ry) in &lane.rows {
+            s.push_str(&text(x + g.x0 - 10.0, y + ry + 4.0, "end", 12.0, 450, MUTED, state));
+            s.push_str(&line(g.x0, *ry, g.x1, *ry, "#d9d7d0", 1.0, r#" stroke-dasharray="2 4""#));
+        }
+        if lane.points.len() > 1 {
+            let d: Vec<String> = lane.points.iter().map(|(px, py)| format!("{} {}", x + px, y + py)).collect();
+            s.push_str(&format!(r#"<path d="M {}" fill="none" stroke="{TEXT}" stroke-width="2" stroke-linejoin="round"/>"#, d.join(" L ")));
+        }
+    }
+    s.push_str(&line(NAME_W, crate::timing::TOP, NAME_W, g.axis_y, stroke, 1.0, ""));
+    s.push_str(&line(g.x0, g.axis_y, g.x1, g.axis_y, stroke, 1.0, ""));
+    for (tx, v) in &g.ticks {
+        s.push_str(&line(*tx, g.axis_y, *tx, g.axis_y + 5.0, stroke, 1.0, ""));
+        s.push_str(&text(x + tx, y + g.axis_y + 18.0, "middle", 11.0, 450, MUTED, &time_label(*v)));
+    }
+    if !t.unit.trim().is_empty() {
+        s.push_str(&text(x + g.x0 - 10.0, y + g.axis_y + 18.0, "end", 11.0, 450, MUTED, &format!("time ({})", t.unit.trim())));
+    }
+    s
 }
 
 /// An interaction use this tall or more shows its diagram's drawing (as in the app, NodeView.tsx)
@@ -1833,6 +1883,22 @@ mod tests {
         assert!(svg.contains(">ref<") && svg.contains(">Log in<") && svg.contains(">Pay<"), "{svg}");
         assert!(svg.contains(r##"viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"><rect width="400" height="300" fill="#2a78d6"/></svg>"##));
         assert!(svg.contains("→ 1: pay()") && svg.contains("← 1.1: ok") && svg.contains(">o : Order<"), "{svg}");
+    }
+
+    /// A timing diagram: its frame, lanes, states, step line and axis, as valid markup
+    #[test]
+    fn timing_block() {
+        let json = r##"{ "camera": { "x": 0, "y": 0, "zoom": 1 }, "edges": [],
+          "nodes": [ { "id": "t", "kind": "timing", "x": 0, "y": 0, "w": 600, "h": 260, "text": "Login", "color": "white",
+            "timing": { "unit": "s", "end": 10, "lanes": [
+              { "id": "a", "name": "User", "states": ["Logged in", "Waiting", "Idle"], "changes": [ { "at": 0, "state": "Idle" }, { "at": 4, "state": "Waiting" }, { "at": 6, "state": "Logged in" } ] },
+              { "id": "b", "name": "Server", "states": ["Checking", "Idle"], "changes": [ { "at": 0, "state": "Idle" }, { "at": 4, "state": "Checking" }, { "at": 6, "state": "Idle" } ] } ] } } ] }"##;
+        let flow: FlowDoc = serde_json::from_str(json).unwrap();
+        let svg = to_svg(&flow);
+        assert!(resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).is_ok());
+        for t in [">sd Login<", ">User<", ">Server<", ">Waiting<", ">time (s)<", ">10<"] {
+            assert!(svg.contains(t), "{t} in {svg}");
+        }
     }
 
     /// With "Color calls" on, a call, its bar and its return share a color; off, all is plain.
