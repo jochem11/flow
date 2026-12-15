@@ -4,7 +4,7 @@ import { batch } from "solid-js";
 import { produce, reconcile, unwrap } from "solid-js/store";
 import { alignRects, bounds, distributeRects, intersects, portAt, type AlignTo, type Pt } from "../../../core/geometry";
 import { cleanHex, type ColorChoice } from "../../../core/colors";
-import type { Arranged, DiagramType, FlowDoc, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
+import type { Arranged, DiagramRef, DiagramType, FlowDoc, FlowEdge, FlowNode, NodeKind } from "../../../core/types";
 import { freeEndsIn, isBetweenLifelines, makeMessage, moveFreeEnds } from "./edges";
 import { assignParents, frameAt, growFrames, updateFrames, withContents } from "./frames";
 import { checkpoint, resetHistory } from "./history";
@@ -442,6 +442,25 @@ export function setFocal(ids: string[], on: boolean) {
  */
 export function setChartBlockSvg(id: string, svg: string, save: boolean) {
   setBoard("nodes", (n) => n.id === id && !!n.chart, "chart", (c) => (c ? { ...c, svg } : c));
+  if (save) touch();
+}
+
+/**
+ * An interaction use stands for another diagram: its name and drawing go on the
+ * block (null: it stands for none, its name stays). One undo step.
+ */
+export function linkInteraction(id: string, ref: DiagramRef | null, name?: string) {
+  checkpoint();
+  setBoard("nodes", (n) => n.id === id && n.kind === "interaction", (n) => ({ ...n, diagramRef: ref ?? undefined, text: name ?? n.text }));
+  touch();
+}
+
+/**
+ * An interaction use's diagram as it is now: its name and drawing, refreshed from
+ * that board. Not an undo step; saved (with `save`) when the one looking may change the board.
+ */
+export function refreshInteraction(id: string, name: string, svg: string | undefined, save: boolean) {
+  setBoard("nodes", (n) => n.id === id && !!n.diagramRef, (n) => ({ ...n, text: name, diagramRef: { ...n.diagramRef!, svg } }));
   if (save) touch();
 }
 

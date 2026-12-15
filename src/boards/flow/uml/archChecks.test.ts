@@ -41,7 +41,7 @@ describe("package diagrams", () => {
 
 describe("the architecture templates", () => {
   it("have nothing to point out", () => {
-    for (const id of ["shop-components", "shop-deployment", "shop-packages", "order-objects", "order-communication"]) {
+    for (const id of ["shop-components", "shop-deployment", "shop-packages", "order-objects", "order-communication", "shopping-overview"]) {
       const t = BUILT_IN.find((b) => b.id === id)!;
       const c = t.make() as Extract<DocContent, { kind: "flow" }>;
       expect([id, messages(checkDesign(c.data.nodes, c.data.edges, t.diagram))]).toEqual([id, []]);
@@ -65,5 +65,18 @@ describe("object and communication diagrams", () => {
     const b = n("b", "instance", 300, 0, 200, 100, { text: ": B" });
     const m = (seq: string) => ({ id: seq, seq, text: "go()" });
     expect(messages(checkDesign([a, b], [e("a", "b", { messages: [m("1"), m("3")] })], "communication"))).toEqual(["Message 3 comes without 2"]);
+  });
+});
+
+describe("interaction overviews", () => {
+  it("are checked as a flow, and want each interaction to stand for something", () => {
+    const s = n("s", "start", 0, 0, 40, 40, { text: "" });
+    const a = n("a", "interaction", 0, 100, 240, 64, { text: "" });
+    const b = n("b", "interaction", 0, 200, 240, 64, { text: "Pay", diagramRef: { documentId: "d" } });
+    const z = n("z", "interaction", 0, 300, 240, 64, { text: "Ship" });
+    expect(messages(checkDesign([s, a, b, z], [e("s", "a"), e("a", "b"), e("z", "b")], "interaction"))).toEqual([
+      "An interaction stands for no diagram: pick one under Diagram, or give it a name",
+      "“Ship” can't be reached from the start",
+    ]);
   });
 });

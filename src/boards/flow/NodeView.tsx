@@ -24,6 +24,7 @@ import {
   callColorOf,
   board,
   hasText,
+  INTERACTION_DRAWN,
   isConnectable,
   isResizable,
   isSelected,
@@ -62,6 +63,7 @@ const PLACEHOLDER: Partial<Record<NodeKind, string>> = {
   deploynode: "Node",
   artifact: "Artifact",
   instance: "name : Class",
+  interaction: "Diagram name",
   lifeline: ":Object",
   fragment: "alt",
 };
@@ -171,6 +173,8 @@ export function NodeView(p: { node: FlowNode }) {
         select([n.id]);
         // A chart block: its chart board
         if (n.kind === "chart" && n.chart) return void openDocumentById(n.chart.documentId);
+        // An interaction use: the diagram it stands for
+        if (n.kind === "interaction" && n.diagramRef) return void openDocumentById(n.diagramRef.documentId);
         if (hasText(n.kind) && !n.locked) setUi("editingNode", n.id);
       }}
     >
@@ -239,6 +243,27 @@ export function NodeView(p: { node: FlowNode }) {
               <span class="uml-stereotype">«artifact»</span>
             </Show>
             {text()}
+          </div>
+        </Match>
+        <Match when={n.kind === "interaction"}>
+          {/* An interaction use: "ref", the name of the diagram it stands for, and its drawing */}
+          <div class="node-body interaction-body" title={n.diagramRef ? "Double-click to open the diagram" : undefined}>
+            <span class="interaction-tag">
+              <svg class="outline-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="0,0 100,0 100,60 80,100 0,100" vector-effect="non-scaling-stroke" />
+              </svg>
+              <b>ref</b>
+            </span>
+            <div class="interaction-name" classList={{ alone: !n.diagramRef?.svg || n.h < INTERACTION_DRAWN }}>
+              {text()}
+            </div>
+            <Show when={n.h >= INTERACTION_DRAWN && n.diagramRef?.svg}>
+              {(svg) => (
+                <div class="interaction-drawing">
+                  <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg())}`} alt={n.text || "Diagram"} draggable={false} />
+                </div>
+              )}
+            </Show>
           </div>
         </Match>
         <Match when={n.kind === "instance"}>

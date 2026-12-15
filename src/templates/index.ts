@@ -158,6 +158,22 @@ function orderCommunication(): DocContent {
   );
 }
 
+/** An interaction overview: the steps of shopping, each a diagram of its own (picked under Diagram) */
+function shoppingOverview(): DocContent {
+  const ref = (y: number, text: string) => at("interaction", 0, y, text, { w: 240, h: 64 });
+  const start = at("start", 100, 0, "");
+  const login = ref(80, "Log in");
+  const browse = ref(200, "Browse products");
+  const buy = at("diamond", 60, 320, "Buy?", { w: 120, h: 80 });
+  const order = ref(450, "Place an order");
+  const pay = ref(570, "Pay");
+  const end = at("end", 100, 700, "");
+  return flow(
+    [start, login, browse, buy, order, pay, end],
+    [line(start, login), line(login, browse), line(browse, buy), line(buy, order, { label: "yes" }), line(buy, end, { label: "no", style: "elbow" }), line(order, pay), line(pay, end)],
+  );
+}
+
 function shopPackages(): DocContent {
   const pkg = (x: number, y: number, text: string) => at("package", x, y, text, { w: 260, h: 140 });
   // What everything uses at the bottom, the rest in a row above it
@@ -382,6 +398,7 @@ export const BUILT_IN: BuiltIn[] = [
   { id: "shop-packages", kind: "flow", diagram: "package", name: "Web shop packages", description: "Its packages, and how they import each other", make: shopPackages },
   { id: "order-objects", kind: "flow", diagram: "object", name: "An order, at one moment", description: "A customer, an order, its lines and products, with their values", make: orderObjects },
   { id: "order-communication", kind: "flow", diagram: "communication", name: "Placing an order", description: "Objects and the numbered messages between them", make: orderCommunication },
+  { id: "shopping-overview", kind: "flow", diagram: "interaction", name: "Shopping, overview", description: "Log in, browse, order and pay, each a diagram of its own", make: shoppingOverview },
   { id: "order-states", kind: "flow", diagram: "state", name: "Order states", description: "From new to delivered, or cancelled", make: orderStates },
   { id: "retro", kind: "flow", diagram: "whiteboard", name: "Retrospective", description: "Went well, to improve, actions", make: retrospective },
   { id: "org-chart", kind: "flow", diagram: "flowchart", name: "Org chart", description: "Who reports to whom, as a tree", make: orgChart },

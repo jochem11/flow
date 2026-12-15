@@ -1220,6 +1220,7 @@ fn node_svg(n: &Node, seq: &Sequence, paint: bool, detail: Option<ClassDetail>, 
         }
         NodeKind::Icon => icon_svg(n, dot),
         NodeKind::Chart => chart_block_svg(n),
+        NodeKind::Interaction => interaction_svg(n, fill, stroke),
         NodeKind::Topic => rect(h / 2.0) + &centered(w - 28.0),
         NodeKind::Circle => {
             // See-through, as in the app: overlapping circles show it
@@ -1436,17 +1437,56 @@ fn chart_block_svg(n: &Node) -> String {
     let (x, y, w, h) = (n.x, n.y, n.w, n.h);
     let frame = format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="#e7e5e0" stroke-width="1"/>"##);
     let svg = n.chart.as_ref().and_then(|c| c.svg.as_deref());
-    let Some((view, inner)) = svg.and_then(|s| {
-        let open_end = s.find('>')?;
-        let head = &s[..open_end];
-        let view = head.split("viewBox=\"").nth(1)?.split('"').next()?.to_string();
-        let inner = s[open_end + 1..].trim_end().strip_suffix("</svg>")?;
-        Some((view, inner))
-    }) else {
+    let Some((view, inner)) = svg.and_then(svg_inner) else {
         return format!(r##"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{BG}" stroke="#e7e5e0" stroke-width="1"/>"##)
             + &centered_text("Chart", x + w / 2.0, y + h / 2.0, w - 20.0, FONT_SIZE, 450);
     };
     format!(r#"<svg x="{x}" y="{y}" width="{w}" height="{h}" viewBox="{view}" preserveAspectRatio="xMidYMid meet">{inner}</svg>{frame}"#)
+}
+
+/// The parts of a drawing kept as an SVG: its viewBox and what is inside it
+fn svg_inner(s: &str) -> Option<(String, &str)> {
+    let open_end = s.find('>')?;
+    let view = s[..open_end].split("viewBox=\"").nth(1)?.split('"').next()?.to_string();
+    let inner = s[open_end + 1..].trim_end().strip_suffix("</svg>")?;
+    Some((view, inner))
+}
+
+/// An interaction use this tall or more shows its diagram's drawing (as in the app, NodeView.tsx)
+const INTERACTION_DRAWN: f64 = 120.0;
+
+/// An interaction use: a frame with a "ref" tag, the name of the diagram it stands
+/// for, and (when linked) that diagram's drawing under the name
+fn interaction_svg(n: &Node, fill: &str, stroke: &str) -> String {
+    let (x, y, w, h) = (n.x, n.y, n.w, n.h);
+    let name = n.text.trim();
+    let (tw, th) = (40.0, 24.0);
+    let mut s = format!(r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>"#);
+    s.push_str(&format!(
+        r#"<polygon points="{x},{y} {},{y} {},{} {},{} {x},{}" fill="{fill}" stroke="{stroke}" stroke-width="1.5" stroke-linejoin="round"/>"#,
+        x + tw,
+        x + tw,
+        y + th * 0.6,
+        x + tw * 0.8,
+        y + th,
+        y + th
+    ));
+    s.push_str(&text(x + 9.0, y + 16.5, "start", 12.0, 700, TEXT, "ref"));
+    let drawing = n.diagram_ref.as_ref().and_then(|r| r.svg.as_deref()).and_then(svg_inner);
+    match drawing {
+        Some((view, inner)) if h >= INTERACTION_DRAWN => {
+            s.push_str(&text(x + w / 2.0, y + 18.0, "middle", FONT_SIZE, 650, TEXT, name));
+            s.push_str(&format!(
+                r#"<svg x="{}" y="{}" width="{}" height="{}" viewBox="{view}" preserveAspectRatio="xMidYMid meet">{inner}</svg>"#,
+                x + 8.0,
+                y + th + 8.0,
+                w - 16.0,
+                h - th - 16.0
+            ));
+        }
+        _ => s.push_str(&centered_text(name, x + w / 2.0, y + (h + th) / 2.0, w - 20.0, FONT_SIZE, 650)),
+    }
+    s
 }
 
 /// A fragment's parts (src/boards/flow/store/fragments.ts): a dashed line above each but
@@ -1771,6 +1811,28 @@ mod tests {
         let svg = to_svg(&flow);
         assert!(svg.contains(r##"<svg x="10" y="20" width="320" height="200" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet"><rect width="640" height="400" fill="#2a78d6"/></svg>"##), "{svg}");
         assert!(svg.contains(">Chart<"), "the block without a drawing shows a placeholder");
+    }
+
+    /// An interaction use shows "ref", its name, and the diagram it stands for; an
+    /// instance and a link with messages draw as valid markup too.
+    #[test]
+    fn interaction_use_and_messages() {
+        let json = r##"{ "camera": { "x": 0, "y": 0, "zoom": 1 },
+          "nodes": [
+            { "id": "i", "kind": "interaction", "x": 0, "y": 0, "w": 300, "h": 200, "text": "Log in", "color": "white",
+              "diagramRef": { "documentId": "d", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect width=\"400\" height=\"300\" fill=\"#2a78d6\"/></svg>" } },
+            { "id": "j", "kind": "interaction", "x": 0, "y": 300, "w": 200, "h": 60, "text": "Pay", "color": "white" },
+            { "id": "a", "kind": "instance", "x": 400, "y": 0, "w": 200, "h": 100, "text": "o : Order\n--\ntotal = 42", "color": "white" },
+            { "id": "b", "kind": "instance", "x": 800, "y": 0, "w": 200, "h": 100, "text": ": Shop", "color": "white" }
+          ],
+          "edges": [ { "id": "l", "from": "a", "to": "b", "endCap": "none",
+            "messages": [ { "id": "m1", "seq": "1", "text": "pay()" }, { "id": "m2", "seq": "1.1", "text": "ok", "back": true } ] } ] }"##;
+        let flow: FlowDoc = serde_json::from_str(json).unwrap();
+        let svg = to_svg(&flow);
+        assert!(resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).is_ok());
+        assert!(svg.contains(">ref<") && svg.contains(">Log in<") && svg.contains(">Pay<"), "{svg}");
+        assert!(svg.contains(r##"viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"><rect width="400" height="300" fill="#2a78d6"/></svg>"##));
+        assert!(svg.contains("→ 1: pay()") && svg.contains("← 1.1: ok") && svg.contains(">o : Order<"), "{svg}");
     }
 
     /// With "Color calls" on, a call, its bar and its return share a color; off, all is plain.
