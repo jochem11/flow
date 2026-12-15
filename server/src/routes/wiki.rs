@@ -244,16 +244,22 @@ pub fn svg_response(svg: String) -> ApiResult<Response> {
 
 /// The kanban boards of a project the caller may see, with their content
 pub(crate) async fn visible_boards(state: &AppState, caller: &Caller, project_id: &str) -> ApiResult<Vec<(String, String, Db<DocContent>)>> {
+    visible_docs(state, caller, project_id, "kanban").await
+}
+
+/// The project's boards of a kind that the caller may see: id, name and content
+pub(crate) async fn visible_docs(state: &AppState, caller: &Caller, project_id: &str, kind: &str) -> ApiResult<Vec<(String, String, Db<DocContent>)>> {
     require_project(state, caller, project_id, Role::None).await?;
     let rows: Vec<(String, String, Db<DocContent>, Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT d.id, d.name, d.content, pm.role, dr.role
          FROM documents d
          LEFT JOIN project_members pm ON pm.project_id = d.project_id AND pm.user_id = $2
          LEFT JOIN document_roles dr ON dr.document_id = d.id AND dr.user_id = $2
-         WHERE d.project_id = $1 AND d.kind = 'kanban' AND d.deleted_at IS NULL",
+         WHERE d.project_id = $1 AND d.kind = $3 AND d.deleted_at IS NULL",
     )
     .bind(project_id)
     .bind(caller.user.as_ref().map(|u| u.id.as_str()))
+    .bind(kind)
     .fetch_all(&state.db)
     .await?;
     Ok(rows

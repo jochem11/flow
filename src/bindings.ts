@@ -914,6 +914,12 @@ export type Member = {
 	scrumRole?: ScrumRole | null,
 };
 
+/**  A block on another board of the project: one model over several diagrams. */
+export type ModelRef = {
+	documentId: string,
+	nodeId: string,
+};
+
 export type Node = {
 	id: string,
 	kind: NodeKind,
@@ -958,6 +964,11 @@ export type Node = {
 	diagramRef?: DiagramRef | null,
 	/**  Only for `Timing`: its lifelines, their states and when they change */
 	timing?: TimingData | null,
+	/**
+	 *  For a lifeline, an instance or an object: the class (on a class diagram of the
+	 *  project) it is one of; its name follows that class
+	 */
+	modelRef?: ModelRef | null,
 };
 
 export type NodeColor = "white" | "yellow" | "green" | "blue" | "purple" | "pink" | "red" | "orange" | "teal" | "gray";

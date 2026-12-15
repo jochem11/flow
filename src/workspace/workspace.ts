@@ -13,7 +13,9 @@ import { emptyChart } from "../boards/chart/store";
 import { storedSvg } from "../boards/chart/render";
 import { boardKind, editableKinds, loadContent as intoStore, saveContent } from "../boards/registry";
 import { loadPersonal, loadTrash, noteOpened } from "./personal";
-import { addNode, applyLayout, board, boardSnapshot, createNode, INTERACTION_DRAWN, linkInteraction, refreshInteraction, setChartBlockSvg, setDiagram } from "../boards/flow/store";
+import { loadClasses } from "../boards/flow/uml/modelData";
+import { renamed } from "../boards/flow/uml/model";
+import { addNode, applyLayout, board, boardSnapshot, createNode, followModelName, INTERACTION_DRAWN, linkInteraction, refreshInteraction, setChartBlockSvg, setDiagram } from "../boards/flow/store";
 import { WELCOME } from "../templates";
 import { toast } from "../core/toast";
 import type { Brand, ChartDoc, DiagramType, DocContent, Document, DocumentKind, DocumentMeta, ExportFormat, Project, Role, SharedBoard, Version } from "../core/types";
@@ -356,6 +358,7 @@ export async function openDocument(projectId: string, docId: string, shared?: { 
     if (content.kind === "flow") requestAnimationFrame(() => fitIfNeeded());
     if (content.kind === "flow") void refreshChartBlocks(docId);
     if (content.kind === "flow") void refreshInteractions(docId);
+    if (content.kind === "flow") void followModel(projectId, docId);
     // A chart not drawn yet (made from a template, or before charts kept their drawing):
     // saved once, so exports and chart blocks have its drawing
     if (content.kind === "chart" && !content.data.svg) markDirty();
@@ -386,6 +389,17 @@ async function refreshChartBlocks(boardId: string) {
       }
     }),
   );
+}
+
+/**
+ * One model: the lifelines, instances and objects on the open board that are one
+ * of a class get its name as it is now (saved when the one looking may edit).
+ */
+async function followModel(projectId: string, boardId: string) {
+  if (!board.nodes.some((n) => n.modelRef) && board.diagram !== "class") return;
+  const list = await loadClasses(projectId);
+  if (openDoc()?.id !== boardId) return;
+  for (const r of renamed(board.nodes, list)) followModelName(r.id, r.text, roleCanEdit(openDoc()?.role));
 }
 
 /** A flow board's drawing, as the server draws it (with the project's look); none for a board on this device only */

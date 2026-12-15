@@ -21,6 +21,7 @@ pub mod files;
 pub mod history;
 pub mod inbox;
 pub mod members;
+pub mod model;
 pub mod personal;
 pub mod projects;
 pub mod sharing;
@@ -75,6 +76,7 @@ pub fn api() -> Router<AppState> {
         .merge(inbox::routes())
         .merge(activity::routes())
         .merge(wiki::routes())
+        .merge(model::routes())
         .merge(time::routes())
         .merge(account::routes())
         .merge(crate::collab::routes())

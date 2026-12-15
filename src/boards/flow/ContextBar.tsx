@@ -43,6 +43,8 @@ import { IconCopy, IconLock, IconRename, IconUnlock, IconLabelSide, IconUndo, Ic
 import { FloatingBar, grow } from "../../ui/FloatingBar";
 import { CardLinksMenu } from "../kanban/CardLinksMenu";
 import { InteractionMenu } from "./uml/InteractionMenu";
+import { ClassMenu, MakeCardButton, UsedInMenu } from "./uml/ModelMenus";
+import { MODELED } from "./uml/model";
 import { editTiming, TimingDialogHost } from "./uml/TimingView";
 import { CapMenu, EndLabelsMenu, MessagesMenu, NEXT_PATTERN, NEXT_SIDE, PATTERN_NAMES, RELATIONS, SIDE_NAMES, STYLES } from "./EdgeMenus";
 
@@ -146,6 +148,16 @@ export function ContextBar() {
   };
 
   /** The selected section (or other frame), if that is the only thing selected. */
+  /** One model: a block that can be one of a class, a class, a use case */
+  const modeled = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && MODELED.includes(sel[0].kind) ? sel[0] : null;
+  };
+  const usecase = () => {
+    const sel = selectedNodes();
+    return sel.length === 1 && sel[0].kind === "usecase" ? sel[0] : null;
+  };
+
   const timing = () => {
     const sel = selectedNodes();
     return sel.length === 1 && sel[0].kind === "timing" ? sel[0] : null;
@@ -226,6 +238,30 @@ export function ContextBar() {
                   <IconRename />
                   <span>Rename</span>
                 </button>
+              )}
+            </Show>
+            <Show when={modeled()}>
+              {(n) => (
+                <>
+                  <ClassMenu node={n()} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={umlClass()}>
+              {(n) => (
+                <>
+                  <UsedInMenu node={n()} />
+                  <span class="divider" />
+                </>
+              )}
+            </Show>
+            <Show when={usecase()}>
+              {(n) => (
+                <>
+                  <MakeCardButton node={n()} />
+                  <span class="divider" />
+                </>
               )}
             </Show>
             <Show when={timing()}>

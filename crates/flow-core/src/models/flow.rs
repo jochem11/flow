@@ -259,6 +259,19 @@ pub struct Node {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[specta(optional)]
     pub timing: Option<TimingData>,
+    /// For a lifeline, an instance or an object: the class (on a class diagram of the
+    /// project) it is one of; its name follows that class
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[specta(optional)]
+    pub model_ref: Option<ModelRef>,
+}
+
+/// A block on another board of the project: one model over several diagrams.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelRef {
+    pub document_id: String,
+    pub node_id: String,
 }
 
 /// A timing diagram: lifelines with their states over one time axis, from 0 to `end`.
