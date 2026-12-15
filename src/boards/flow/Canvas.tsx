@@ -11,6 +11,7 @@ import { MOD } from "../../app/shortcutList";
 import { FragmentConditions, FRAMES, NodeView } from "./NodeView";
 import { addImages } from "../../core/files";
 import { ContextBar } from "./ContextBar";
+import { ExtendPicker } from "./ExtendPicker";
 import { BRAND_FONTS, isColor } from "../../core/brand";
 import { installTouch } from "./touch";
 import { selectionText } from "./a11y";
@@ -24,6 +25,12 @@ export function Canvas() {
 
   onMount(() => {
     setViewport(el);
+    // The camera moves the board; the viewport itself never scrolls. A browser does
+    // scroll it to show something that gets focus past its edge (on a phone, after a
+    // tap), and then what is placed by the camera (the context bar) is off by that much
+    const unscroll = () => (el.scrollLeft || el.scrollTop) && el.scrollTo(0, 0);
+    el.addEventListener("scroll", unscroll);
+    onCleanup(() => el.removeEventListener("scroll", unscroll));
     // The wheel listener must be non-passive to prevent browser zoom/scroll
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -188,6 +195,7 @@ export function Canvas() {
       </div>
       <Show when={canEdit()}>
         <ContextBar />
+        <ExtendPicker />
       </Show>
       {/* An empty board: what to do first, for its type */}
       <Show when={canEdit() && board.nodes.length === 0 && !ui.connecting}>

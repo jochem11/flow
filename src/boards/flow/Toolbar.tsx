@@ -6,6 +6,7 @@ import { addChartBlock, addNewChartBlock, docsOf, openDoc } from "../../workspac
 import type { NodeKind } from "../../core/types";
 import { board, setUi, ui, type Tool } from "./store";
 import { boardTypeOf, offersTool, type BoardType } from "../../workspace/boardTypes";
+import { stepKindsOf } from "./blockKinds";
 import {
   IconChart,
   IconUml,
@@ -167,6 +168,20 @@ const ALL_TOOLS = new Map<Tool, ToolDef>([
   ...GROUPS.flat().map((t): [Tool, ToolDef] => [t.tool, t]),
   ...UML.flatMap((g) => g.items).map((i): [Tool, ToolDef] => [i.kind, { tool: i.kind, label: i.label, key: "", icon: () => UML_ICONS[i.kind]!() }]),
 ]);
+
+/** A kind of block a step can be on this board, as its toolbar shows it */
+export interface StepKind {
+  kind: NodeKind;
+  label: string;
+  icon: () => JSX.Element;
+}
+
+/** The kinds of block a step can be on the open board (see blockKinds.ts) */
+export const blockKinds = (): StepKind[] =>
+  stepKindsOf(currentFlowType()).flatMap(({ kind, label }) => {
+    const def = ALL_TOOLS.get(kind);
+    return def ? [{ kind, label: label ?? def.label, icon: def.icon }] : [];
+  });
 
 /** A typed board's toolbar: select, then the type's own groups, with their names on that board. */
 function typedGroups(type: BoardType): ToolDef[][] {
