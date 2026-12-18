@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardEvent } from "../../core/types";
-import { cardTimes, cumulativeFlow, percentile } from "./flow";
+import { cardTimes, cumulativeFlow, percentile, workEvents } from "./flow";
 
 const D = new Date(2026, 11, 1).getTime();
 const day = 86_400_000;
@@ -47,5 +47,12 @@ describe("cycle and lead times", () => {
     expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.85)).toBe(9);
     expect(percentile([4], 0.5)).toBe(4);
     expect(percentile([], 0.85)).toBeNull();
+  });
+});
+
+describe("the work's events", () => {
+  it("leave out the epics, which group the work", () => {
+    const columns = [{ cards: [{ id: "a" }, { id: "epic", isEpic: true }] }];
+    expect(workEvents([ev("a", "added", 0), ev("epic", "added", 0), ev("gone", "added", 0)], columns).map((e) => e.cardId)).toEqual(["a", "gone"]);
   });
 });

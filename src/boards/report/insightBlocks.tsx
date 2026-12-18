@@ -11,7 +11,7 @@ import { formatPoints, ticketId } from "../kanban/tickets";
 import { addDays, startOfDay } from "../../workspace/time/sums";
 import { OwnPeriod, type BlockOf, type BlockProps } from "./blocks";
 import { kanbanBoards } from "./burnBlock";
-import { cardTimes, cumulativeFlow, percentile } from "./flow";
+import { cardTimes, cumulativeFlow, percentile, workEvents } from "./flow";
 import { doneIds, useKanbanBoard } from "./kanbanData";
 import { periodRange } from "./period";
 import { ReportChart } from "./ReportChart";
@@ -59,7 +59,7 @@ export function VelocityBlockView(p: BlockProps<"velocity">) {
     const b = k.board();
     if (!b) return [];
     const done = doneIds(b);
-    const all = velocities(b.sprints ?? [], b.columns.flatMap((c) => c.cards), (c) => done.has(c.id));
+    const all = velocities(b.sprints ?? [], b.columns.flatMap((c) => c.cards).filter((c) => !c.isEpic), (c) => done.has(c.id));
     return all.slice(-(p.block.count ?? 6));
   });
   const fc = () => forecast(list());
@@ -117,15 +117,17 @@ const dateLabel = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: 
 export function FlowBlockView(p: BlockProps<"flow">) {
   const k = useKanbanBoard(() => p.projectId, () => p.block.board);
   const events = useCardEvents(() => (k.onServer() ? k.boardId() : null), () => 0);
+  /** Of the work: not of epics */
+  const work = createMemo(() => (k.board() ? workEvents(events() ?? [], k.board()!.columns) : []));
   const now = useNow();
   const period = createMemo(() => {
     const r = periodRange(p.block.period ?? report.period, now());
     if (r) return r;
-    const first = (events() ?? []).reduce((m, e) => Math.min(m, e.at), now());
+    const first = work().reduce((m, e) => Math.min(m, e.at), now());
     return { from: startOfDay(first), to: addDays(startOfDay(now()), 1) };
   });
-  const flow = createMemo(() => (k.board() ? cumulativeFlow(k.board()!.columns, events() ?? [], period()) : null));
-  const times = createMemo(() => (k.board() ? cardTimes(k.board()!.columns, events() ?? [], period()) : []));
+  const flow = createMemo(() => (k.board() ? cumulativeFlow(k.board()!.columns, work(), period()) : null));
+  const times = createMemo(() => (k.board() ? cardTimes(k.board()!.columns, work(), period()) : []));
   /** A bar per day; over long periods one per week (the last day of it) */
   const flowDoc = (): ChartDoc => {
     const f = flow()!;

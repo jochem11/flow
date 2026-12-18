@@ -6,7 +6,7 @@
 # start only Flow:  docker compose up -d --build --no-deps flow
 #
 # Mail goes to ./outbox (as files) until SMTP_HOST is set. For Google sign-in set
-# GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see the README). Links into the
+# GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see docs/self-hosting.md). Links into the
 # desktop app open Flow Dev (flowapp-dev://), not the normal Flow.
 services:
   db:

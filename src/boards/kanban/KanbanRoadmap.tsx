@@ -7,7 +7,7 @@ import { canEdit } from "../../core/access";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { IconTrash } from "../../ui/icons";
 import type { KanbanCard, Release } from "../../core/types";
-import { addRelease, allCards, cardKey, deleteRelease, isDone, releases, setOpenCardId, updateRelease } from "./kanban";
+import { addRelease, allCards, cardKey, deleteRelease, epics, isDone, releaseById, releases, setOpenCardId, updateRelease } from "./kanban";
 import { byDate, cardsIn, cardsOf, type Progress } from "./roadmap";
 import { formatPoints } from "./tickets";
 import { today } from "./planning";
@@ -73,6 +73,35 @@ function Timeline(p: { releases: Release[] }) {
         </For>
       </div>
     </div>
+  );
+}
+
+/**
+ * In the backlog: the epics, each with its release and how far its cards are. They
+ * are not planned themselves (their cards are), so they are not in the lists below.
+ */
+export function BacklogEpics() {
+  const list = () => epics();
+  return (
+    <Show when={list().length}>
+      <section class="panel backlog-epics">
+        <header class="backlog-epics-head">
+          <h3>Epics</h3>
+          <span class="muted">their cards are planned in the sprints below</span>
+        </header>
+        <For each={list()}>
+          {(e) => (
+            <div class="roadmap-epic">
+              <button class="plan-title" onClick={() => setOpenCardId(e.id)}>
+                <span class="badge epic-badge is-epic">Epic</span> {e.title}
+                <Show when={releaseById(e.releaseId)}>{(r) => <small class="muted"> · {r().name}</small>}</Show>
+              </button>
+              <Bar progress={tally(cardsOf(e.id, allCards()))} />
+            </div>
+          )}
+        </For>
+      </section>
+    </Show>
   );
 }
 

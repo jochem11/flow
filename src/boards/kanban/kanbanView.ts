@@ -71,7 +71,8 @@ export function setScope(s: Scope, docId?: string) {
 
 /** Is the card on the board as it is shown now? Never one of a completed sprint. */
 export function onBoard(card: KanbanCard): boolean {
-  if (isArchived(card)) return false;
+  // Epics group the work on the board; they are in the backlog and on the roadmap
+  if (isArchived(card) || card.isEpic) return false;
   const s = scope();
   if (s === "all") return true;
   return (sprintOf(card)?.id ?? "backlog") === s;

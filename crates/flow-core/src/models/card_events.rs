@@ -57,10 +57,12 @@ pub struct CardEvent {
 }
 
 /// Where each card is: (column id, whether that column is done, sprint)
+/// Where each card is. Not epics: they group the work, and are not work that moves
+/// (a card that becomes an epic is gone from the work; one that stops being one, added).
 fn places(doc: &KanbanDoc) -> HashMap<&str, (&str, bool, Option<&str>)> {
     doc.columns
         .iter()
-        .flat_map(|col| col.cards.iter().map(move |c| (c.id.as_str(), (col.id.as_str(), col.done, c.sprint_id.as_deref()))))
+        .flat_map(|col| col.cards.iter().filter(|c| !c.is_epic).map(move |c| (c.id.as_str(), (col.id.as_str(), col.done, c.sprint_id.as_deref()))))
         .collect()
 }
 
@@ -77,7 +79,7 @@ pub fn card_changes(old: Option<&KanbanDoc>, new: &KanbanDoc) -> Vec<CardChange>
         to: to.map(str::to_string),
     };
     for col in &new.columns {
-        for card in &col.cards {
+        for card in col.cards.iter().filter(|c| !c.is_epic) {
             let id = card.id.as_str();
             let (to_col, to_done, to_sprint) = after[id];
             let Some(&(from_col, from_done, from_sprint)) = before.get(id) else {
@@ -154,6 +156,17 @@ mod tests {
                 s("gone", CardEventKind::Removed, Some("todo"), None),
             ]
         );
+    }
+
+    /// An epic groups the work and does not move: no history of its own. A card that
+    /// becomes an epic leaves the work; one that stops being an epic joins it.
+    #[test]
+    fn epics_have_no_history() {
+        let epic = |json: &str| board(&json.replace(r#""id": "a", "title": "A", "description": """#, r#""id": "a", "title": "A", "description": "", "isEpic": true"#));
+        assert!(card_changes(None, &epic(BEFORE)).iter().all(|c| c.card_id != "a"));
+        let kinds = |c: Vec<CardChange>| c.into_iter().map(|x| (x.card_id, x.kind)).collect::<Vec<_>>();
+        assert_eq!(kinds(card_changes(Some(&board(BEFORE)), &epic(BEFORE))), vec![("a".to_string(), CardEventKind::Removed)]);
+        assert_eq!(kinds(card_changes(Some(&epic(BEFORE)), &board(BEFORE))), vec![("a".to_string(), CardEventKind::Added)]);
     }
 
     #[test]
