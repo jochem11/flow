@@ -1350,3 +1350,22 @@
 .roadmap-cards .daily-card small {
   color: var(--text-muted);
 }
+
+/* ---------- the epics, at the top of the backlog ---------- */
+.backlog-epics {
+  padding: 12px 16px 6px;
+  margin-bottom: 12px;
+}
+.backlog-epics-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.backlog-epics-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.backlog-epics-head .muted {
+  font-size: 13px;
+}

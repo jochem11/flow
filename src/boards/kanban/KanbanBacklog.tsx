@@ -3,6 +3,7 @@
 // dragged between them and into order. And the dialogs for a sprint: its name
 // and dates (also to start it), and completing it.
 
+import { BacklogEpics } from "./KanbanRoadmap";
 import { NotReadyChip, ProductGoal } from "./ScrumParts";
 import { EpicChip } from "./EpicParts";
 import { openRetro } from "./RetroDialog";
@@ -305,6 +306,7 @@ export function KanbanBacklog() {
   return (
     <div class="kanban-backlog" onDragEnd={endDrag}>
       <ProductGoal />
+      <BacklogEpics />
       <For each={plannedSprints()}>{(s) => <List sprint={s} folded={folded().has(s.id)} onToggle={() => toggle(s.id)} />}</For>
       <List sprint={null} folded={folded().has(BACKLOG)} onToggle={() => toggle(BACKLOG)} />
     </div>

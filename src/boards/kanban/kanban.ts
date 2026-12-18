@@ -67,6 +67,9 @@ export const [openCardId, setOpenCardId] = createSignal<string | null>(null);
 export const labels = (): KanbanLabel[] => kanban.labels ?? [];
 export const allCards = (): KanbanCard[] => kanban.columns.flatMap((c) => c.cards);
 
+/** The work on the board: every card but the epics, which group work and are not planned, counted or moved themselves */
+export const workCards = (): KanbanCard[] => allCards().filter((c) => !c.isEpic);
+
 export function findCard(cardId: string): { column: KanbanColumn; index: number; card: KanbanCard } | undefined {
   for (const column of kanban.columns) {
     const index = column.cards.findIndex((c) => c.id === cardId);
@@ -691,8 +694,9 @@ export const isArchived = (card: KanbanCard) => {
 };
 
 /** The cards of a sprint, or (null) of the backlog, in order */
+/** The work in a sprint, or (null) in the backlog, in its order. Not epics: their cards are planned. */
 export function cardsIn(sprintId: string | null): KanbanCard[] {
-  return allCards()
+  return workCards()
     .filter((c) => (sprintOf(c)?.id ?? null) === sprintId)
     .sort(byRank);
 }
@@ -792,7 +796,11 @@ export function setEpic(cardId: string, isEpic: boolean) {
       for (const card of board.columns.flatMap((c) => c.cards)) {
         if (card.id === cardId) {
           card.isEpic = isEpic || undefined;
-          if (isEpic) delete card.epicId;
+          // An epic is in no epic and no sprint: the cards in it are
+          if (isEpic) {
+            delete card.epicId;
+            delete card.sprintId;
+          }
         } else if (!isEpic && card.epicId === cardId) delete card.epicId;
       }
     }),
@@ -935,7 +943,8 @@ export function moveSprint(id: string, by: -1 | 1) {
  */
 export function planCard(cardId: string, sprintId: string | null, beforeId?: string | null) {
   const card = cardById(cardId);
-  if (!card) return;
+  // An epic is not planned: the cards in it are
+  if (!card || card.isEpic) return;
   const target = sprintById(sprintId)?.id ?? null;
   const from = sprintOf(card)?.id ?? null;
   const list = cardsIn(target).filter((c) => c.id !== cardId);

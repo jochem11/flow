@@ -6,7 +6,7 @@
 
 import { createMemo, For, Show, type JSX } from "solid-js";
 import { canEdit } from "../../core/access";
-import { allCards, blockersOf, boardKey, cardKey, cardsIn, formatHours, isDone, kanban, labels, plannedSprints, reopenSprint, setOpenCardId, sprints } from "./kanban";
+import { blockersOf, boardKey, cardKey, cardsIn, formatHours, isDone, kanban, labels, plannedSprints, reopenSprint, setOpenCardId, sprints, workCards } from "./kanban";
 import { setScope, setView } from "./kanbanView";
 import { personById } from "../../core/people";
 import { isDueSoon, isOverdue, PRIORITIES } from "./planning";
@@ -27,7 +27,8 @@ const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function KanbanSummary() {
-  const cards = createMemo(() => allCards());
+  // The work: epics group it, and are not counted themselves
+  const cards = createMemo(() => workCards());
   const done = (c: KanbanCard) => isDone(c.id);
   const open = createMemo(() => cards().filter((c) => !done(c)));
   const total = createMemo(() => progressOf(cards(), done));

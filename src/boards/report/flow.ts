@@ -3,10 +3,19 @@
 // how long cards took to get done: from started (out of the first column) to done
 // (cycle time), and from added to done (lead time). Pure: no state here.
 
-import type { CardEvent, KanbanColumn } from "../../core/types";
+import type { CardEvent, KanbanCard, KanbanColumn } from "../../core/types";
 import { addDays, startOfDay, type Period } from "../../workspace/time/sums";
 
 const DAY = 86_400_000;
+
+/**
+ * The events of the work: not of epics, which group it (the server keeps none for
+ * them now; a board from before that may have some, and a card may have become one).
+ */
+export function workEvents(events: CardEvent[], columns: { cards: Pick<KanbanCard, "id" | "isEpic">[] }[]): CardEvent[] {
+  const epics = new Set(columns.flatMap((c) => c.cards.filter((x) => x.isEpic).map((x) => x.id)));
+  return epics.size ? events.filter((e) => !epics.has(e.cardId)) : events;
+}
 
 export interface CumulativeFlow {
   /** The start of each day (local midnight) */

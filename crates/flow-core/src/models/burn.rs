@@ -69,7 +69,8 @@ pub fn burn_totals(doc: &KanbanDoc) -> Vec<(String, BurnTotals, BurnTotals)> {
         .map(|id| (id, BurnTotals::default(), BurnTotals::default()))
         .collect();
     for column in &doc.columns {
-        for card in &column.cards {
+        // Epics group the work; the cards in them are counted
+        for card in column.cards.iter().filter(|c| !c.is_epic) {
             let sprint = card.sprint_id.as_deref().unwrap_or("");
             for (id, total, done) in out.iter_mut() {
                 if !id.is_empty() && id != sprint {
@@ -118,7 +119,8 @@ mod tests {
               "columns": [
                 { "id": "todo", "title": "To do", "cards": [
                   { "id": "a", "title": "A", "description": "", "sprintId": "s1", "points": 3, "expectedHours": 4 },
-                  { "id": "b", "title": "B", "description": "", "points": 2 }
+                  { "id": "b", "title": "B", "description": "", "points": 2 },
+                  { "id": "e", "title": "An epic", "description": "", "isEpic": true, "points": 40, "sprintId": "s1" }
                 ]},
                 { "id": "done", "title": "Done", "done": true, "cards": [
                   { "id": "c", "title": "C", "description": "", "sprintId": "s1", "points": 5, "expectedHours": 1.5 }

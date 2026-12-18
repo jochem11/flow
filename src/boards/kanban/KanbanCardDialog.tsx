@@ -160,7 +160,7 @@ export function CardDialog(p: { cardId: string; onOpen: (id: string) => void; on
                         <For each={kanban.columns}>{(c) => <option value={c.id}>{c.title}</option>}</For>
                       </select>
                     </Field>
-                    <Show when={plannedSprints().length || sprintOf(card())}>
+                    <Show when={!card().isEpic && (plannedSprints().length || sprintOf(card()))}>
                       <Field label="Sprint">
                         <select class="kd-select" value={sprintOf(card())?.id ?? ""} onChange={(e) => planCard(p.cardId, e.currentTarget.value || null)}>
                           <option value="">Backlog</option>
